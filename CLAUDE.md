@@ -12,7 +12,7 @@ As metas medidas (Lighthouse, LCP, CLS, peso) ficam em `docs/plano-de-atualizaca
 
 ## Plano de atualização
 
-O projeto está em migração (Next 13 → 16, React 18 → 19, Tailwind 3 → 4, gsap → `motion`, i18n por rotas, pre-loader novo, SEO). Leia `docs/plano-de-atualizacao.md` antes de qualquer tarefa de atualização, refatoração, animação, performance, idioma, pre-loader ou SEO. Ele tem o diagnóstico, as decisões aprovadas, os subagentes de cada fase e o checklist com a fase atual.
+O projeto está em migração (Tailwind 3 → 4, i18n por rotas, assets, segurança, SEO; Next 16, React 19, `motion` e o pre-loader novo já entraram). Leia `docs/plano-de-atualizacao.md` antes de qualquer tarefa de atualização, refatoração, animação, performance, idioma, pre-loader ou SEO. Ele tem o diagnóstico, as decisões aprovadas, os subagentes de cada fase e o checklist com a fase atual.
 
 ## Mapa da página
 
