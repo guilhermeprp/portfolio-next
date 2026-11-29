@@ -1,34 +1,51 @@
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Guilherme Pimenta: portfolio
 
-## Getting Started
+## Stack
 
-First, run the development server:
+- [Next.js](https://nextjs.org) 13 com App Router, e [React](https://react.dev) 18
+- TypeScript (modo `strict`)
+- Tailwind CSS e CSS Modules
+- [framer-motion](https://www.framer.com/motion/) e [GSAP](https://gsap.com) para as animações
+- `next/font` com Roboto (texto) e Lora (títulos)
+
+> As versões estão sendo atualizadas para Next 16, React 19 e Tailwind 4. Veja o [plano de atualização](docs/plano-de-atualizacao.md).
+
+## Idiomas
+
+O site tem inglês (padrão) e português. A tradução é feita por um Context próprio, sem biblioteca, em [src/language/locale.tsx](src/language/locale.tsx):
+
+- os textos ficam em `src/language/en-us/locale.json` e `src/language/pt-br/locale.json`, tipados por `locale.type.ts`;
+- o idioma escolhido fica salvo no `localStorage` (`src/data/storage-manage.ts`).
+
+Para mudar um texto ou acrescentar uma experiência, edite os dois `locale.json`.
+
+> Hoje só a seção de experiência é traduzida; banner, menu, projetos e pre-loader ainda estão fixos em inglês. A tradução do site inteiro faz parte da Fase 4 do plano.
+
+## Rodando localmente
+
+Requer Node.js 20.9 ou mais novo.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
+npm install
+npm run dev     # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Script | O que faz |
+|---|---|
+| `npm run dev` | Servidor de desenvolvimento |
+| `npm run build` | Build de produção |
+| `npm run start` | Serve o build de produção |
+| `npm run lint` | ESLint (`next/core-web-vitals`) |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Estrutura
 
-This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
+```
+src/
+├── app/            # App Router: layout, página, loading, 404 e seções da home
+│   └── _components/
+├── components/     # seção de experiência
+├── language/       # i18n própria (Context + JSON por idioma)
+├── data/           # wrappers de localStorage/sessionStorage
+└── shared/         # componentes reutilizáveis (magnetic, page-fade)
+public/assets/      # vídeo do hero e prints dos projetos
+```

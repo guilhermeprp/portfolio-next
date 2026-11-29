@@ -1,0 +1,39 @@
+# Portfolio do Guilherme Pimenta
+
+Site pessoal em Next.js (App Router) que funciona como currículo e vitrine para futuros clientes. É a primeira impressão do Guilherme para um cliente, então cada mudança é julgada por esta ordem de prioridade:
+
+1. **Leve:** o cliente não espera o site carregar. É o critério que desempata qualquer decisão.
+2. **Atrativo:** bonito, com animações fluidas e transições criativas.
+3. **Seguro.**
+4. **Bilíngue:** todo texto visível existe em PT e EN.
+5. **Encontrável (SEO):** metadata, `hreflang`, sitemap e HTML semântico nos dois idiomas.
+
+As metas medidas (Lighthouse, LCP, CLS, peso) ficam em `docs/plano-de-atualizacao.md`.
+
+## Plano de atualização
+
+O projeto está em migração (Next 13 → 16, React 18 → 19, Tailwind 3 → 4, gsap → `motion`, i18n por rotas, pre-loader novo, SEO). Leia `docs/plano-de-atualizacao.md` antes de qualquer tarefa de atualização, refatoração, animação, performance, idioma, pre-loader ou SEO. Ele tem o diagnóstico, as decisões aprovadas, os subagentes de cada fase e o checklist com a fase atual.
+
+## Mapa da página
+
+A rota `/` (`src/app/page.tsx`) monta, nesta ordem:
+- **Pre-loader** (`src/app/_components/pre-loader.tsx` + `src/app/loading.tsx`): a barra é um poder sendo carregado. Ela fica mais forte conforme a página carrega de verdade e, em 100%, dispara uma mágica que revela o site. Hoje usa tempo fixo de 2 s; a versão real é a Fase 4.2 do plano.
+- **Navegação** (`src/app/_components/navigation.tsx`): menu fixo com efeito magnético (`src/shared/components/magnetic.tsx`). A bandeira de idioma fica no topo à direita.
+- **Banner** (`src/app/_components/banner/`): hero com vídeo de fundo e tagline *"The Magician Developer, casting wonderful layouts"*.
+- **Projetos** (`src/app/_components/projects/`): lista com modal e cursor que seguem o ponteiro.
+- **Experiência** (`src/components/home/experience/`): linha do tempo lida dos `locale.json`. Só a Ailos é emprego atual.
+
+## Idiomas
+
+- **Hoje:** Context próprio (`src/language/locale.tsx`) com textos em `src/language/{en-us,pt-br}/locale.json` e escolha salva em `localStorage`. Só a seção de experiência é traduzida.
+- **Decisão aprovada (Fase 4.1):** rotas `/en` e `/pt` em `app/[lang]`. O `proxy.ts` detecta o `Accept-Language` na primeira visita e grava o cookie `lang`; a bandeira troca a rota e o cookie.
+- Todo texto novo entra nos dois `locale.json` ao mesmo tempo.
+
+## Convenções
+
+- Alias `@/*` aponta para `src/*`.
+- Estilo: CSS Modules por componente e Tailwind para utilidades. As variáveis de cor ficam em `src/app/globals.css`.
+- Animações: `motion` (`motion/react`) é a biblioteca do projeto; o gsap está sendo substituído na Fase 3. Elementos que seguem o ponteiro usam `useMotionValue` + `useSpring`.
+- Animações animam só `transform` e `opacity` e respeitam `prefers-reduced-motion`.
+- Antes de dar uma tarefa por terminada, rode `npm run build` e confira que passou.
+- Documentação e conversa em português.

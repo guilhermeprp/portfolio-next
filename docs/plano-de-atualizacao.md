@@ -1,0 +1,293 @@
+# Plano de atualização do portfolio
+
+Diagnóstico feito em 28/11/2026. O último commit do projeto é de 25/08/2024.
+
+## Objetivo
+
+O site é o currículo do Guilherme e será apresentado a futuros clientes. Toda decisão deste plano segue esta ordem de prioridade:
+
+1. **Leve:** o cliente não pode esperar o site carregar.
+2. **Atrativo:** bonito, com animações fluidas e transições criativas.
+3. **Seguro.**
+4. **Bilíngue:** todo o site em português e inglês, com troca pelo visitante.
+5. **Encontrável (SEO):** quem buscar pelo Guilherme no Google encontra o site, nos dois idiomas, com título, descrição e prévia de link bem apresentados.
+
+### Metas
+Medidas com Lighthouse em modo mobile, sobre o build de produção. A Fase 0 registra os valores atuais, para comparar.
+
+| Métrica | Meta |
+|---|---|
+| Lighthouse Performance (mobile) | ≥ 90, buscando 95 |
+| LCP (maior elemento visível) | ≤ 2,5 s |
+| CLS (deslocamento de layout) | ≤ 0,1 |
+| INP (resposta a interação) | ≤ 200 ms |
+| JavaScript inicial (gzip) | ≤ 150 KB |
+| Peso da primeira carga, sem o vídeo | ≤ 1 MB |
+| Vídeo do hero | ≤ 3 MB, carregado depois do conteúdo principal e não carregado no celular nem com economia de dados |
+| `npm audit` | Zero vulnerabilidades altas ou críticas |
+| Idiomas | 100% dos textos visíveis, metadata e 404 em PT e EN |
+| Lighthouse SEO | 100 nas duas rotas |
+| Dados estruturados (JSON-LD) | Validados sem erros no Rich Results Test do Google |
+
+Animações só podem usar `transform` e `opacity`, e devem respeitar `prefers-reduced-motion`.
+
+## Diagnóstico
+
+### Estado atual
+- Next 13.4.12, React 18.2, TypeScript 5.1, Tailwind 3.3, framer-motion 10, gsap 3.12. Node local: 22.20.
+- **O build está quebrado:** `next build` falha com erro de tipo em `src/app/_components/projects/projects.tsx` (L52-74). Os `useRef(null)` não têm tipo e recebem `gsap.quickTo`. A correção é `useRef<gsap.QuickToFunc | null>(null)`.
+- **`npm audit`:** 19 vulnerabilidades (1 crítica, 12 altas, 6 moderadas). A crítica é do `next` e só some numa versão 15.5 ou mais nova.
+- **Estrutura:** página única (`/`) no App Router, sem data fetching nem API routes. O `next/image` já usa as props atuais.
+
+### Dependências
+| Pacote | Atual | Mais recente | O que fazer |
+|---|---|---|---|
+| next / eslint-config-next | 13.4.12 | 16.4.6 | Atualizar (mudança grande) |
+| react / react-dom (+ @types) | 18.2 | 19.3 | Atualizar junto com o Next |
+| tailwindcss | 3.3.3 | 4.3.5 | Atualizar (config passa a ser em CSS) |
+| framer-motion | 10.15 | 14.14 | Atualizar; avaliar o pacote `motion` |
+| gsap | 3.12.2 | 3.15.1 | Substituir por `motion`, se as animações ficarem iguais (Fase 3) |
+| eslint | 8.46 | 10.16 | Atualizar (flat config) |
+| typescript | 5.1.6 | 7.0.2 | Ir para o 5.x mais recente; avaliar o 7 depois |
+| @studio-freight/lenis, i18next, react-i18next | — | — | Remover: não são usados |
+| @fortawesome/* | — | — | Remover: só aparecem num arquivo morto |
+| @types/*, eslint, typescript, autoprefixer | — | — | Mover para `devDependencies` |
+
+### Problemas no código
+- **Código morto:** `src/components/home/navigation.tsx`, `src/components/home/projects/` (todo comentado), `src/shared/components/lazy-image.tsx`, `src/shared/utils/client-checker.ts`, atributos `data-aos` sem a biblioteca, e as chaves `projects`/`skills` do `locale.json` que não são mostradas.
+- **Bugs:**
+  - `magnetic.tsx` L29-31 remove listeners com funções anônimas novas, então eles nunca são removidos.
+  - `new Promise(async ...)` em `locale.tsx` e `lazy-image.tsx`.
+  - O favicon aponta para `/assets/favicon.ico`, que não existe.
+  - `<html lang="en">` fixo.
+  - `rgba(var(--red))` com uma variável `hsl`.
+- **Performance:**
+  - O vídeo do hero tem 25 MB e toca sozinho logo na abertura.
+  - O pre-loader segura o conteúdo por 2 s fixos, mesmo quando a página já carregou. A intenção original era acompanhar o carregamento real (ver Fase 4.2).
+  - O `LocaleProvider` começa com textos vazios e só preenche depois de ler o `localStorage`. Isso faz o conteúdo piscar e mexe no layout (CLS). Também não detecta o idioma do navegador.
+- **Idiomas:** só a seção de experiência é traduzida. Banner, menu, projetos, pre-loader, 404 e metadata estão fixos em inglês.
+- **SEO:**
+  - Metadata genérico (`"Guilherme Pimenta's personal website"`), só em inglês, sem OpenGraph, sem `canonical` e sem `hreflang`.
+  - Não há `sitemap.xml`, `robots.txt` nem dados estruturados.
+  - Hierarquia de títulos quebrada: dois `<h1>` (banner e experiência), um `<h6>` antes do `<h1>` no banner e `<h3>` antes de `<h2>` na experiência.
+  - As imagens dos projetos usam `alt="image"` (`projects.tsx` L112).
+  - Os textos só aparecem depois do JavaScript, porque o `LocaleProvider` começa vazio. Isso atrapalha a indexação.
+- **Conteúdo:** EEmovel aparece como "Current", mas só a Ailos é atual.
+- **Acessibilidade:** `<a onClick>` sem `href` no menu; o botão "More work" não faz nada.
+- **Assets (57 MB em `public/`):** vídeo do hero de 25 MB, outro vídeo de 23 MB sem uso, PNGs de 1 a 2 MB.
+- **Segurança:** além do `npm audit`, não há headers de segurança configurados.
+- **Infra:** sem testes, sem CI, sem Prettier.
+
+## Como executar
+
+- Tudo na branch `chore/upgrade-2026`, com um commit por fase e o build rodando no fim de cada uma.
+- **Em sequência:** as Fases 1, 2 e 3 mexem no `package.json`/lockfile e não podem rodar em paralelo. Na Fase 4, a 4.1 move arquivos de lugar e a 4.2 define o script do pre-loader que a CSP da 4.3 precisa liberar, então as três rodam nessa ordem. A 4.4 (SEO) vem por último, porque mexe no metadata e nos componentes que as etapas anteriores alteram.
+- **Em paralelo:** só onde os arquivos não se cruzam, com `isolation: "worktree"` quando houver edição.
+- **Revisão:** ao fim de cada fase, um revisor de modelo diferente de quem implementou olha o diff.
+- **Medição:** a partir da Fase 1, toda fase termina com um Lighthouse comparado às metas. Uma fase que piora as métricas não é commitada.
+- **Modelos:** haiku para busca, sonnet para implementação, opus para planejamento, bug difícil e revisão crítica.
+- **Subagentes que não serão usados:** o `implementador` é específico de C#/.NET, então entra o `general-purpose` no lugar. O `revisor` e o `revisor-profundo` recebem no prompt que o projeto é um portfolio Next.js pessoal, para não aplicar regras Ailos.
+- **Sem subagente:** edições pontuais, `npm audit`, `next build`, commits e o README.
+
+## Fases
+
+### Fase 0: base limpa e medição inicial (ainda no Next 13)
+1. Corrigir o erro de tipo para o build voltar a passar.
+2. Medir o Lighthouse mobile do build atual e registrar neste arquivo.
+3. Apagar o código morto, os assets sem uso e as dependências não usadas.
+4. Reorganizar as `devDependencies` e adicionar `"engines": { "node": ">=20.9" }`.
+
+| Subagente | Modelo | Tarefa |
+|---|---|---|
+| direto | — | Corrigir o tipo do `useRef` |
+| `general-purpose` | sonnet | Rodar `next start` e o Lighthouse mobile, e devolver as métricas |
+| `Explore` | haiku | Confirmar que nada marcado como morto é referenciado |
+| `general-purpose` | sonnet | Remover, reorganizar dependências, build verde |
+| `revisor` | sonnet | Revisar que nada usado foi removido |
+
+### Fase 1: Next 16 + React 19
+1. `npx @next/codemod@latest upgrade latest`, indo direto da 13 para a 16.
+2. Atualizar `react`, `react-dom` e `@types/react*` para a 19.
+3. Trocar `next lint` por `eslint .` com `eslint.config.mjs` e `eslint-config-next@16`.
+4. Validar Turbopack, CSS Modules e `next/font`.
+5. Rodar `npm audit` de novo; a vulnerabilidade crítica deve sumir.
+
+| Subagente | Modelo | Tarefa |
+|---|---|---|
+| `Plan` | opus | Cruzar os guias de migração 13→16 e React 19 com o código |
+| `general-purpose` | sonnet | Executar o plano até build e lint verdes |
+| `general-purpose` | opus | Só se preciso: bug de build, hidratação ou Turbopack |
+| `revisor-profundo` | opus | Revisar o diff e o `npm audit` |
+
+### Fase 2: Tailwind 4
+- `npx @tailwindcss/upgrade`, troca para `@tailwindcss/postcss`, remoção do `autoprefixer` e revisão do `.flex-col` manual do `globals.css`.
+
+| Subagente | Modelo | Tarefa |
+|---|---|---|
+| `general-purpose` | sonnet | Rodar a migração |
+| `revisor` | sonnet | Conferir utilities renomeadas (impacto só visual) |
+
+### Fase 3: animações, com `motion` no lugar do gsap
+Decisão aprovada: trocar framer-motion por `motion` (imports de `motion/react`, mesma API) e **substituir o gsap pelo `motion`**, desde que as animações fiquem iguais. Com uma biblioteca só, o site carrega cerca de 25 KB (gzip) a menos de JavaScript.
+
+Animações do gsap e como ficam no `motion`:
+
+| Onde | Hoje (gsap) | No `motion` |
+|---|---|---|
+| `magnetic.tsx` | `quickTo` em x/y seguindo o ponteiro, volta ao centro com `elastic.out(1, 0.3)` | `useMotionValue` + `useSpring` em x/y. A volta elástica vira uma mola com pouco amortecimento (`damping` baixo), que passa do centro e oscila antes de parar |
+| `projects.tsx`: modal | `quickTo` em `left`/`top`, 0,8 s, `power3` | `useMotionValue` + `useSpring` animando `x`/`y` (transform) |
+| `projects.tsx`: cursor | `quickTo`, 0,5 s, `power3` | Mesmo padrão, com mola mais rápida |
+| `projects.tsx`: rótulo do cursor | `quickTo`, 0,45 s, `power3` | Mesmo padrão, com mola um pouco mais rápida que a do cursor, para manter o leve atraso entre os dois |
+
+Ganhos além do peso:
+- **Sem re-render:** os `useMotionValue` atualizam o estilo direto, sem re-renderizar o React a cada movimento do mouse.
+- **`transform` no lugar de `left`/`top`:** o modal e o cursor passam a animar `x`/`y`. Hoje animam `left`/`top`, o que força o navegador a recalcular o layout a cada quadro.
+- **Limpeza automática:** os listeners que hoje vazam no `magnetic.tsx` deixam de existir, porque o `motion` limpa sozinho.
+- **React 19:** o problema do StrictMode com o gsap deixa de existir.
+
+**Diferença a validar:** o gsap usa curvas de tempo fixo (`power3` em 0,8 s), e o `useSpring` usa física de mola. O movimento fica parecido, mas não idêntico por definição. Os parâmetros da mola (`stiffness`, `damping`, `mass`) são ajustados até ficar igual ao olho.
+
+Como fazer:
+1. Criar uma página temporária `/lab`, que não vai para produção, com a versão gsap e a versão `motion` de cada animação lado a lado.
+2. Ajustar as molas até as duas ficarem iguais ao olho, e então o Guilherme compara e aprova.
+3. **Se aprovar:** trocar nos componentes, remover o `gsap` do `package.json` e apagar a página `/lab`.
+4. **Se alguma não ficar igual:** só essa animação continua no gsap, atualizado para 3.15 com `useGSAP` do `@gsap/react`, e o gsap passa a carregar só no componente que usa.
+
+| Subagente | Modelo | Tarefa |
+|---|---|---|
+| `general-purpose` | sonnet | Migrar framer-motion para `motion` e criar a página `/lab` com as duas versões |
+| `general-purpose` | sonnet | Ajustar as molas no navegador, com a skill `run`, até ficarem iguais ao gsap |
+| `general-purpose` | sonnet | Depois da aprovação: trocar nos componentes, remover o gsap e a página `/lab` |
+| `revisor` | opus | Revisar a fidelidade das animações, a limpeza de efeitos e o tamanho do JavaScript antes e depois |
+
+### Fase 4: idiomas, pre-loader, performance, segurança, acessibilidade e SEO
+
+#### 4.1 Site inteiro bilíngue, com rotas por idioma
+Decisão aprovada: trocar a tradução no navegador por rotas `/en` e `/pt` (`app/[lang]` com `generateStaticParams`).
+
+Como funciona:
+1. **Primeira visita:** o `proxy.ts` do Next 16 (antigo `middleware`) roda no servidor antes da página. Ele lê o cabeçalho `Accept-Language` do navegador: se começar com `pt`, redireciona para `/pt`; senão, para `/en`. Em seguida, grava o cookie `lang`.
+   - Como a detecção é no servidor, a página já chega no idioma certo, sem esperar JavaScript e sem piscar.
+   - Usamos cookie, e não `sessionStorage`, porque só o cookie é lido pelo servidor. Ele vale por 1 ano.
+2. **Visitas seguintes:** o cookie tem prioridade sobre o idioma do navegador.
+3. **Troca de idioma:** uma bandeira no topo à direita, dentro do menu fixo, leva para a rota do outro idioma e atualiza o cookie.
+   - As bandeiras são SVG inline (Brasil e EUA), sem imagem extra para baixar.
+   - Têm `aria-label` ("Mudar para português" / "Switch to English") e `hreflang`, para funcionar com leitor de tela.
+
+Além disso:
+- Cada idioma vira HTML estático, já com o texto certo. Isso acaba com o piscar e o CLS do `LocaleProvider`.
+- O `<html lang>` fica correto, e o Google indexa as duas versões (`hreflang` e `alternates` no metadata).
+- Todos os textos (banner, menu, projetos, pre-loader, 404 e metadata) vão para os `locale.json`.
+- O `LocaleProvider` com `localStorage` e o `storage-manage.ts` deixam de ser necessários.
+- Corrigir a data de saída da EEmovel; só a Ailos fica como atual.
+
+| Subagente | Modelo | Tarefa |
+|---|---|---|
+| `Plan` | opus | Desenhar as rotas, o `proxy.ts`, o cookie e a estrutura dos `locale.json` |
+| `general-purpose` | sonnet | Implementar, mover os textos e criar a bandeira no menu |
+| `testador` | sonnet | Testar o redirecionamento com `Accept-Language` pt e en, com e sem cookie, e a troca pela bandeira |
+| `revisor` | opus | Revisar se sobrou texto fixo, hidratação e redirecionamento |
+
+#### 4.2 Pre-loader que acompanha o carregamento real
+Intenção: a barra é um poder sendo carregado. Conforme o carregamento avança, o poder fica mais forte. Ao chegar em 100%, ele dispara uma mágica, o pre-loader some e o site entra.
+
+Como medir o progresso de verdade:
+- A barra avança por marcos reais, cada um com um peso:
+  1. HTML pronto (`DOMContentLoaded`);
+  2. fontes carregadas (`document.fonts.ready`);
+  3. imagens visíveis da primeira tela decodificadas;
+  4. JavaScript hidratado;
+  5. `window.load`.
+- Entre um marco e outro, a barra avança devagar sozinha, para nunca parecer travada.
+- O vídeo do hero não entra na conta: ele carrega depois, com o site já aberto.
+
+Para não deixar o site pesado:
+- O pre-loader precisa estar no HTML inicial, animado com CSS e um script inline pequeno. Se dependesse do framer-motion, só apareceria depois que o JavaScript carregasse, e não teria como mostrar esse carregamento.
+- O site é renderizado por baixo do pre-loader, já pronto. A mágica só revela o que já está lá.
+- Duração mínima de cerca de 0,8 s, para a animação não virar um piscar em conexão rápida.
+- Teto de cerca de 3 s: se algo travar, a mágica dispara mesmo assim.
+- Aparece só na primeira visita da sessão; ao trocar de idioma ou voltar à página, o site abre direto.
+- Com `prefers-reduced-motion`, vira um fade simples.
+
+Animação, em três estágios ligados ao progresso:
+1. **Carregando:** brilho fraco e partículas lentas.
+2. **Quase cheio:** a cor fica mais intensa, a barra pulsa e as partículas aceleram.
+3. **Disparo:** flash e explosão a partir da barra, que se abre e revela o site.
+
+Tudo com `transform`, `opacity` e filtros leves em SVG ou CSS. Sem canvas pesado nem imagens.
+
+| Subagente | Modelo | Tarefa |
+|---|---|---|
+| `Plan` | opus | Desenhar a medição do progresso, os estágios da animação e como ela convive com a CSP |
+| `general-purpose` | sonnet | Implementar o pre-loader |
+| `general-purpose` | sonnet | Testar no navegador com rede rápida e com 3G simulado, e medir com Lighthouse |
+| `revisor` | opus | Revisar impacto no LCP, o teto de tempo e o `prefers-reduced-motion` |
+
+Você valida a animação no navegador antes do commit.
+
+#### 4.3 Em paralelo, depois da 4.2
+| Subagente | Modelo | Tarefa |
+|---|---|---|
+| `general-purpose` | sonnet | **Assets:** comprimir o vídeo para até 3 MB (WebM e MP4), `poster` leve, carregar depois do conteúdo e não carregar no celular nem com economia de dados; PNG → WebP/AVIF com `next/image` |
+| `general-purpose` | sonnet | **Segurança:** headers no `next.config` (CSP com hash do script inline do pre-loader, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `frame-ancestors`) e favicon |
+| `general-purpose` | sonnet | **Acessibilidade:** menu com `<button>` ou `href`, botão "More work", foco visível, `prefers-reduced-motion` |
+| `revisor-profundo` | opus | Revisar os três diffs juntos, com foco nos headers de segurança |
+
+#### 4.4 SEO
+A base do SEO já vem das etapas anteriores: HTML estático com texto (4.1), `hreflang` (4.1) e site rápido (metas de performance, que o Google usa no ranking). Esta etapa completa o resto.
+
+- **Metadata por idioma:** `generateMetadata` em `app/[lang]` com título e descrição escritos para busca, nos dois idiomas. O título fica algo como "Guilherme Pimenta | Front-end Developer". Inclui `canonical` e `alternates` (`en`, `pt` e `x-default`).
+- **Prévia de link:** OpenGraph e Twitter Card com imagem gerada no build (`opengraph-image.tsx` com `next/og`), uma por idioma. É o que aparece quando o link é enviado no WhatsApp, LinkedIn ou e-mail para um cliente.
+- **Arquivos para o Google:** `app/sitemap.ts` com as duas rotas e `app/robots.ts` apontando para o sitemap.
+- **Dados estruturados:** JSON-LD do tipo `Person` (nome, cargo, links do GitHub e LinkedIn), para o Google entender de quem é o site.
+- **HTML semântico:**
+  - um único `<h1>` por página, com hierarquia `h1 → h2 → h3`;
+  - `<header>`, `<main>`, `<section>` e `<footer>`;
+  - `alt` descritivo e traduzido em cada imagem de projeto;
+  - links externos dos projetos com texto descritivo.
+- **Pre-loader:** o conteúdo continua no HTML por baixo dele, então o Google lê a página inteira mesmo com a animação na frente.
+- **Depois do deploy:** cadastrar o domínio no Google Search Console e enviar o sitemap. Esse passo é do Guilherme; o agente entrega o roteiro.
+
+Pendente: o domínio final do site. Sem ele, não dá para preencher `canonical`, sitemap e OpenGraph.
+
+| Subagente | Modelo | Tarefa |
+|---|---|---|
+| `Explore` | haiku | Listar títulos, imagens, links e textos fixos que afetam SEO, com arquivo e linha |
+| `general-purpose` | sonnet | Implementar metadata, OpenGraph, sitemap, robots, JSON-LD e corrigir o HTML |
+| `general-purpose` | sonnet | Rodar Lighthouse SEO nas duas rotas e validar o JSON-LD |
+| `revisor` | sonnet | Conferir que nenhum texto de SEO ficou só em um idioma |
+
+### Fase 5: infra
+| Subagente | Modelo | Tarefa |
+|---|---|---|
+| `general-purpose` | sonnet | Prettier, GitHub Actions (lint, `tsc --noEmit`, build, `npm audit` falhando em vulnerabilidade alta, Lighthouse CI com as metas), Dependabot |
+| `testador` | sonnet | Teste smoke com Playwright: as duas rotas carregam e a troca PT/EN funciona |
+| direto | — | Atualizar o README com as versões finais |
+| `revisor-profundo` | opus | Revisão final da branch antes do PR |
+
+### Fase 6: visual e transições
+Depois da base pronta e medida, deixar o site mais atrativo, sem sair das metas de performance.
+- Transições criativas entre seções e na troca de idioma (por exemplo, a View Transitions API).
+- Revisão do hero, da lista de projetos e da linha do tempo.
+- Atualizar projetos e experiência desde 2024. Depende das informações do Guilherme.
+
+| Subagente | Modelo | Tarefa |
+|---|---|---|
+| `Plan` | opus | Propor duas ou três direções de transição para o Guilherme escolher |
+| `general-purpose` | sonnet | Implementar a direção escolhida |
+| `general-purpose` | sonnet | Testar no navegador e rodar o Lighthouse |
+| `revisor` | opus | Revisar performance das animações e `prefers-reduced-motion` |
+
+## Medições
+| Quando | Performance | SEO | LCP | CLS | INP | JS inicial | Primeira carga |
+|---|---|---|---|---|---|---|---|
+| Fase 0 (antes) | — | — | — | — | — | — | — |
+
+## Checklist
+- [ ] Fase 0: base limpa e medição inicial
+- [ ] Fase 1: Next 16 + React 19
+- [ ] Fase 2: Tailwind 4
+- [ ] Fase 3: animações
+- [ ] Fase 4: idiomas, pre-loader, performance, segurança, acessibilidade e SEO
+- [ ] Fase 5: infra
+- [ ] Fase 6: visual e transições
