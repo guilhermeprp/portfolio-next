@@ -1,4 +1,7 @@
-// Fonte unica do script inline do pre-loader (na 4.3 o next.config importa para calcular o sha256 da CSP).
+// Fonte unica do script inline do pre-loader.
+// A CSP (next.config.js) usa 'unsafe-inline' em script-src porque os scripts inline do Next mudam a cada build.
+// NAO acrescentar hash nem nonce ao script-src: o navegador passa a ignorar 'unsafe-inline' e quebra o
+// pre-loader e a hidratacao.
 // Conteudo ASCII puro, sem crase, sem dollar-chave, sem fechamento de script e sem comentario HTML.
 export const PRELOADER_SCRIPT = `(function(){var d=document,h=d.documentElement,w=window;
 try{if(sessionStorage.getItem('pl'))return;sessionStorage.setItem('pl','1')}catch(e){return}

@@ -16,7 +16,10 @@ export function proxy(request: NextRequest) {
       path: '/',
       maxAge: LANG_COOKIE_MAX_AGE,
       sameSite: 'lax',
-      secure: request.nextUrl.protocol === 'https:',
+      // Atras de proxy/CDN o protocolo chega em x-forwarded-proto (primeiro valor da lista).
+      secure:
+        request.nextUrl.protocol === 'https:' ||
+        request.headers.get('x-forwarded-proto')?.split(',')[0].trim() === 'https',
     })
   }
   return res
