@@ -2,7 +2,7 @@ import { Lora } from "next/font/google"
 
 const lora = Lora({ subsets: ['latin'] })
 
-export default function Banner(): JSX.Element {
+export default function Banner(): React.JSX.Element {
 	return (
 		<article className="relative opacity-100 h-screen overflow-hidden">
 			<div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-max opacity-100">

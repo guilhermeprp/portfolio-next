@@ -17,11 +17,23 @@
 	width: 100%;
 }
 
-.projects .modalContainer {
+.projects .follow {
 	position: fixed;
-	top: 50%;
-	left: 50%;
+	top: 0;
+	left: 0;
 	z-index: 3;
+
+	width: 0;
+	height: 0;
+
+	pointer-events: none;
+	will-change: transform;
+}
+
+.projects .modalContainer {
+	position: absolute;
+	top: 0;
+	left: 0;
 
 	height: 300px;
 	width: 400px;
@@ -35,7 +47,7 @@
 	height: 100%;
 	width: 100%;
 	position: relative;
-	transition: top 0.5s cubic-bezier(0.76, 0, 0.24, 1);
+	transition: transform 0.5s cubic-bezier(0.76, 0, 0.24, 1);
 }
 
 .projects .modal {
@@ -54,8 +66,9 @@
 
 .projects .cursor,
 .projects .cursorLabel {
-	position: fixed;
-	z-index: 3;
+	position: absolute;
+	top: 0;
+	left: 0;
 
 	display: flex;
 	align-items: center;

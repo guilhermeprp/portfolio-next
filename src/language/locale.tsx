@@ -3,17 +3,19 @@
 import { createContext, useEffect, useState } from "react";
 import { LocaleResources } from "./locale.type";
 import { LocalStorage } from "@/data/storage-manage";
+import enUs from "@/language/en-us/locale.json";
+import ptBr from "@/language/pt-br/locale.json";
 
 const resources = {
-	"en-us": require('@/language/en-us/locale.json') as LocaleResources,
-	"pt-br": require('@/language/pt-br/locale.json') as LocaleResources
+	"en-us": enUs satisfies LocaleResources,
+	"pt-br": ptBr satisfies LocaleResources
 };
 
 type Languages = keyof typeof resources;
 
 export const Locale = createContext({ translate: resources["en-us"], setLanguage: (language: Languages) => { } });
 
-export default function LocaleProvider({ children }: { children: React.ReactNode }): JSX.Element {
+export default function LocaleProvider({ children }: { children: React.ReactNode }): React.JSX.Element {
 	const [translate, setTranslate] = useState({} as LocaleResources);
 
 	useEffect(() => {

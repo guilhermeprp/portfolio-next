@@ -1,4 +1,7 @@
 import LocaleProvider from '@/language/locale'
+import MotionProvider from '@/shared/components/motion-provider'
+import PreLoader from '@/shared/components/pre-loader/pre-loader'
+import PreLoaderSignal from '@/shared/components/pre-loader/pre-loader-signal'
 import type { Metadata } from 'next'
 import { Roboto } from 'next/font/google'
 import './globals.css'
@@ -17,11 +20,15 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body className={roboto.className}>
+        <PreLoader />
         <LocaleProvider>
-          {children}
+          <MotionProvider>
+            {children}
+          </MotionProvider>
         </LocaleProvider>
+        <PreLoaderSignal />
       </body>
     </html>
   )

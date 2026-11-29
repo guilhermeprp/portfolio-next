@@ -2,7 +2,7 @@
 
 import Magnetic from '../../shared/components/magnetic'
 
-export default function Navigation(): JSX.Element {
+export default function Navigation(): React.JSX.Element {
 	const clickbtn = () => {
 		window.scrollTo(0, 0);
 	};

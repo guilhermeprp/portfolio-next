@@ -36,3 +36,6 @@ next-env.d.ts
 
 # dados pessoais usados como fonte de conteúdo (não versionar)
 docs/linkedin.pdf
+
+# gerado pelo next dev a cada execução
+/AGENTS.md

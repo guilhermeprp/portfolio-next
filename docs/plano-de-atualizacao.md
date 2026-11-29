@@ -45,9 +45,9 @@ Animações só podem usar `transform` e `opacity`, e devem respeitar `prefers-r
 | next / eslint-config-next | 13.4.12 | 16.4.6 | Atualizar (mudança grande) |
 | react / react-dom (+ @types) | 18.2 | 19.3 | Atualizar junto com o Next |
 | tailwindcss | 3.3.3 | 4.3.5 | Atualizar (config passa a ser em CSS) |
-| framer-motion | 10.15 | 14.14 | Atualizar; avaliar o pacote `motion` |
-| gsap | 3.12.2 | 3.15.1 | Substituir por `motion`, se as animações ficarem iguais (Fase 3) |
-| eslint | 8.46 | 10.16 | Atualizar (flat config) |
+| framer-motion | 10.15 | 14.14 | Substituído por `motion` 14.14.0 (Fase 3) |
+| gsap | 3.12.2 | 3.15.1 | Removido (Fase 3) |
+| eslint | 8.46 | 10.16 | Atualizado para 9.39.5 com flat config: os plugins do eslint-config-next ainda pedem ^9 |
 | typescript | 5.1.6 | 7.0.2 | Ir para o 5.x mais recente; avaliar o 7 depois |
 | @studio-freight/lenis, i18next, react-i18next | — | — | Remover: não são usados |
 | @fortawesome/* | — | — | Remover: só aparecem num arquivo morto |
@@ -85,6 +85,7 @@ Animações só podem usar `transform` e `opacity`, e devem respeitar `prefers-r
 - **Em paralelo:** só onde os arquivos não se cruzam, com `isolation: "worktree"` quando houver edição.
 - **Revisão:** ao fim de cada fase, um revisor de modelo diferente de quem implementou olha o diff.
 - **Medição:** a partir da Fase 1, toda fase termina com um Lighthouse comparado às metas. Uma fase que piora as métricas não é commitada.
+  - Exceção: na Fase 1 a Performance caiu de 66 para 62 pelo runtime do React 19 e do Next 16. Ela foi commitada junto com as Fases 3 e 4.2, que recuperaram a nota.
 - **Modelos:** haiku para busca, sonnet para implementação, opus para planejamento, bug difícil e revisão crítica.
 - **Subagentes que não serão usados:** o `implementador` é específico de C#/.NET, então entra o `general-purpose` no lugar. O `revisor` e o `revisor-profundo` recebem no prompt que o projeto é um portfolio Next.js pessoal, para não aplicar regras Ailos.
 - **Sem subagente:** edições pontuais, `npm audit`, `next build`, commits e o README.
@@ -160,6 +161,8 @@ Como fazer:
 | `general-purpose` | sonnet | Depois da aprovação: trocar nos componentes, remover o gsap e a página `/lab` |
 | `revisor` | opus | Revisar a fidelidade das animações, a limpeza de efeitos e o tamanho do JavaScript antes e depois |
 
+**Feito:** com molas suavizadas a pedido do Guilherme (o efeito magnético passa ~8% do alvo em vez dos 37% do elástico do gsap). O `/lab` foi usado para a aprovação e apagado.
+
 ### Fase 4: idiomas, pre-loader, performance, segurança, acessibilidade e SEO
 
 #### 4.1 Site inteiro bilíngue, com rotas por idioma
@@ -178,7 +181,8 @@ Além disso:
 - Cada idioma vira HTML estático, já com o texto certo. Isso acaba com o piscar e o CLS do `LocaleProvider`.
 - O `<html lang>` fica correto, e o Google indexa as duas versões (`hreflang` e `alternates` no metadata).
 - Todos os textos (banner, menu, projetos, pre-loader, 404 e metadata) vão para os `locale.json`.
-- O `LocaleProvider` com `localStorage` e o `storage-manage.ts` deixam de ser necessários.
+- O `LocaleProvider` com `localStorage` e o `storage-manage.ts` saem: o idioma vem só da rota (e do cookie no `proxy.ts`). Um idioma inválido na URL cai no 404, então não sobra valor salvo no navegador para validar (hoje um `localStorage` inválido quebra a página).
+- O pre-loader não tem texto. Ao criar `app/[lang]/layout.tsx`, mova para lá o `<PreLoader />`, o `<PreLoaderSignal />` e o `suppressHydrationWarning` do `<html>`. A bandeira usa `<a href>` com navegação completa, para o layout não remontar com o `<script>` do pre-loader.
 
 | Subagente | Modelo | Tarefa |
 |---|---|---|
@@ -224,6 +228,12 @@ Tudo com `transform`, `opacity` e filtros leves em SVG ou CSS. Sem canvas pesado
 
 Você valida a animação no navegador antes do commit.
 
+**Feito (adiantada antes da 4.1):** em `src/shared/components/pre-loader/`.
+- Mínimo de 1 s e teto de 3 s.
+- Quando passa 0,9 s sem um marco novo, a barra avança sozinha, até no máximo 90%.
+- O clarão radial virou um anel de choque, porque o clarão travava o processador (TBT de 700–1500 ms).
+- O `page-fade.tsx` foi apagado: o conteúdo entrava com opacidade 0, e isso segurava o LCP.
+
 #### 4.3 Em paralelo, depois da 4.2
 | Subagente | Modelo | Tarefa |
 |---|---|---|
@@ -231,6 +241,14 @@ Você valida a animação no navegador antes do commit.
 | `general-purpose` | sonnet | **Segurança:** headers no `next.config` (CSP com hash do script inline do pre-loader, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `frame-ancestors`) e favicon |
 | `general-purpose` | sonnet | **Acessibilidade:** menu com `<button>` ou `href`, botão "More work", foco visível, `prefers-reduced-motion` |
 | `revisor-profundo` | opus | Revisar os três diffs juntos, com foco nos headers de segurança |
+
+**Antes de implementar a CSP:** o Next injeta scripts inline que mudam a cada build. Uma CSP só com o hash do pre-loader quebra a hidratação. Escolher entre `'unsafe-inline'` com o resto da CSP endurecido, nonce via `proxy.ts` (deixa a página dinâmica) ou hashes calculados depois do build.
+
+Pendências que entram aqui:
+- favicon com 404 (`/assets/favicon.ico` não existe);
+- texto alternativo das imagens dos projetos;
+- título cortado em telas de 412 px;
+- links do menu sem `href`.
 
 #### 4.4 SEO
 A base do SEO já vem das etapas anteriores: HTML estático com texto (4.1), `hreflang` (4.1) e site rápido (metas de performance, que o Google usa no ranking). Esta etapa completa o resto.
@@ -282,6 +300,7 @@ Depois da base pronta e medida, deixar o site mais atrativo, sem sair das metas 
 | Quando | Performance | SEO | LCP | CLS | INP | JS inicial | Primeira carga |
 |---|---|---|---|---|---|---|---|
 | Fase 0 (antes) | 66 | 91 | 3,3 s | 0,806 | — (TBT 38 ms) | 161 KB | 8,7 MB (≈ 495 KB sem o vídeo) |
+| Fases 1 + 3 + 4.2 | 100 | 91 | 0,9 s | 0 | — (TBT 50 ms) | 196 KB | ≈ 8,0 MB |
 
 Como medir: Lighthouse **13.6** (o 12 falha com o Chrome atual), modo mobile, mediana de 3 execuções sobre `next start`. Na Fase 0, Accessibility deu 89 e Best Practices deu 96.
 
@@ -289,13 +308,14 @@ Leitura da linha de base:
 - **CLS de 0,806** (a meta é 0,1) é o pior ponto. O principal culpado é o SVG do pre-loader (`loading_bg`), com 15 deslocamentos, somado aos textos que entram vazios. As Fases 4.1 e 4.2 atacam os dois.
 - **O vídeo é 94% do peso.** Ele é baixado logo na abertura, mesmo no celular (Fase 4.3).
 - **JavaScript (161 KB)** está perto da meta de 150 KB. A troca do gsap pelo `motion` (Fase 3) deve trazer para baixo dela.
+- **Depois das Fases 1, 3 e 4.2:** o JS (196 KB) ainda está acima da meta de 150 KB, por causa do runtime do React 19 e do Next 16.
 - **Acessibilidade e SEO:** o Lighthouse aponta contraste insuficiente, ordem dos títulos, `<ul>` com filhos inválidos e links sem `href`.
 
 ## Checklist
 - [x] Fase 0: base limpa e medição inicial (28/11/2026)
-- [ ] Fase 1: Next 16 + React 19
+- [x] Fase 1: Next 16 + React 19 (29/11/2026)
 - [ ] Fase 2: Tailwind 4
-- [ ] Fase 3: animações
-- [ ] Fase 4: idiomas, pre-loader, performance, segurança, acessibilidade e SEO
+- [x] Fase 3: animações (29/11/2026)
+- [ ] Fase 4: idiomas, pre-loader, performance, segurança, acessibilidade e SEO (4.2 adiantada e feita em 29/11/2026)
 - [ ] Fase 5: infra
 - [ ] Fase 6: visual e transições

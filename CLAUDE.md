@@ -17,7 +17,7 @@ O projeto está em migração (Next 13 → 16, React 18 → 19, Tailwind 3 → 4
 ## Mapa da página
 
 A rota `/` (`src/app/page.tsx`) monta, nesta ordem:
-- **Pre-loader** (`src/app/_components/pre-loader.tsx` + `src/app/loading.tsx`): a barra é um poder sendo carregado. Ela fica mais forte conforme a página carrega de verdade e, em 100%, dispara uma mágica que revela o site. Hoje usa tempo fixo de 2 s; a versão real é a Fase 4.2 do plano.
+- **Pre-loader** (`src/shared/components/pre-loader/`): está no HTML inicial e é feito com CSS e um script inline. A barra avança por marcos reais de carregamento, entre 1 s e 3 s, fica vermelha a partir de 70% e, no disparo, solta um anel com estilhaços e abre a tela ao meio. Aparece só na primeira visita da sessão (`sessionStorage`). O hash da CSP sai da constante em `pre-loader-script.mjs`.
 - **Navegação** (`src/app/_components/navigation.tsx`): menu fixo com efeito magnético (`src/shared/components/magnetic.tsx`). A bandeira de idioma fica no topo à direita.
 - **Banner** (`src/app/_components/banner/`): hero com vídeo de fundo e tagline *"The Magician Developer, casting wonderful layouts"*.
 - **Projetos** (`src/app/_components/projects/`): lista com modal e cursor que seguem o ponteiro.
@@ -33,7 +33,7 @@ A rota `/` (`src/app/page.tsx`) monta, nesta ordem:
 
 - Alias `@/*` aponta para `src/*`.
 - Estilo: CSS Modules por componente e Tailwind para utilidades. As variáveis de cor ficam em `src/app/globals.css`.
-- Animações: `motion` (`motion/react`) é a biblioteca do projeto; o gsap está sendo substituído na Fase 3. Elementos que seguem o ponteiro usam `useMotionValue` + `useSpring`.
+- Animações: `motion` (`motion/react`) é a biblioteca do projeto, com `LazyMotion` + `m.*`. Elementos que seguem o ponteiro usam `useMotionValue` + `useSpring`.
 - Animações animam só `transform` e `opacity` e respeitam `prefers-reduced-motion`.
 - Antes de dar uma tarefa por terminada, rode `npm run build` e confira que passou.
 - Documentação e conversa em português.
