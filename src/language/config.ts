@@ -1,0 +1,8 @@
+export const LOCALES = ['en', 'pt'] as const
+export type Locale = (typeof LOCALES)[number]
+export const HTML_LANG = { en: 'en', pt: 'pt-BR' } as const satisfies Record<Locale, string>
+export const LANG_COOKIE = 'lang'
+export const LANG_COOKIE_MAX_AGE = 60 * 60 * 24 * 365
+export const hasLocale = (v: string | undefined): v is Locale =>
+  !!v && (LOCALES as readonly string[]).includes(v)
+export const otherLocale = (l: Locale): Locale => (l === 'en' ? 'pt' : 'en')

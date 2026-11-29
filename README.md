@@ -2,24 +2,19 @@
 
 ## Stack
 
-- [Next.js](https://nextjs.org) 13 com App Router, e [React](https://react.dev) 18
+- [Next.js](https://nextjs.org) 16 com App Router, e [React](https://react.dev) 19
 - TypeScript (modo `strict`)
-- Tailwind CSS e CSS Modules
-- [framer-motion](https://www.framer.com/motion/) e [GSAP](https://gsap.com) para as animações
+- Tailwind CSS 4 e CSS Modules
+- [motion](https://motion.dev) para as animações
 - `next/font` com Roboto (texto) e Lora (títulos)
 
-> As versões estão sendo atualizadas para Next 16, React 19 e Tailwind 4. Veja o [plano de atualização](docs/plano-de-atualizacao.md).
+> A atualização ainda está em andamento. Veja o [plano de atualização](docs/plano-de-atualizacao.md).
 
 ## Idiomas
 
-O site tem inglês (padrão) e português. A tradução é feita por um Context próprio, sem biblioteca, em [src/language/locale.tsx](src/language/locale.tsx):
+O site tem inglês e português, em rotas próprias: `/en` e `/pt`. Ao abrir `/`, o idioma é escolhido pelo cookie `lang` ou, na primeira visita, pelo idioma do navegador. A bandeira no topo troca de idioma.
 
-- os textos ficam em `src/language/en-us/locale.json` e `src/language/pt-br/locale.json`, tipados por `locale.type.ts`;
-- o idioma escolhido fica salvo no `localStorage` (`src/data/storage-manage.ts`).
-
-Para mudar um texto ou acrescentar uma experiência, edite os dois `locale.json`.
-
-> Hoje só a seção de experiência é traduzida; banner, menu, projetos e pre-loader ainda estão fixos em inglês. A tradução do site inteiro faz parte da Fase 4 do plano.
+Os textos ficam em `src/language/en/locale.json` e `src/language/pt/locale.json`. Para mudar um texto ou acrescentar uma experiência, edite os dois.
 
 ## Rodando localmente
 
@@ -35,17 +30,20 @@ npm run dev     # http://localhost:3000
 | `npm run dev` | Servidor de desenvolvimento |
 | `npm run build` | Build de produção |
 | `npm run start` | Serve o build de produção |
-| `npm run lint` | ESLint (`next/core-web-vitals`) |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | Checagem de tipos (`tsc --noEmit`) |
 
 ## Estrutura
 
 ```
 src/
-├── app/            # App Router: layout, página, loading, 404 e seções da home
-│   └── _components/
+├── proxy.ts        # redireciona / para /en ou /pt
+├── app/
+│   ├── [lang]/     # layout e página de cada idioma
+│   ├── _components/
+│   └── global-not-found.tsx
 ├── components/     # seção de experiência
-├── language/       # i18n própria (Context + JSON por idioma)
-├── data/           # wrappers de localStorage/sessionStorage
-└── shared/         # componentes reutilizáveis (magnetic, page-fade)
+├── language/       # config, dicionários e JSON por idioma
+└── shared/         # pre-loader, motion, magnetic
 public/assets/      # vídeo do hero e prints dos projetos
 ```

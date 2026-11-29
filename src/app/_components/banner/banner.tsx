@@ -1,16 +1,17 @@
 import { Lora } from "next/font/google"
+import type { Dictionary } from '@/language/dictionaries'
 
 const lora = Lora({ subsets: ['latin'] })
 
-export default function Banner(): React.JSX.Element {
+export default function Banner({ t }: { t: Dictionary['banner'] }): React.JSX.Element {
 	return (
 		<article className="relative opacity-100 h-screen overflow-hidden">
 			<div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-max opacity-100">
-				<h6>Guilherme Pimenta</h6>
+				<h6>{t.name}</h6>
 				<h1 className={`text-7xl ${lora.className}`}>
-					<b>The Magician <span className="hightlight">Developer</span></b>
+					<b>{t.titleBefore}<span className="hightlight">{t.titleHighlight}</span>{t.titleAfter}</b>
 					<br />
-					<b>Casting wonderful layouts</b>
+					<b>{t.subtitle}</b>
 				</h1>
 			</div>
 

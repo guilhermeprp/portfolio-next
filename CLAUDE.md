@@ -16,18 +16,21 @@ O projeto está em migração (Tailwind 3 → 4, i18n por rotas, assets, seguran
 
 ## Mapa da página
 
-A rota `/` (`src/app/page.tsx`) monta, nesta ordem:
+As rotas `/en` e `/pt` (`src/app/[lang]/page.tsx`, HTML estático) montam, nesta ordem:
 - **Pre-loader** (`src/shared/components/pre-loader/`): está no HTML inicial e é feito com CSS e um script inline. A barra avança por marcos reais de carregamento, entre 1 s e 3 s, fica vermelha a partir de 70% e, no disparo, solta um anel com estilhaços e abre a tela ao meio. Aparece só na primeira visita da sessão (`sessionStorage`). O hash da CSP sai da constante em `pre-loader-script.mjs`.
 - **Navegação** (`src/app/_components/navigation.tsx`): menu fixo com efeito magnético (`src/shared/components/magnetic.tsx`). A bandeira de idioma fica no topo à direita.
-- **Banner** (`src/app/_components/banner/`): hero com vídeo de fundo e tagline *"The Magician Developer, casting wonderful layouts"*.
+- **Banner** (`src/app/_components/banner/`): hero com vídeo de fundo e tagline *"The Magician of Development, casting wonderful layouts"* (PT: *"O Mago do Desenvolvimento, conjurando layouts incríveis"*).
 - **Projetos** (`src/app/_components/projects/`): lista com modal e cursor que seguem o ponteiro.
 - **Experiência** (`src/components/home/experience/`): linha do tempo lida dos `locale.json`. Só a Ailos é emprego atual.
 
 ## Idiomas
 
-- **Hoje:** Context próprio (`src/language/locale.tsx`) com textos em `src/language/{en-us,pt-br}/locale.json` e escolha salva em `localStorage`. Só a seção de experiência é traduzida.
-- **Decisão aprovada (Fase 4.1):** rotas `/en` e `/pt` em `app/[lang]`. O `proxy.ts` detecta o `Accept-Language` na primeira visita e grava o cookie `lang`; a bandeira troca a rota e o cookie.
-- Todo texto novo entra nos dois `locale.json` ao mesmo tempo.
+- Rotas `/en` e `/pt` em `src/app/[lang]/`, geradas como HTML estático. Um idioma inválido cai na 404 bilíngue (`src/app/global-not-found.tsx`).
+- A raiz `/` só redireciona (`src/proxy.ts`, que roda apenas em `/`): vale o cookie `lang`; sem ele, o `Accept-Language`. Por isso o site precisa de servidor Node ou Vercel.
+- A bandeira (`src/app/_components/language-switch.tsx`) é um `<a href>` que grava o cookie no clique.
+- Os textos ficam em `src/language/{en,pt}/locale.json` e são lidos só no servidor (`dictionaries.ts` com `server-only`). Client Components recebem o texto por props.
+- Todo texto novo entra nos dois `locale.json` ao mesmo tempo, com as mesmas chaves.
+- `NEXT_PUBLIC_SITE_URL` define o domínio usado no canonical e no `hreflang`.
 
 ## Convenções
 

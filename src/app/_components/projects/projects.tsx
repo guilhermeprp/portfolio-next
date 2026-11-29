@@ -3,39 +3,16 @@ import styles from './projects.module.css'
 import { useState, useEffect } from 'react';
 import { m, type Variants, useMotionValue, useReducedMotion, useSpring } from 'motion/react';
 import Image from 'next/image';
+import type { Dictionary } from '@/language/dictionaries';
 
-const projects = [
-	{
-		title: "Ailos",
-		src: "ailos.png",
-		color: "#c0c9d2"
-	},
-	{
-		title: "STF",
-		src: "stf-site.png",
-		color: "#d7d7d7"
-	},
-	{
-		title: "Agile Content",
-		src: "agile-content-site.png",
-		color: "#383431"
-	},
-	{
-		title: "UNIP HC",
-		src: "unip-hc.png",
-		color: "#F2F2F2"
-	},
-	{
-		title: "Genshin Damage Calculator",
-		src: "genshin-dmg-site.png",
-		color: "#383632"
-	},
-	{
-		title: "Pokemon",
-		src: "show-off-site.png",
-		color: "#3c4547"
-	}
-]
+const PROJECTS = [
+	{ id: "ailos", src: "ailos.png", color: "#c0c9d2" },
+	{ id: "stf", src: "stf-site.png", color: "#d7d7d7" },
+	{ id: "agileContent", src: "agile-content-site.png", color: "#383431" },
+	{ id: "unipHc", src: "unip-hc.png", color: "#F2F2F2" },
+	{ id: "genshin", src: "genshin-dmg-site.png", color: "#383632" },
+	{ id: "pokemon", src: "show-off-site.png", color: "#3c4547" },
+] as const satisfies readonly { id: keyof Dictionary['projects']['items']; src: string; color: string }[]
 
 const scaleAnimation: Variants = {
 	initial: { scale: 0, x: "-50%", y: "-50%" },
@@ -48,7 +25,7 @@ const MODAL_SPRING = { stiffness: 100, damping: 20, mass: 1 }
 const CURSOR_SPRING = { stiffness: 250, damping: 31.6, mass: 1 }
 const LABEL_SPRING = { stiffness: 300, damping: 34.6, mass: 1 }
 
-export default function Projects() {
+export default function Projects({ t }: { t: Dictionary['projects'] }) {
 
 	const [modal, setModal] = useState({ active: false, index: 0 });
 	const { active, index } = modal;
@@ -91,27 +68,27 @@ export default function Projects() {
 		<article onMouseMove={(e) => { moveItems(e.clientX, e.clientY) }} className={styles.projects}>
 			<div className={styles.body}>
 				{
-					projects.map((project, index) => {
-						return <Project index={index} title={project.title} manageModal={manageModal} key={index} />
+					PROJECTS.map((project, index) => {
+						return <Project index={index} title={t.items[project.id].title} role={t.role} manageModal={manageModal} key={project.id} />
 					})
 				}
 			</div>
 			<button>
-				<p>More work</p>
+				<p>{t.moreWork}</p>
 			</button>
 			<>
 				<m.div style={{ x: modalX, y: modalY }} className={styles.follow}>
 					<m.div variants={scaleAnimation} initial="initial" animate={active ? "enter" : "closed"} className={styles.modalContainer}>
 						<div style={{ transform: `translateY(${index * -100}%)` }} className={styles.modalSlider}>
 							{
-								projects.map((project, index) => {
-									const { src, color } = project
+								PROJECTS.map((project, index) => {
+									const { id, src, color } = project
 									return <div className={styles.modal} style={{ backgroundColor: color }} key={`modal_${index}`}>
 										<Image
 											src={`/assets/image/applications/${src}`}
 											width={1020}
 											height={600}
-											alt=""
+											alt={t.items[id].alt}
 											fetchPriority="low"
 										/>
 									</div>
@@ -124,7 +101,7 @@ export default function Projects() {
 					<m.div className={styles.cursor} variants={scaleAnimation} initial="initial" animate={active ? "enter" : "closed"}></m.div>
 				</m.div>
 				<m.div style={{ x: labelX, y: labelY }} className={styles.follow}>
-					<m.div className={styles.cursorLabel} variants={scaleAnimation} initial="initial" animate={active ? "enter" : "closed"}>View</m.div>
+					<m.div className={styles.cursorLabel} variants={scaleAnimation} initial="initial" animate={active ? "enter" : "closed"}>{t.view}</m.div>
 				</m.div>
 			</>
 		</article>
@@ -132,15 +109,16 @@ export default function Projects() {
 }
 
 
-function Project({ index, title, manageModal }: {
+function Project({ index, title, role, manageModal }: {
 	index: number,
 	title: string,
+	role: string,
 	manageModal: (active: boolean, index: number, x: number, y: number) => void
 }): React.JSX.Element {
 	return (
 		<div onMouseEnter={(e) => { manageModal(true, index, e.clientX, e.clientY) }} onMouseLeave={(e) => { manageModal(false, index, e.clientX, e.clientY) }} className={styles.project}>
 			<h2>{title}</h2>
-			<p>Design & Development</p>
+			<p>{role}</p>
 		</div>
 	);
 }

@@ -184,6 +184,16 @@ Além disso:
 - O `LocaleProvider` com `localStorage` e o `storage-manage.ts` saem: o idioma vem só da rota (e do cookie no `proxy.ts`). Um idioma inválido na URL cai no 404, então não sobra valor salvo no navegador para validar (hoje um `localStorage` inválido quebra a página).
 - O pre-loader não tem texto. Ao criar `app/[lang]/layout.tsx`, mova para lá o `<PreLoader />`, o `<PreLoaderSignal />` e o `suppressHydrationWarning` do `<html>`. A bandeira usa `<a href>` com navegação completa, para o layout não remontar com o `<script>` do pre-loader.
 
+**Feito (29/11/2026):**
+- Título aprovado: "The Magician of **Development**" / "O Mago do **Desenvolvimento**".
+- O `global-not-found` funcionou no Next 16.4.6 sem flag experimental.
+- O `proxy.ts` escolhe o primeiro idioma `pt` ou `en` pela ordem de `q` do `Accept-Language`.
+- Pendência para a 4.4: sem `NEXT_PUBLIC_SITE_URL`, o canonical e o `hreflang` caem no domínio de produção da Vercel ou em `localhost`.
+- Pendências para a 4.3:
+  - SEO 92 e acessibilidade 90 no Lighthouse;
+  - o menu sem `href`;
+  - as imagens de `public/assets/image/skills/` ficaram sem uso.
+
 | Subagente | Modelo | Tarefa |
 |---|---|---|
 | `Plan` | opus | Desenhar as rotas, o `proxy.ts`, o cookie e a estrutura dos `locale.json` |
@@ -301,6 +311,7 @@ Depois da base pronta e medida, deixar o site mais atrativo, sem sair das metas 
 |---|---|---|---|---|---|---|---|
 | Fase 0 (antes) | 66 | 91 | 3,3 s | 0,806 | — (TBT 38 ms) | 161 KB | 8,7 MB (≈ 495 KB sem o vídeo) |
 | Fases 1 + 3 + 4.2 | 100 | 91 | 0,9 s | 0 | — (TBT 50 ms) | 196 KB | ≈ 8,0 MB |
+| Fase 4.1 (`/en` e `/pt`) | 100 | 92 | 0,91 s | 0 | — (TBT 24–41 ms) | 192 KB | — |
 
 Como medir: Lighthouse **13.6** (o 12 falha com o Chrome atual), modo mobile, mediana de 3 execuções sobre `next start`. Na Fase 0, Accessibility deu 89 e Best Practices deu 96.
 
@@ -317,6 +328,6 @@ Leitura da linha de base:
 - [x] Fase 1: Next 16 + React 19 (29/11/2026)
 - [x] Fase 2: Tailwind 4 (29/11/2026)
 - [x] Fase 3: animações (29/11/2026)
-- [ ] Fase 4: idiomas, pre-loader, performance, segurança, acessibilidade e SEO (4.2 adiantada e feita em 29/11/2026)
+- [ ] Fase 4: idiomas, pre-loader, performance, segurança, acessibilidade e SEO (4.2 e 4.1 feitas em 29/11/2026)
 - [ ] Fase 5: infra
 - [ ] Fase 6: visual e transições

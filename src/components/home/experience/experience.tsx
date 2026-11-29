@@ -1,28 +1,21 @@
-'use client'
-import { useContext } from 'react';
-import { Locale } from '@/language/locale';
+import type { Dictionary } from '@/language/dictionaries';
 import './experience.css';
 
-export function Experience() {
-  const { translate, setLanguage } = useContext(Locale);
-
+export function Experience({ t }: { t: Dictionary['experience'] }) {
   return (
-    <>
-      <button type="button" onClick={() => { setLanguage("pt-br") }}>Portugues</button>
-      <button type="button" onClick={() => { setLanguage("en-us") }}>English</button>
-      <section id="section-experience" className="sections px-12">
-        <div className="wrapper">
-          <div>
-            <div className="section-title-row">
-              <h1 className="section-title">
-                {'< Experience'}
-                <span className="blink-caret">|</span>
-              </h1>
+    <section id="section-experience" className="sections px-12">
+      <div className="wrapper">
+        <div>
+          <div className="section-title-row">
+            <h1 className="section-title">
+              {'< '}{t.title}
+              <span className="blink-caret">|</span>
+            </h1>
 
-              <div className="section-background-line" />
-            </div>
-            <div className="relative pl-16">
-              {translate.experience?.map((element) => (
+            <div className="section-background-line" />
+          </div>
+          <div className="relative pl-16">
+            {t.items.map((element) => (
               <div
                 key={element.id}
                 className="experience-card"
@@ -40,10 +33,9 @@ export function Experience() {
                 <div className="card-ball" />
               </div>
             )).reverse()}
-            </div>
           </div>
         </div>
-      </section>
-    </>
+      </div>
+    </section>
   );
 }
