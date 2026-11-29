@@ -280,7 +280,7 @@ Pendências que entram aqui:
   - Contraste das datas da experiência.
   - Título com `clamp` cabendo em 412 px.
   - "More work" virou link para o GitHub.
-- **Projetos:** o modal ficou só para mouse. No toque, acordeão. A animação de altura é uma exceção aprovada à regra de `transform`/`opacity`.
+- **Projetos:** o modal ficou só para mouse. No toque, pilha de cards com scroll scrubbing (comportamento inspirado na seção "What we do" da cuberto.com, com conteúdo próprio), com descrição e link de cada projeto. A altura do corpo e as cores do card são exceções aprovadas à regra de `transform`/`opacity`.
 - **Idioma:** a bandeira mostra o idioma atual e abre um menu com os idiomas.
 
 #### 4.4 SEO

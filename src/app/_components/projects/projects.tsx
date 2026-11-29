@@ -5,7 +5,7 @@ import { m, type Variants, useMotionValue, useReducedMotion, useSpring } from 'm
 import type { Dictionary } from '@/language/dictionaries';
 import { useFinePointer } from '@/shared/hooks/use-fine-pointer';
 import { PROJECTS } from './projects-data';
-import { ProjectAccordion } from './project-accordion';
+import { ProjectStack } from './project-stack';
 import { ProjectShot } from './project-shot';
 import { GITHUB_URL } from '@/config/site';
 
@@ -27,7 +27,7 @@ export default function Projects({ t }: { t: Dictionary['projects'] }) {
 	const [armed, setArmed] = useState(false);
 	const { active, index } = modal;
 	const reduced = useReducedMotion();
-	// Mouse: modal que segue o ponteiro. Toque: acordeão. O primeiro render (servidor e hidratação) é sempre o de toque.
+	// Mouse: modal que segue o ponteiro. Toque: pilha de cards. O primeiro render (servidor e hidratação) é sempre o de toque.
 	const fine = useFinePointer();
 
 	const targetX = useMotionValue(0);
@@ -76,7 +76,7 @@ export default function Projects({ t }: { t: Dictionary['projects'] }) {
 						return <Project index={index} title={t.items[project.id].title} alt={t.items[project.id].alt} role={t.role} manageModal={manageModal} key={project.id} />
 					})
 				) : (
-					<ProjectAccordion t={t} />
+					<ProjectStack t={t} />
 				)}
 			</div>
 			<a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">

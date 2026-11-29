@@ -31,30 +31,37 @@
     "moreWork": "More work on GitHub",
     "newTab": "(opens in a new tab)",
     "view": "View",
+    "explore": "Explore more",
     "items": {
       "ailos": {
         "title": "Ailos",
-        "alt": "Screenshot of the Ailos project"
+        "alt": "Screenshot of the Ailos project",
+        "description": "A challenge from Ailos: a CPF lookup tool built with mock data."
       },
       "stf": {
         "title": "STF",
-        "alt": "Screenshot of the STF project"
+        "alt": "Screenshot of the STF project",
+        "description": "A new home page concept for Brazil's Supreme Federal Court, built mobile first with Vue.js and Sass, with a UI/UX focus on accessibility."
       },
       "agileContent": {
         "title": "Agile Content",
-        "alt": "Screenshot of the Agile Content project"
+        "alt": "Screenshot of the Agile Content project",
+        "description": "A challenge from Agile Content: a new layout for a streaming service, built mobile first with React, Sass modules and MVC."
       },
       "unipHc": {
         "title": "UNIP HC",
-        "alt": "Screenshot of the UNIP HC project"
+        "alt": "Screenshot of the UNIP HC project",
+        "description": "An app that helps university students manage their complementary hours and tasks."
       },
       "genshin": {
         "title": "Genshin Damage Calculator",
-        "alt": "Screenshot of the Genshin Damage Calculator project"
+        "alt": "Screenshot of the Genshin Damage Calculator project",
+        "description": "A damage calculator for Genshin Impact characters, so players can compare builds before spending money on weak characters."
       },
       "pokemon": {
         "title": "Pokémon",
-        "alt": "Screenshot of the Pokémon project"
+        "alt": "Screenshot of the Pokémon project",
+        "description": "A study project with React that builds every Pokémon card from the PokéAPI."
       }
     }
   },

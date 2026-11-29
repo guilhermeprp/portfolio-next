@@ -31,30 +31,37 @@
     "moreWork": "Mais projetos no GitHub",
     "newTab": "(abre em nova aba)",
     "view": "Ver",
+    "explore": "Explorar mais",
     "items": {
       "ailos": {
         "title": "Ailos",
-        "alt": "Captura de tela do projeto Ailos"
+        "alt": "Captura de tela do projeto Ailos",
+        "description": "Desafio da Ailos: consulta de CPF com dados fictícios."
       },
       "stf": {
         "title": "STF",
-        "alt": "Captura de tela do projeto STF"
+        "alt": "Captura de tela do projeto STF",
+        "description": "Proposta de nova página inicial do Supremo Tribunal Federal, mobile first com Vue.js e Sass, com foco de UI/UX em acessibilidade."
       },
       "agileContent": {
         "title": "Agile Content",
-        "alt": "Captura de tela do projeto Agile Content"
+        "alt": "Captura de tela do projeto Agile Content",
+        "description": "Desafio da Agile Content: novo layout para um serviço de streaming, mobile first, com React, Sass modules e MVC."
       },
       "unipHc": {
         "title": "UNIP HC",
-        "alt": "Captura de tela do projeto UNIP HC"
+        "alt": "Captura de tela do projeto UNIP HC",
+        "description": "App que ajuda o estudante universitário a organizar suas horas complementares e tarefas."
       },
       "genshin": {
         "title": "Calculadora de Dano do Genshin",
-        "alt": "Captura de tela do projeto Calculadora de Dano do Genshin"
+        "alt": "Captura de tela do projeto Calculadora de Dano do Genshin",
+        "description": "Calculadora de dano de personagens de Genshin Impact, para o jogador comparar builds antes de gastar dinheiro com personagens fracos."
       },
       "pokemon": {
         "title": "Pokémon",
-        "alt": "Captura de tela do projeto Pokémon"
+        "alt": "Captura de tela do projeto Pokémon",
+        "description": "Projeto de estudo com React que monta todos os cards de Pokémon a partir da PokéAPI."
       }
     }
   },
