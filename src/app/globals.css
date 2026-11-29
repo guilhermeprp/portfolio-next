@@ -1,6 +1,4 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
 
 :root {
   --black: hsl(0, 0%, 2%);
@@ -34,10 +32,4 @@ body {
 /* scrollbar */
 ::-webkit-scrollbar {
   width: 0px;
-}
-
-/*@override tw`flex-col`*/
-.flex-col {
-  display: flex;
-  flex-direction: column;
 }

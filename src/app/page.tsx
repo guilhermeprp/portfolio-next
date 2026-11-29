@@ -6,7 +6,7 @@ import Projects from './_components/projects/projects';
 
 export default function Landing(): React.JSX.Element {
   return (
-    <main className="relative flex-col">
+    <main className="relative flex flex-col">
       <Navigation />
       <Banner />
       <Projects />

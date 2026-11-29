@@ -14,7 +14,7 @@ export default function Banner(): React.JSX.Element {
 				</h1>
 			</div>
 
-			<video autoPlay muted loop className="z-0 min-w-[100dvw] min-h-screen aspect-video object-cover opacity-30">
+			<video autoPlay muted loop className="z-0 min-w-dvw min-h-screen aspect-video object-cover opacity-30">
 				<source
 					src="/assets/video/home-background.mp4"
 					type="video/mp4"
