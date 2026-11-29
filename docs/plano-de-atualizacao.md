@@ -188,7 +188,7 @@ Além disso:
 - Título: "The Wizard of **Development**" / "O Mago do **Desenvolvimento**" (o EN foi ajustado pelo Guilherme na 4.3).
 - O `global-not-found` funcionou no Next 16.4.6 sem flag experimental.
 - O `proxy.ts` escolhe o primeiro idioma `pt` ou `en` pela ordem de `q` do `Accept-Language`.
-- Pendência para a 4.4: sem `NEXT_PUBLIC_SITE_URL`, o canonical e o `hreflang` caem no domínio de produção da Vercel ou em `localhost`.
+- Pendência resolvida na 4.4: o domínio fica fixo em `src/config/site.ts`.
 - Pendências para a 4.3:
   - SEO 92 e acessibilidade 90 no Lighthouse;
   - o menu sem `href`;
@@ -298,7 +298,7 @@ A base do SEO já vem das etapas anteriores: HTML estático com texto (4.1), `hr
 - **Pre-loader:** o conteúdo continua no HTML por baixo dele, então o Google lê a página inteira mesmo com a animação na frente.
 - **Depois do deploy:** cadastrar o domínio no Google Search Console e enviar o sitemap. Esse passo é do Guilherme; o agente entrega o roteiro.
 
-Pendente: o domínio final do site. Sem ele, não dá para preencher `canonical`, sitemap e OpenGraph.
+Domínio final: `https://guilhermeprp.vercel.app`.
 
 | Subagente | Modelo | Tarefa |
 |---|---|---|
@@ -306,6 +306,19 @@ Pendente: o domínio final do site. Sem ele, não dá para preencher `canonical`
 | `general-purpose` | sonnet | Implementar metadata, OpenGraph, sitemap, robots, JSON-LD e corrigir o HTML |
 | `general-purpose` | sonnet | Rodar Lighthouse SEO nas duas rotas e validar o JSON-LD |
 | `revisor` | sonnet | Conferir que nenhum texto de SEO ficou só em um idioma |
+
+**Feito (29/11/2026):**
+- **Domínio:** `https://guilhermeprp.vercel.app`, fixo em `src/config/site.ts`, junto com o GitHub e o LinkedIn. Em preview da Vercel (`VERCEL_ENV=preview`), sai `noindex` e o `robots.txt` bloqueia tudo.
+- **Metadata:** título e descrição nos dois idiomas, canonical, hreflang (`x-default` → `/en`, porque `/` é um redirect), OpenGraph, Twitter e `theme-color`.
+- **Imagem de compartilhamento:** gerada no build por idioma (`[lang]/opengraph-image.tsx`), com Lora em WOFF e licença OFL ao lado, em cerca de 95 KB.
+- **`sitemap.xml` e `robots.txt`.**
+- **JSON-LD:** `Person`, `WebSite` e `ProfilePage`.
+- **HTML:** `header`, `main` e `footer`. O zoom do pre-loader passou para a `div.pl-stage`.
+- **JS no navegador:** nenhum novo.
+- **Depois do deploy:**
+  - Search Console: propriedade de prefixo de URL, meta de verificação num commit pequeno e envio do sitemap;
+  - conferir um preview com `curl -I` e o `robots.txt`;
+  - testar a prévia no LinkedIn Post Inspector, no WhatsApp e no Rich Results Test.
 
 ### Fase 5: infra
 | Subagente | Modelo | Tarefa |
@@ -337,7 +350,9 @@ Depois da base pronta e medida, deixar o site mais atrativo, sem sair das metas 
 | Fase 4.1 (`/en` e `/pt`) | 100 | 92 | 0,91 s | 0 | — (TBT 24–41 ms) | 192 KB | — |
 | Fase 4.3 (`/en` e `/pt`) | 100 | 100 | 0,9 s | 0 | — (TBT 20–30 ms) | 193 KB | ≈ 290 KB até abrir + 479 KB de vídeo depois (celular); 1,6 MB com o vídeo (desktop) |
 
-Na Fase 4.3, Accessibility e Best Practices deram 100. No desktop, o LCP foi 0,3 s (H1).
+| Fase 4.4 (`/en` e `/pt`) | 100 | 100 | 0,9 s | 0 | — (TBT 20–30 ms) | 193 KB | ≈ 290 KB até abrir |
+
+Nas Fases 4.3 e 4.4, Accessibility e Best Practices deram 100. No desktop, o LCP foi 0,3 s (H1).
 
 Como medir: Lighthouse **13.6** (o 12 falha com o Chrome atual), modo mobile, mediana de 3 execuções sobre `next start`. Na Fase 0, Accessibility deu 89 e Best Practices deu 96.
 
@@ -354,6 +369,6 @@ Leitura da linha de base:
 - [x] Fase 1: Next 16 + React 19 (29/11/2026)
 - [x] Fase 2: Tailwind 4 (29/11/2026)
 - [x] Fase 3: animações (29/11/2026)
-- [ ] Fase 4: idiomas, pre-loader, performance, segurança, acessibilidade e SEO (4.2, 4.1 e 4.3 feitas em 29/11/2026)
+- [x] Fase 4: idiomas, pre-loader, performance, segurança, acessibilidade e SEO (29/11/2026)
 - [ ] Fase 5: infra
 - [ ] Fase 6: visual e transições

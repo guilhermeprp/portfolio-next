@@ -7,8 +7,7 @@ import { useFinePointer } from '@/shared/hooks/use-fine-pointer';
 import { PROJECTS } from './projects-data';
 import { ProjectAccordion } from './project-accordion';
 import { ProjectShot } from './project-shot';
-
-const GITHUB_URL = "https://github.com/guilhermeprp"
+import { GITHUB_URL } from '@/config/site';
 
 const scaleAnimation: Variants = {
 	initial: { scale: 0, x: "-50%", y: "-50%" },

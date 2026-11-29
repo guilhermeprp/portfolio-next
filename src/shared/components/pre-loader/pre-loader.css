@@ -36,7 +36,7 @@ html[data-pl="3"] .pl-bot{transform:translateY(100%)}
 html[data-pl="3"] .pl-core{animation:pl-burst .35s cubic-bezier(.2,.8,.3,1) forwards}
 html[data-pl="3"] .pl-flash{animation:pl-flash .7s ease-out forwards}
 html[data-pl="3"] .pl-shard{animation:pl-shard .7s cubic-bezier(.1,.7,.3,1) forwards}
-html[data-pl="3"] main{animation:pl-enter .8s cubic-bezier(.2,.7,.3,1) both}
+html[data-pl="3"] .pl-stage{animation:pl-enter .8s cubic-bezier(.2,.7,.3,1) both}
 @keyframes pl-suck{0%{transform:translate(var(--x),var(--y)) scale(1.4);opacity:0}30%{opacity:.9}to{transform:none;opacity:0}}
 @keyframes pl-flicker{to{transform:scale(1.5);opacity:.6}}
 @keyframes pl-pulse{to{transform:scaleY(1.8)}}
@@ -46,7 +46,7 @@ html[data-pl="3"] main{animation:pl-enter .8s cubic-bezier(.2,.7,.3,1) both}
 @keyframes pl-enter{from{transform:scale(1.04)}}
 @media (prefers-reduced-motion:reduce){
   .pl-pt,.pl-shard,.pl-flash,.pl-dot{display:none}
-  .pl-core,html[data-pl="3"] .pl-core,html[data-pl] main{animation:none!important}
+  .pl-core,html[data-pl="3"] .pl-core,html[data-pl] .pl-stage{animation:none!important}
   .pl-bar,.pl-tip,.pl-half{transition:none!important}
   html[data-pl="3"] .pl-half{transform:none}
   html[data-pl="3"] .pl{opacity:0;transition:opacity .3s}

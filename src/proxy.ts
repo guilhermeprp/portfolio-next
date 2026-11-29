@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { LANG_COOKIE, LANG_COOKIE_MAX_AGE, hasLocale, type Locale } from '@/language/config'
+import { DEFAULT_LOCALE, LANG_COOKIE, LANG_COOKIE_MAX_AGE, hasLocale, type Locale } from '@/language/config'
 
 // Só roda em "/": decide o idioma pelo cookie ou pelo Accept-Language e redireciona.
 export function proxy(request: NextRequest) {
@@ -25,7 +25,7 @@ export function proxy(request: NextRequest) {
   return res
 }
 
-// Primeiro idioma pt ou en por ordem de q (empate mantém a ordem do header); sem nenhum, en.
+// Primeiro idioma pt ou en por ordem de q (empate mantém a ordem do header); sem nenhum, o padrão.
 function fromAcceptLanguage(header: string | null): Locale {
   const hit = (header ?? '')
     .split(',')
@@ -36,7 +36,7 @@ function fromAcceptLanguage(header: string | null): Locale {
     })
     .filter((l) => l.q > 0 && /^(pt|en)(-|$)/.test(l.tag))
     .sort((a, b) => b.q - a.q || a.i - b.i)[0]
-  return hit?.tag.startsWith('pt') ? 'pt' : 'en'
+  return hit?.tag.startsWith('pt') ? 'pt' : DEFAULT_LOCALE
 }
 
 export const config = { matcher: '/' }

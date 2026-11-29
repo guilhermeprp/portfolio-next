@@ -1,7 +1,14 @@
 {
   "metadata": {
-    "title": "Guilherme Pimenta",
-    "description": "Guilherme Pimenta's personal website"
+    "title": "Guilherme Pimenta | Senior Front End Engineer",
+    "description": "Senior Front End Engineer with 7+ years building fast, accessible web apps with Angular, React and Next.js, and Design Systems for the financial sector.",
+    "jobTitle": "Senior Front End Engineer"
+  },
+  "footer": {
+    "label": "Social links",
+    "github": "GitHub",
+    "linkedin": "LinkedIn",
+    "rights": "All rights reserved."
   },
   "nav": {
     "label": "Main navigation",
