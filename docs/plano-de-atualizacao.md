@@ -22,8 +22,8 @@ Medidas com Lighthouse em modo mobile, sobre o build de produção. A Fase 0 reg
 | CLS (deslocamento de layout) | ≤ 0,1 |
 | INP (resposta a interação) | ≤ 200 ms |
 | JavaScript inicial (gzip) | ≤ 150 KB |
-| Peso da primeira carga, sem o vídeo | ≤ 1 MB |
-| Vídeo do hero | ≤ 3 MB, carregado depois do conteúdo principal e não carregado no celular nem com economia de dados |
+| Peso da primeira carga no celular, até o site abrir | ≤ 400 KB (o vídeo vem depois e não conta) |
+| Vídeo do hero | ≤ 3 MB no desktop e ≤ 500 KB no celular, baixado depois da saída do pre-loader e não baixado com economia de dados, rede lenta ou reduced-motion |
 | `npm audit` | Zero vulnerabilidades altas ou críticas |
 | Idiomas | 100% dos textos visíveis, metadata e 404 em PT e EN |
 | Lighthouse SEO | 100 nas duas rotas |
@@ -185,7 +185,7 @@ Além disso:
 - O pre-loader não tem texto. Ao criar `app/[lang]/layout.tsx`, mova para lá o `<PreLoader />`, o `<PreLoaderSignal />` e o `suppressHydrationWarning` do `<html>`. A bandeira usa `<a href>` com navegação completa, para o layout não remontar com o `<script>` do pre-loader.
 
 **Feito (29/11/2026):**
-- Título aprovado: "The Magician of **Development**" / "O Mago do **Desenvolvimento**".
+- Título: "The Wizard of **Development**" / "O Mago do **Desenvolvimento**" (o EN foi ajustado pelo Guilherme na 4.3).
 - O `global-not-found` funcionou no Next 16.4.6 sem flag experimental.
 - O `proxy.ts` escolhe o primeiro idioma `pt` ou `en` pela ordem de `q` do `Accept-Language`.
 - Pendência para a 4.4: sem `NEXT_PUBLIC_SITE_URL`, o canonical e o `hreflang` caem no domínio de produção da Vercel ou em `localhost`.
@@ -260,6 +260,29 @@ Pendências que entram aqui:
 - título cortado em telas de 412 px;
 - links do menu sem `href`.
 
+**Feito (29/11/2026):**
+- **Segurança:**
+  - A CSP usa `'unsafe-inline'` no `script-src`, porque os scripts inline do Next mudam a cada build. Nonce tiraria o HTML estático, e hash junto com `'unsafe-inline'` faria o navegador ignorar o `'unsafe-inline'`. O risco é baixo: o site não recebe entrada do usuário e não carrega scripts de terceiros.
+  - Headers: HSTS (2 anos, sem `preload` até definir o domínio), `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options`, COOP e `poweredByHeader: false`.
+  - Cache de 1 ano em `/assets/*`.
+  - Cookie `lang` com `Secure` também atrás de proxy.
+- **Vídeo:**
+  - Foi de 25 MB para um loop de 18 s com crossfade de 1 s na emenda. Desktop: 1,3 MB em AV1 ou 2,7 MB em MP4 (720p). Celular: 478 KB em AV1 ou 929 KB em MP4 (544×960, vertical).
+  - O primeiro quadro é o poster (8 a 21 KB), e o vídeo assume no mesmo quadro.
+- **Imagens e arquivos:**
+  - As imagens dos projetos foram de 6,5 MB em PNG para 116 KB em AVIF/WebP, sem `next/image`.
+  - O favicon foi de 224 KB para 4 KB.
+  - Saíram `skills/`, `logo192` e `logo512`.
+- **Acessibilidade:**
+  - Menu com âncoras.
+  - Um único `h1`, com `h2`/`h3` abaixo.
+  - Foco visível.
+  - Contraste das datas da experiência.
+  - Título com `clamp` cabendo em 412 px.
+  - "More work" virou link para o GitHub.
+- **Projetos:** o modal ficou só para mouse. No toque, acordeão. A animação de altura é uma exceção aprovada à regra de `transform`/`opacity`.
+- **Idioma:** a bandeira mostra o idioma atual e abre um menu com os idiomas.
+
 #### 4.4 SEO
 A base do SEO já vem das etapas anteriores: HTML estático com texto (4.1), `hreflang` (4.1) e site rápido (metas de performance, que o Google usa no ranking). Esta etapa completa o resto.
 
@@ -312,6 +335,9 @@ Depois da base pronta e medida, deixar o site mais atrativo, sem sair das metas 
 | Fase 0 (antes) | 66 | 91 | 3,3 s | 0,806 | — (TBT 38 ms) | 161 KB | 8,7 MB (≈ 495 KB sem o vídeo) |
 | Fases 1 + 3 + 4.2 | 100 | 91 | 0,9 s | 0 | — (TBT 50 ms) | 196 KB | ≈ 8,0 MB |
 | Fase 4.1 (`/en` e `/pt`) | 100 | 92 | 0,91 s | 0 | — (TBT 24–41 ms) | 192 KB | — |
+| Fase 4.3 (`/en` e `/pt`) | 100 | 100 | 0,9 s | 0 | — (TBT 20–30 ms) | 193 KB | ≈ 290 KB até abrir + 479 KB de vídeo depois (celular); 1,6 MB com o vídeo (desktop) |
+
+Na Fase 4.3, Accessibility e Best Practices deram 100. No desktop, o LCP foi 0,3 s (H1).
 
 Como medir: Lighthouse **13.6** (o 12 falha com o Chrome atual), modo mobile, mediana de 3 execuções sobre `next start`. Na Fase 0, Accessibility deu 89 e Best Practices deu 96.
 
@@ -328,6 +354,6 @@ Leitura da linha de base:
 - [x] Fase 1: Next 16 + React 19 (29/11/2026)
 - [x] Fase 2: Tailwind 4 (29/11/2026)
 - [x] Fase 3: animações (29/11/2026)
-- [ ] Fase 4: idiomas, pre-loader, performance, segurança, acessibilidade e SEO (4.2 e 4.1 feitas em 29/11/2026)
+- [ ] Fase 4: idiomas, pre-loader, performance, segurança, acessibilidade e SEO (4.2, 4.1 e 4.3 feitas em 29/11/2026)
 - [ ] Fase 5: infra
 - [ ] Fase 6: visual e transições

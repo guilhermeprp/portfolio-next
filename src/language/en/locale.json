@@ -6,21 +6,23 @@
   "nav": {
     "label": "Main navigation",
     "home": "Home",
-    "about": "About"
+    "experience": "Experience"
   },
   "languageSwitch": {
-    "label": "Mudar para português"
+    "label": "Language"
   },
   "banner": {
     "name": "Guilherme Pimenta",
-    "titleBefore": "The Magician of ",
+    "titleBefore": "The Wizard of ",
     "titleHighlight": "Development",
     "titleAfter": "",
     "subtitle": "Casting wonderful layouts"
   },
   "projects": {
     "role": "Design & Development",
-    "moreWork": "More work",
+    "title": "Projects",
+    "moreWork": "More work on GitHub",
+    "newTab": "(opens in a new tab)",
     "view": "View",
     "items": {
       "ailos": {

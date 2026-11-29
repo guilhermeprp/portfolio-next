@@ -1,18 +1,14 @@
 'use client';
 import styles from './projects.module.css'
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useId, useRef } from 'react';
 import { m, type Variants, useMotionValue, useReducedMotion, useSpring } from 'motion/react';
-import Image from 'next/image';
 import type { Dictionary } from '@/language/dictionaries';
+import { useFinePointer } from '@/shared/hooks/use-fine-pointer';
+import { PROJECTS } from './projects-data';
+import { ProjectAccordion } from './project-accordion';
+import { ProjectShot } from './project-shot';
 
-const PROJECTS = [
-	{ id: "ailos", src: "ailos.png", color: "#c0c9d2" },
-	{ id: "stf", src: "stf-site.png", color: "#d7d7d7" },
-	{ id: "agileContent", src: "agile-content-site.png", color: "#383431" },
-	{ id: "unipHc", src: "unip-hc.png", color: "#F2F2F2" },
-	{ id: "genshin", src: "genshin-dmg-site.png", color: "#383632" },
-	{ id: "pokemon", src: "show-off-site.png", color: "#3c4547" },
-] as const satisfies readonly { id: keyof Dictionary['projects']['items']; src: string; color: string }[]
+const GITHUB_URL = "https://github.com/guilhermeprp"
 
 const scaleAnimation: Variants = {
 	initial: { scale: 0, x: "-50%", y: "-50%" },
@@ -28,8 +24,12 @@ const LABEL_SPRING = { stiffness: 300, damping: 34.6, mass: 1 }
 export default function Projects({ t }: { t: Dictionary['projects'] }) {
 
 	const [modal, setModal] = useState({ active: false, index: 0 });
+	// As imagens só entram no DOM no primeiro hover real (mouse): quem não passa o mouse (celular) nunca as baixa.
+	const [armed, setArmed] = useState(false);
 	const { active, index } = modal;
 	const reduced = useReducedMotion();
+	// Mouse: modal que segue o ponteiro. Toque: acordeão. O primeiro render (servidor e hidratação) é sempre o de toque.
+	const fine = useFinePointer();
 
 	const targetX = useMotionValue(0);
 	const targetY = useMotionValue(0);
@@ -59,38 +59,40 @@ export default function Projects({ t }: { t: Dictionary['projects'] }) {
 			for (const v of [modalY, cursorY, labelY]) v.jump(y);
 		}
 	}
-	const manageModal = (active: boolean, index: number, x: number, y: number) => {
-		moveItems(x, y);
+	// Arma as imagens no primeiro movimento sobre a seção, antes do hover num projeto, para já estarem baixadas.
+	const arm = () => { if (!armed && fine) setArmed(true); }
+	// Sem x e y o modal só abre ou fecha, sem sair de onde está (usado ao perder o foco).
+	const manageModal = (active: boolean, index: number, x?: number, y?: number) => {
+		arm();
+		if (x !== undefined && y !== undefined) moveItems(x, y);
 		setModal({ active, index });
 	}
 
 	return (
-		<article onMouseMove={(e) => { moveItems(e.clientX, e.clientY) }} className={styles.projects}>
+		<section id="projects" aria-labelledby="projects-title" onMouseMove={(e) => { arm(); moveItems(e.clientX, e.clientY) }} className={styles.projects}>
+			<h2 id="projects-title" className="sr-only">{t.title}</h2>
 			<div className={styles.body}>
-				{
+				{fine ? (
 					PROJECTS.map((project, index) => {
-						return <Project index={index} title={t.items[project.id].title} role={t.role} manageModal={manageModal} key={project.id} />
+						return <Project index={index} title={t.items[project.id].title} alt={t.items[project.id].alt} role={t.role} manageModal={manageModal} key={project.id} />
 					})
-				}
+				) : (
+					<ProjectAccordion t={t} />
+				)}
 			</div>
-			<button>
-				<p>{t.moreWork}</p>
-			</button>
-			<>
-				<m.div style={{ x: modalX, y: modalY }} className={styles.follow}>
+			<a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
+				<p>{t.moreWork}<span className="sr-only"> {t.newTab}</span></p>
+			</a>
+			{fine && <>
+				{/* Decorativo: o print de cada projeto já é descrito na própria linha (aria-describedby). */}
+				<m.div aria-hidden="true" style={{ x: modalX, y: modalY }} className={styles.follow}>
 					<m.div variants={scaleAnimation} initial="initial" animate={active ? "enter" : "closed"} className={styles.modalContainer}>
 						<div style={{ transform: `translateY(${index * -100}%)` }} className={styles.modalSlider}>
 							{
 								PROJECTS.map((project, index) => {
-									const { id, src, color } = project
+									const { id, base, w, h, color } = project
 									return <div className={styles.modal} style={{ backgroundColor: color }} key={`modal_${index}`}>
-										<Image
-											src={`/assets/image/applications/${src}`}
-											width={1020}
-											height={600}
-											alt={t.items[id].alt}
-											fetchPriority="low"
-										/>
+										{armed && <ProjectShot base={base} w={w} h={h} alt={t.items[id].alt} />}
 									</div>
 								})
 							}
@@ -98,27 +100,54 @@ export default function Projects({ t }: { t: Dictionary['projects'] }) {
 					</m.div>
 				</m.div>
 				<m.div style={{ x: cursorX, y: cursorY }} className={styles.follow}>
-					<m.div className={styles.cursor} variants={scaleAnimation} initial="initial" animate={active ? "enter" : "closed"}></m.div>
+					<m.div aria-hidden="true" className={styles.cursor} variants={scaleAnimation} initial="initial" animate={active ? "enter" : "closed"}></m.div>
 				</m.div>
 				<m.div style={{ x: labelX, y: labelY }} className={styles.follow}>
-					<m.div className={styles.cursorLabel} variants={scaleAnimation} initial="initial" animate={active ? "enter" : "closed"}>{t.view}</m.div>
+					<m.div aria-hidden="true" className={styles.cursorLabel} variants={scaleAnimation} initial="initial" animate={active ? "enter" : "closed"}>{t.view}</m.div>
 				</m.div>
-			</>
-		</article>
+			</>}
+		</section>
 	)
 }
 
 
-function Project({ index, title, role, manageModal }: {
+function Project({ index, title, alt, role, manageModal }: {
 	index: number,
 	title: string,
+	alt: string,
 	role: string,
-	manageModal: (active: boolean, index: number, x: number, y: number) => void
+	manageModal: (active: boolean, index: number, x?: number, y?: number) => void
 }): React.JSX.Element {
+	const id = useId()
+	// Só fecha no blur o modal que o próprio foco abriu; o hover/clique do mouse não é desfeito por um blur.
+	const openedByFocus = useRef(false)
+	// Teclado: o foco faz o papel do hover e abre o modal no centro da linha.
+	const onFocus = (el: HTMLElement) => {
+		if (!el.matches(':focus-visible')) return;
+		openedByFocus.current = true;
+		const rect = el.getBoundingClientRect();
+		manageModal(true, index, rect.left + rect.width / 2, rect.top + rect.height / 2);
+	}
+	const onBlur = () => {
+		if (!openedByFocus.current) return;
+		openedByFocus.current = false;
+		manageModal(false, index);
+	}
 	return (
-		<div onMouseEnter={(e) => { manageModal(true, index, e.clientX, e.clientY) }} onMouseLeave={(e) => { manageModal(false, index, e.clientX, e.clientY) }} className={styles.project}>
-			<h2>{title}</h2>
+		<div
+			tabIndex={0}
+			role="group"
+			aria-labelledby={`${id}-title`}
+			aria-describedby={`${id}-alt`}
+			onMouseEnter={(e) => { manageModal(true, index, e.clientX, e.clientY) }}
+			onMouseLeave={(e) => { manageModal(false, index, e.clientX, e.clientY) }}
+			onFocus={(e) => onFocus(e.currentTarget)}
+			onBlur={onBlur}
+			className={styles.project}
+		>
+			<h3 id={`${id}-title`}>{title}</h3>
 			<p>{role}</p>
+			<span id={`${id}-alt`} className="sr-only">{alt}</span>
 		</div>
 	);
 }

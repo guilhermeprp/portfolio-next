@@ -1,39 +1,28 @@
-'use client';
-
 import Magnetic from '../../shared/components/magnetic'
 import LanguageSwitch from './language-switch'
 import type { Dictionary } from '@/language/dictionaries'
 import type { Locale } from '@/language/config'
 
-export default function Navigation({ t, switchTo, switchLabel, flag }: {
+export default function Navigation({ t, lang, languageLabel }: {
 	t: Dictionary['nav']
-	switchTo: Locale
-	switchLabel: string
-	flag: React.ReactNode
+	lang: Locale
+	languageLabel: string
 }): React.JSX.Element {
-	const clickbtn = () => {
-		window.scrollTo(0, 0);
-	};
-
 	return (
 		<nav aria-label={t.label} className='fixed inset-x-0 top-0 p-4 z-10 flex items-center justify-between'>
 			<ul className='flex'>
 				<Magnetic>
-					<div className='relative p-4 cursor-pointer font-semibold'>
-						<a onClick={clickbtn}>{t.home}</a>
-					</div>
+					<li className='relative font-semibold'>
+						<a href="#home" className='block p-4'>{t.home}</a>
+					</li>
 				</Magnetic>
 				<Magnetic>
-					<div className='relative p-4 cursor-pointer font-semibold'>
-						<a onClick={clickbtn}>{t.about}</a>
-					</div>
+					<li className='relative font-semibold'>
+						<a href="#experience" className='block p-4'>{t.experience}</a>
+					</li>
 				</Magnetic>
 			</ul>
-			<Magnetic>
-				<div className='relative'>
-					<LanguageSwitch to={switchTo} label={switchLabel}>{flag}</LanguageSwitch>
-				</div>
-			</Magnetic>
+			<LanguageSwitch current={lang} label={languageLabel} />
 		</nav>
 	)
 }

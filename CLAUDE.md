@@ -17,10 +17,10 @@ O projeto está em migração (Tailwind 3 → 4, i18n por rotas, assets, seguran
 ## Mapa da página
 
 As rotas `/en` e `/pt` (`src/app/[lang]/page.tsx`, HTML estático) montam, nesta ordem:
-- **Pre-loader** (`src/shared/components/pre-loader/`): está no HTML inicial e é feito com CSS e um script inline. A barra avança por marcos reais de carregamento, entre 1 s e 3 s, fica vermelha a partir de 70% e, no disparo, solta um anel com estilhaços e abre a tela ao meio. Aparece só na primeira visita da sessão (`sessionStorage`). O hash da CSP sai da constante em `pre-loader-script.mjs`.
-- **Navegação** (`src/app/_components/navigation.tsx`): menu fixo com efeito magnético (`src/shared/components/magnetic.tsx`). A bandeira de idioma fica no topo à direita.
-- **Banner** (`src/app/_components/banner/`): hero com vídeo de fundo e tagline *"The Magician of Development, casting wonderful layouts"* (PT: *"O Mago do Desenvolvimento, conjurando layouts incríveis"*).
-- **Projetos** (`src/app/_components/projects/`): lista com modal e cursor que seguem o ponteiro.
+- **Pre-loader** (`src/shared/components/pre-loader/`): está no HTML inicial e é feito com CSS e um script inline. A barra avança por marcos reais de carregamento, entre 1 s e 3 s, fica vermelha a partir de 70% e, no disparo, solta um anel com estilhaços e abre a tela ao meio. Aparece só na primeira visita da sessão (`sessionStorage`). Ao sair, dispara o evento `pl:done`. A CSP (`next.config.js`) libera scripts inline com `'unsafe-inline'`: não acrescente hash nem nonce ao `script-src`, ou o navegador ignora o `'unsafe-inline'` e quebra o pre-loader e a hidratação.
+- **Navegação** (`src/app/_components/navigation.tsx`): menu fixo com links para `#home` e `#experience` e efeito magnético (`src/shared/components/magnetic.tsx`). No topo à direita, a bandeira do idioma atual abre um menu com os idiomas (`language-switch.tsx`).
+- **Banner** (`src/app/_components/banner/`): hero com tagline *"The Wizard of Development, casting wonderful layouts"* (PT: *"O Mago do Desenvolvimento, conjurando layouts incríveis"*). O fundo abre com o primeiro quadro do vídeo (poster AVIF/WebP), e o vídeo (`hero-video.tsx`) assume no mesmo quadro, sem emenda visível. Há uma versão vertical para celular (< 768 px) e uma 720p para tablet e PC, em AV1 com MP4 de reserva. O vídeo só baixa depois do `load` e da saída do pre-loader. Com reduced-motion, economia de dados ou rede 2g/3g, fica o poster parado.
+- **Projetos** (`src/app/_components/projects/`): com mouse, modal e cursor que seguem o ponteiro. No toque, acordeão que abre o print abaixo do projeto. As imagens (AVIF/WebP) só baixam no primeiro movimento do mouse sobre a seção ou ao abrir o item.
 - **Experiência** (`src/components/home/experience/`): linha do tempo lida dos `locale.json`. Só a Ailos é emprego atual.
 
 ## Idiomas
@@ -35,8 +35,13 @@ As rotas `/en` e `/pt` (`src/app/[lang]/page.tsx`, HTML estático) montam, nesta
 ## Convenções
 
 - Alias `@/*` aponta para `src/*`.
+- Código legível e manutenível, seguindo clean code, clean architecture e SOLID: nomes que dizem o que a coisa faz, componentes e funções pequenos com uma responsabilidade, sem duplicação. Comentários só em funções complexas, explicando o porquê.
+- Arquitetura coerente com o projeto: dados e textos (`locale.json`, listas como `PROJECTS`) e configuração (`src/language/config.ts`, `next.config.js`) ficam separados da apresentação. Server Components por padrão; Client Component só onde há interação ou API do navegador, recebendo o texto por props.
+- Design patterns só quando resolvem um problema real deste projeto (composição de componentes, componentes de efeito reaproveitáveis como o `Magnetic`, hooks para lógica de navegador, tabelas de configuração no lugar de condicionais espalhadas). Evite abstrações que o site não precisa: elas pesam no bundle.
+- Todo componente é responsivo e mobile friendly: funciona de 360 px até o desktop sem rolagem horizontal e com áreas de toque de pelo menos 44 px. Se o componente depende de hover, ele tem uma versão sem hover para toque. Antes de dar por terminado, confira em 412 px e em 1440 px.
 - Estilo: CSS Modules por componente e Tailwind para utilidades. As variáveis de cor ficam em `src/app/globals.css`.
 - Animações: `motion` (`motion/react`) é a biblioteca do projeto, com `LazyMotion` + `m.*`. Elementos que seguem o ponteiro usam `useMotionValue` + `useSpring`.
-- Animações animam só `transform` e `opacity` e respeitam `prefers-reduced-motion`.
+- Animações animam só `transform` e `opacity` e respeitam `prefers-reduced-motion`. Exceção aprovada: a abertura do acordeão de projetos no toque anima a altura (`grid-template-rows` 0fr→1fr).
+- Arquivos em `public/assets/` têm cache de 1 ano: ao mudar o conteúdo, mude o nome (`-v2`).
 - Antes de dar uma tarefa por terminada, rode `npm run build` e confira que passou.
 - Documentação e conversa em português.

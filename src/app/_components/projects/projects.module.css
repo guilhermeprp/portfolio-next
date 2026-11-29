@@ -132,7 +132,7 @@
 }
 
 
-.project h2 {
+.project h3 {
 	margin: 0px;
 
 	font-size: 70px;
@@ -147,10 +147,33 @@
 	transition: all 0.4s;
 }
 
-.project:hover h2 {
+.project:hover h3 {
 	transform: translateX(-10px);
 }
 
 .project:hover p {
 	transform: translateX(10px);
+}
+
+/* Celular: o padding de 100px e a fonte de 70px estouravam a largura (scroll horizontal). */
+@media (max-width: 767px) {
+	.project {
+		gap: 12px;
+		padding: 20px 16px;
+	}
+
+	.project h3 {
+		min-width: 0;
+		font-size: clamp(1.5rem, 7vw, 2.5rem);
+	}
+
+	.project p {
+		flex-shrink: 0;
+		font-size: 0.875rem;
+	}
+}
+
+.project:focus-visible {
+	outline: 2px solid var(--red);
+	outline-offset: -2px;
 }

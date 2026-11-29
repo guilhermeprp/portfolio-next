@@ -19,7 +19,7 @@ function hit(k){if(end||!W[k])return;p+=W[k];W[k]=0;
 function finish(){if(end)return;end=1;clearInterval(ci);
  setTimeout(function(){h.setAttribute('data-pl','2');paint(1,FILL);
   setTimeout(function(){h.setAttribute('data-pl','3');
-   setTimeout(function(){h.removeAttribute('data-pl')},OUT)},FILL)},
+   setTimeout(function(){h.removeAttribute('data-pl');w.dispatchEvent(new Event('pl:done'))},OUT)},FILL)},
  Math.max(0,MIN-FILL-(performance.now()-t0)))}
 function ready(){hit('dom');
  (d.fonts?d.fonts.ready:Promise.resolve()).then(function(){hit('font')});

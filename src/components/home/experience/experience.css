@@ -42,7 +42,7 @@
   border-top: 20px solid var(--bg-color-cards);
 }
 
-.experience-card h3 {
+.experience-card .experience-badge {
   margin: auto;
   margin-bottom: 5px !important;
   padding: 5px 7px;
@@ -55,7 +55,7 @@
 }
 
 .experience-card i {
-  color: hsla(360, 100%, 100%, 0.4);
+  color: hsla(360, 100%, 100%, 0.7);
   font-size: 14px;
 }
 
@@ -71,7 +71,7 @@
   border-radius: 50%;
 }
 
-.experience-card:first-of-type h3 {
+.experience-card:first-of-type .experience-badge {
   width: min-content;
 }
 
@@ -113,7 +113,7 @@
 }
 
 @media (min-width: 420px) {
-  .experience-card h3 {
+  .experience-card .experience-badge {
     width: fit-content !important;
     margin: unset;
   }
@@ -121,5 +121,11 @@
   .experience-card span {
     display: block;
     margin-bottom: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .experience-card:first-of-type .card-ball::before {
+    animation: none;
   }
 }
