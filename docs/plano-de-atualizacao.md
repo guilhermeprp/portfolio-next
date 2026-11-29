@@ -44,7 +44,7 @@ Animações só podem usar `transform` e `opacity`, e devem respeitar `prefers-r
 |---|---|---|---|
 | next / eslint-config-next | 13.4.12 | 16.4.6 | Atualizar (mudança grande) |
 | react / react-dom (+ @types) | 18.2 | 19.3 | Atualizar junto com o Next |
-| tailwindcss | 3.3.3 | 4.3.5 | Atualizar (config passa a ser em CSS) |
+| tailwindcss | 3.3.3 | 4.3.5 | Atualizado para 4.3.5 com `@tailwindcss/postcss` (Fase 2) |
 | framer-motion | 10.15 | 14.14 | Substituído por `motion` 14.14.0 (Fase 3) |
 | gsap | 3.12.2 | 3.15.1 | Removido (Fase 3) |
 | eslint | 8.46 | 10.16 | Atualizado para 9.39.5 com flat config: os plugins do eslint-config-next ainda pedem ^9 |
@@ -309,12 +309,13 @@ Leitura da linha de base:
 - **O vídeo é 94% do peso.** Ele é baixado logo na abertura, mesmo no celular (Fase 4.3).
 - **JavaScript (161 KB)** está perto da meta de 150 KB. A troca do gsap pelo `motion` (Fase 3) deve trazer para baixo dela.
 - **Depois das Fases 1, 3 e 4.2:** o JS (196 KB) ainda está acima da meta de 150 KB, por causa do runtime do React 19 e do Next 16.
+- **Depois da Fase 2:** `npm audit` sem vulnerabilidades, inclusive nas ferramentas de desenvolvimento.
 - **Acessibilidade e SEO:** o Lighthouse aponta contraste insuficiente, ordem dos títulos, `<ul>` com filhos inválidos e links sem `href`.
 
 ## Checklist
 - [x] Fase 0: base limpa e medição inicial (28/11/2026)
 - [x] Fase 1: Next 16 + React 19 (29/11/2026)
-- [ ] Fase 2: Tailwind 4
+- [x] Fase 2: Tailwind 4 (29/11/2026)
 - [x] Fase 3: animações (29/11/2026)
 - [ ] Fase 4: idiomas, pre-loader, performance, segurança, acessibilidade e SEO (4.2 adiantada e feita em 29/11/2026)
 - [ ] Fase 5: infra
