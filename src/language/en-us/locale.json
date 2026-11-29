@@ -1,59 +1,67 @@
 {
   "experience": [
     {
-      "description": "Hardware configuration and manutention. \n Process management, data survey, document shipping and public attendance.",
-      "endDate": "12/2018",
+      "description": "Hardware configuration. \n Process management, data survey, document shipping and public attendance.",
+      "endDate": "01/2019",
       "id": "462b9c4c-5c60-4b98-9e41-86c6544cee3c",
-      "position": "Internship",
+      "position": "IT Administrative",
       "startDate": "06/2018",
       "title": "UnB - Universidade de Brasília"
     },
     {
-      "description": "Computer network, virtual box. \n Virtual certificates shipping. \n Firewall and remote access management.",
-      "endDate": "08/2019",
+      "description": "Computer networks and VirtualBox. \n Digital certificate delivery. \n Firewall and remote access management.",
+      "endDate": "09/2019",
       "id": "a4840dec-4594-40fe-9085-c05598467051",
-      "position": "Internship",
+      "position": "IT Security",
       "startDate": "01/2019",
       "title": "Anvisa - Agência Nacional de Vigilância Sanitária"
     },
     {
-      "description": "Backend Web Development - Node.js, Postgres and Api REST. \n Software Development - Java 8, Maven, Docker and Linux. \n Front end - React and React Native. \n Monitoring - Zabbix and Grafana. \n Data Analysis - Elasticsearch and PowerBI.",
-      "endDate": "10/2020",
+      "description": "Delivered the front end and mobile experience of the EBC Play app with React and React Native, reaching 500k+ downloads. \n Built 2 internal products, EPG (Electronic Programming Guide) and Telemetry Service, with Java and Node.js. \n Worked with MongoDB, Docker, Rancher and GitLab, using Zabbix, Grafana, Elasticsearch and Power BI for monitoring and analytics.",
+      "endDate": "11/2020",
       "id": "8e22ea42-3043-4ec7-bfd8-4e965ed1dce5",
       "position": "Web Developer",
       "startDate": "09/2019",
-      "title": "EBC - Empresa Brasil Comunicação"
+      "title": "EBC - Empresa Brasil de Comunicação"
     },
     {
-      "description": "Mobile first. \n Vue 2 - Vuex , SASS, Bootstrap, grid-layout. \n Api Rest consuming with axios. \n API Build - NodeJs and Express. \n UI tests with Cypress and tasks automate with Gulp.",
-      "endDate": "07/2021",
+      "description": "Worked on the complete migration of a legacy vanilla JavaScript system to Vue 2 with a mobile-first approach, migrating 42 screens. \n Implemented E2E tests with Cypress. \n Developed with Node.js and Express and designed interfaces in Figma and Adobe Illustrator.",
+      "endDate": "06/2021",
       "id": "c39e9f77-8bb6-4b02-a6a7-b7f2a1c81bf6",
-      "position": "Front-end Developer",
+      "position": "Front End Developer",
       "startDate": "11/2020",
       "title": "STF - Supremo Tribunal Federal"
     },
     {
-      "description": "Agile method: Scrum. \n Code versioning on Azure. \n Framework: Angular 2+. \n Manutention on Legacy projects with: Html, Sass, Javascript, Bootstrap. \n Skills with Illustrator for svg icons creation.",
+      "description": "Delivered new web projects with Angular and TypeScript and mobile applications with Quasar. \n Maintained legacy systems built with HTML, CSS and .NET Core Razor. \n Prototyped screens in Figma and created icons in Adobe Illustrator.",
       "endDate": "02/2022",
       "id": "986f1eaf-5403-4055-b0ef-c4ed980c7f0b",
-      "position": "Front-end Developer",
-      "startDate": "07/2021",
+      "position": "Front End Developer",
+      "startDate": "06/2021",
       "title": "Implanta Informática"
     },
     {
-      "description": "Agile Methods: Scrum/Kanban. \n Frameworks JS: ReactJS, NextJS. \n Unit test: Jest. \n Javascript, HTML and CSS. \n Skills with Redux and Redux Toolkit. \n Skills with Storybook. \n Screen prototyping. \n Task Runners (Vite, WebPack). \n Azure pipelines and artifacts configuration. \n Library components (ex: Ant Design, Material Design). \n UX/UI and responsive interfaces. \n Git-Flow and code versioning. \n APIs REST, Context API. \n Internationalization (L10n, i18n, nls). \n High Order-Components.",
-      "endDate": "Current",
+      "description": "Front end development of real estate intelligence products. \n Built web products with React 18, Next.js, TypeScript and the Google Maps API. \n Structured reusable components and state management with Redux Toolkit, Context API, Styled Components and Storybook. \n Implemented internationalization with i18n, L10n and NLS supporting 10 languages. \n Wrote unit tests with Jest and E2E tests with Cypress reaching 70% coverage. \n Managed releases and configured CI/CD pipelines on Azure.",
+      "endDate": "09/2023",
       "id": "42d5ce17-271f-4621-a5a7-489bfcafc680",
-      "position": "Front-end Engineer",
-      "startDate": "06/2021",
+      "position": "Front End Engineer",
+      "startDate": "07/2021",
       "title": "EEmovel - Inteligência Imobiliária"
     },
     {
-      "description": "Agile Methods: Scrum. \n Frameworks JS: Angular 13. \n Typescript, HTML and CSS/Sass. \n Accessibility WCAG. \n Skills with ngRX. \n Skills with ZeroHeight. \n Facade Archtecture. \n Task runner: Webpack. \n UX/UI and responsive interfaces. \n Git-Flow and code versioning. \n APIs REST. \n High Order-Components. \n Angular Matherial. \n Skills with After Effects and Premiere for demonstrative programming videos.",
-      "endDate": "Current",
+      "description": "Front end development and Design System construction for the cooperative financial sector. \n Built a Design System with ZeroHeight, featuring reusable, responsive and accessible (WCAG) components. \n Developed Angular 13–19 SPAs with TypeScript, Facade architecture, NgRx, RxJS and Angular Material. \n Established unit testing standards with Karma and Jasmine, raising coverage from 0% to 85%. \n Created CI/CD pipelines on Azure and standardized storage access patterns.",
+      "endDate": "09/2025",
       "id": "7f653461-c614-480e-8383-b803c24ad164",
-      "position": "Front-end Engineer",
+      "position": "Sr Front End Analyst",
       "startDate": "11/2021",
+      "title": "Ailos - Cooperativa Central"
+    },
+    {
+      "description": "Full stack development for the cooperative financial sector, from Angular interfaces to .NET Core services. \n Create standards, rules and skills that help AI coding assistants follow prompts more accurately and efficiently in back end and front end projects, speeding up delivery by 3x and raising the security level of applications. \n Improve page performance and security across Angular 13–20 SPAs. \n Build REST APIs in C# and .NET Core 7–9 using DDD, CQRS, Entity Framework and RabbitMQ. \n Build Design System components with Figma, Storybook and ZeroHeight, following WCAG accessibility standards. \n Create CI/CD pipelines on Azure and perform code reviews. \n Maintain legacy systems and optimize data queries using Big O analysis.",
+      "endDate": "Current",
+      "id": "b3e1f6a2-9c4d-4f7e-8a51-2d6c0e9f4b17",
+      "position": "Sr Fullstack Analyst",
+      "startDate": "07/2025",
       "title": "Ailos - Cooperativa Central"
     }
   ],

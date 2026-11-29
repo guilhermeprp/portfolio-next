@@ -72,7 +72,7 @@ Animações só podem usar `transform` e `opacity`, e devem respeitar `prefers-r
   - Hierarquia de títulos quebrada: dois `<h1>` (banner e experiência), um `<h6>` antes do `<h1>` no banner e `<h3>` antes de `<h2>` na experiência.
   - As imagens dos projetos usam `alt="image"` (`projects.tsx` L112).
   - Os textos só aparecem depois do JavaScript, porque o `LocaleProvider` começa vazio. Isso atrapalha a indexação.
-- **Conteúdo:** EEmovel aparece como "Current", mas só a Ailos é atual.
+- **Conteúdo:** as experiências estavam desatualizadas (EEmovel como "Current", sem o cargo atual na Ailos). **Resolvido na Fase 0** a partir do PDF do LinkedIn (28/11/2026): datas corrigidas, descrições novas nos dois idiomas e a Ailos dividida em dois cargos (Sr Front End Analyst 11/2021–09/2025 e Sr Fullstack Analyst desde 07/2025).
 - **Acessibilidade:** `<a onClick>` sem `href` no menu; o botão "More work" não faz nada.
 - **Assets (57 MB em `public/`):** vídeo do hero de 25 MB, outro vídeo de 23 MB sem uso, PNGs de 1 a 2 MB.
 - **Segurança:** além do `npm audit`, não há headers de segurança configurados.
@@ -179,7 +179,6 @@ Além disso:
 - O `<html lang>` fica correto, e o Google indexa as duas versões (`hreflang` e `alternates` no metadata).
 - Todos os textos (banner, menu, projetos, pre-loader, 404 e metadata) vão para os `locale.json`.
 - O `LocaleProvider` com `localStorage` e o `storage-manage.ts` deixam de ser necessários.
-- Corrigir a data de saída da EEmovel; só a Ailos fica como atual.
 
 | Subagente | Modelo | Tarefa |
 |---|---|---|
@@ -236,7 +235,7 @@ Você valida a animação no navegador antes do commit.
 #### 4.4 SEO
 A base do SEO já vem das etapas anteriores: HTML estático com texto (4.1), `hreflang` (4.1) e site rápido (metas de performance, que o Google usa no ranking). Esta etapa completa o resto.
 
-- **Metadata por idioma:** `generateMetadata` em `app/[lang]` com título e descrição escritos para busca, nos dois idiomas. O título fica algo como "Guilherme Pimenta | Front-end Developer". Inclui `canonical` e `alternates` (`en`, `pt` e `x-default`).
+- **Metadata por idioma:** `generateMetadata` em `app/[lang]` com título e descrição escritos para busca, nos dois idiomas. O título segue o headline do LinkedIn: "Guilherme Pimenta | Senior Front End Engineer". A descrição parte do resumo do LinkedIn (7+ anos, Angular, React, Next.js, Design Systems, setor financeiro cooperativo). Inclui `canonical` e `alternates` (`en`, `pt` e `x-default`).
 - **Prévia de link:** OpenGraph e Twitter Card com imagem gerada no build (`opengraph-image.tsx` com `next/og`), uma por idioma. É o que aparece quando o link é enviado no WhatsApp, LinkedIn ou e-mail para um cliente.
 - **Arquivos para o Google:** `app/sitemap.ts` com as duas rotas e `app/robots.ts` apontando para o sitemap.
 - **Dados estruturados:** JSON-LD do tipo `Person` (nome, cargo, links do GitHub e LinkedIn), para o Google entender de quem é o site.
@@ -269,7 +268,8 @@ Pendente: o domínio final do site. Sem ele, não dá para preencher `canonical`
 Depois da base pronta e medida, deixar o site mais atrativo, sem sair das metas de performance.
 - Transições criativas entre seções e na troca de idioma (por exemplo, a View Transitions API).
 - Revisão do hero, da lista de projetos e da linha do tempo.
-- Atualizar projetos e experiência desde 2024. Depende das informações do Guilherme.
+- Atualizar a lista de projetos. Depende das informações do Guilherme. As experiências já foram atualizadas na Fase 0.
+- Avaliar uma seção "Sobre" com o resumo do LinkedIn: 7+ anos de experiência, Design Systems, performance e segurança, e o foco atual em IA (padrões e skills para assistentes de código, RAG, MCP, agentes).
 
 | Subagente | Modelo | Tarefa |
 |---|---|---|
@@ -281,7 +281,15 @@ Depois da base pronta e medida, deixar o site mais atrativo, sem sair das metas 
 ## Medições
 | Quando | Performance | SEO | LCP | CLS | INP | JS inicial | Primeira carga |
 |---|---|---|---|---|---|---|---|
-| Fase 0 (antes) | — | — | — | — | — | — | — |
+| Fase 0 (antes) | 66 | 91 | 3,3 s | 0,806 | — (TBT 38 ms) | 161 KB | 8,7 MB (≈ 495 KB sem o vídeo) |
+
+Como medir: Lighthouse **13.6** (o 12 falha com o Chrome atual), modo mobile, mediana de 3 execuções sobre `next start`. Na Fase 0, Accessibility deu 89 e Best Practices deu 96.
+
+Leitura da linha de base:
+- **CLS de 0,806** (a meta é 0,1) é o pior ponto. O principal culpado é o SVG do pre-loader (`loading_bg`), com 15 deslocamentos, somado aos textos que entram vazios. As Fases 4.1 e 4.2 atacam os dois.
+- **O vídeo é 94% do peso.** Ele é baixado logo na abertura, mesmo no celular (Fase 4.3).
+- **JavaScript (161 KB)** está perto da meta de 150 KB. A troca do gsap pelo `motion` (Fase 3) deve trazer para baixo dela.
+- **Acessibilidade e SEO:** o Lighthouse aponta contraste insuficiente, ordem dos títulos, `<ul>` com filhos inválidos e links sem `href`.
 
 ## Checklist
 - [ ] Fase 0: base limpa e medição inicial
