@@ -49,15 +49,15 @@ export default function Projects() {
 	const [modal, setModal] = useState({ active: false, index: 0 });
 	const { active, index } = modal;
 	const modalContainer = useRef<HTMLDivElement>(null);
-	const cursor = useRef(null);
-	const cursorLabel = useRef(null);
+	const cursor = useRef<HTMLDivElement>(null);
+	const cursorLabel = useRef<HTMLDivElement>(null);
 
-	let xMoveContainer = useRef(null);
-	let yMoveContainer = useRef(null);
-	let xMoveCursor = useRef(null);
-	let yMoveCursor = useRef(null);
-	let xMoveCursorLabel = useRef(null);
-	let yMoveCursorLabel = useRef(null);
+	const xMoveContainer = useRef<gsap.QuickToFunc | null>(null);
+	const yMoveContainer = useRef<gsap.QuickToFunc | null>(null);
+	const xMoveCursor = useRef<gsap.QuickToFunc | null>(null);
+	const yMoveCursor = useRef<gsap.QuickToFunc | null>(null);
+	const xMoveCursorLabel = useRef<gsap.QuickToFunc | null>(null);
+	const yMoveCursorLabel = useRef<gsap.QuickToFunc | null>(null);
 
 	useEffect(() => {
 		//Move Container
@@ -74,12 +74,12 @@ export default function Projects() {
 	}, [])
 
 	const moveItems = (x: number, y: number) => {
-		xMoveContainer.current(x);
-		yMoveContainer.current(y);
-		xMoveCursor.current(x);
-		yMoveCursor.current(y);
-		xMoveCursorLabel.current(x);
-		yMoveCursorLabel.current(y);
+		xMoveContainer.current?.(x);
+		yMoveContainer.current?.(y);
+		xMoveCursor.current?.(x);
+		yMoveCursor.current?.(y);
+		xMoveCursorLabel.current?.(x);
+		yMoveCursorLabel.current?.(y);
 	}
 	const manageModal = (active: boolean, index: number, x: number, y: number) => {
 		moveItems(x, y);
