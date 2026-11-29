@@ -292,7 +292,7 @@ Leitura da linha de base:
 - **Acessibilidade e SEO:** o Lighthouse aponta contraste insuficiente, ordem dos títulos, `<ul>` com filhos inválidos e links sem `href`.
 
 ## Checklist
-- [ ] Fase 0: base limpa e medição inicial
+- [x] Fase 0: base limpa e medição inicial (28/11/2026)
 - [ ] Fase 1: Next 16 + React 19
 - [ ] Fase 2: Tailwind 4
 - [ ] Fase 3: animações
