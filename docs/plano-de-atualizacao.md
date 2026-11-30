@@ -342,7 +342,6 @@ Depois da base pronta e medida, deixar o site mais atrativo, sem sair das metas 
 - Transições criativas entre seções e na troca de idioma (por exemplo, a View Transitions API).
 - Revisão do hero, da lista de projetos e da linha do tempo.
 - Atualizar a lista de projetos. Depende das informações do Guilherme. As experiências já foram atualizadas na Fase 0.
-- Fundo no menu fixo: hoje ele é transparente e os links se misturam com o conteúdo que passa por baixo.
 - No desktop, um jeito de chegar ao site de cada projeto (hoje o link "Explorar mais" só existe no toque).
 - Trazer o JS inicial para a meta de 150 KB (hoje 204 KB; o CI trava em 210 KB).
 - Avaliar uma seção "Sobre" com o resumo do LinkedIn: 7+ anos de experiência, Design Systems, performance e segurança, e o foco atual em IA (padrões e skills para assistentes de código, RAG, MCP, agentes).
