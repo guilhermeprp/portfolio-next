@@ -22,7 +22,7 @@ export default function Navigation({
 	return (
 		<nav
 			aria-label={t.label}
-			className={`${styles.nav} fixed inset-x-0 top-0 px-2 py-4 sm:p-4 z-10 flex items-center justify-between`}
+			className={`${styles.nav} fixed inset-x-0 top-0 px-2 py-4 sm:p-4 z-20 flex items-center justify-between`}
 		>
 			<ul className="flex">
 				{LINKS.map(({ href, key }) => (
