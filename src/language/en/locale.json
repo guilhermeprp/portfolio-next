@@ -23,7 +23,8 @@
 		"titleBefore": "The Wizard of ",
 		"titleHighlight": "Development",
 		"titleAfter": "",
-		"subtitle": "Casting wonderful layouts"
+		"subtitle": "Casting wonderful layouts",
+		"scrollDown": "See projects"
 	},
 	"projects": {
 		"title": "Projects",
