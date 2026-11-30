@@ -1,0 +1,39 @@
+import type { Dictionary } from '@/language/dictionaries'
+import { GITHUB_URL, LINKEDIN_URL } from '@/config/site'
+
+const linkClass =
+	'inline-flex min-h-11 min-w-11 items-center justify-center px-3 underline underline-offset-4'
+
+export default function Footer({
+	t,
+	name,
+	newTab,
+}: {
+	t: Dictionary['footer']
+	name: string
+	newTab: string
+}): React.JSX.Element {
+	const links = [
+		{ href: GITHUB_URL, label: t.github },
+		{ href: LINKEDIN_URL, label: t.linkedin },
+	]
+	return (
+		<footer className="flex flex-col items-center gap-2 px-4 py-8 text-center">
+			<nav aria-label={t.label}>
+				<ul className="flex flex-wrap justify-center">
+					{links.map(({ href, label }) => (
+						<li key={href}>
+							<a href={href} target="_blank" rel="me noopener noreferrer" className={linkClass}>
+								{label}
+								<span className="sr-only"> {newTab}</span>
+							</a>
+						</li>
+					))}
+				</ul>
+			</nav>
+			<p>
+				&copy; {new Date().getFullYear()} {name}. {t.rights}
+			</p>
+		</footer>
+	)
+}

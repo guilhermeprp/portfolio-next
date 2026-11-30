@@ -1,0 +1,11 @@
+package-lock.json
+public/
+src/assets/
+*.md
+docs/
+src/shared/components/pre-loader/pre-loader.css
+src/shared/components/pre-loader/pre-loader-script.mjs
+.claude/
+.vscode/
+.next/
+next-env.d.ts

@@ -1,0 +1,82 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const PT_HEADERS = { 'accept-language': 'pt-BR,pt;q=0.9,en;q=0.8' }
+
+const skipPreLoader = (page: Page) => page.addInitScript(() => sessionStorage.setItem('pl', '1'))
+
+// Erros de console e de página (inclui violações de CSP).
+const collectErrors = (page: Page) => {
+	const errors: string[] = []
+	page.on('pageerror', (error) => errors.push(error.message))
+	page.on('console', (msg) => msg.type() === 'error' && errors.push(msg.text()))
+	return errors
+}
+
+test.describe('redirecionamento da raiz', () => {
+	test('sem cookie, segue o Accept-Language', async ({ request }) => {
+		const res = await request.get('/', { headers: PT_HEADERS, maxRedirects: 0 })
+		expect(res.status()).toBe(307)
+		expect(new URL(res.headers()['location'], 'http://localhost').pathname).toBe('/pt')
+	})
+
+	test('o cookie lang vale mais que o Accept-Language', async ({ request }) => {
+		const res = await request.get('/', {
+			headers: { ...PT_HEADERS, cookie: 'lang=en' },
+			maxRedirects: 0,
+		})
+		expect(res.status()).toBe(307)
+		expect(new URL(res.headers()['location'], 'http://localhost').pathname).toBe('/en')
+	})
+})
+
+for (const { lang, htmlLang } of [
+	{ lang: 'en', htmlLang: 'en' },
+	{ lang: 'pt', htmlLang: 'pt-BR' },
+]) {
+	test(`/${lang} carrega, hidrata e não gera erros`, async ({ page }) => {
+		const errors = collectErrors(page)
+		await skipPreLoader(page)
+
+		const res = await page.goto(`/${lang}`)
+		expect(res?.status()).toBe(200)
+		await expect(page.locator('html')).toHaveAttribute('lang', htmlLang)
+		await expect(page.locator('#hero-title')).toBeVisible()
+		await page.waitForFunction(() => (window as typeof window & { __plH?: number }).__plH === 1)
+
+		expect(errors).toEqual([])
+	})
+}
+
+for (const { from, to, name, htmlLang } of [
+	{ from: 'en', to: 'pt', name: 'Português', htmlLang: 'pt-BR' },
+	{ from: 'pt', to: 'en', name: 'English', htmlLang: 'en' },
+]) {
+	test(`bandeira troca de /${from} para /${to} e lembra a escolha`, async ({ page, context }) => {
+		await skipPreLoader(page)
+		await page.goto(`/${from}`)
+
+		await page.locator('header nav button[aria-expanded]').click()
+		await page.getByRole('link', { name }).click()
+
+		await expect(page).toHaveURL(new RegExp(`/${to}$`))
+		await expect(page.locator('html')).toHaveAttribute('lang', htmlLang)
+		const cookies = await context.cookies()
+		expect(cookies.find((c) => c.name === 'lang')?.value).toBe(to)
+
+		await page.goto('/')
+		await expect(page).toHaveURL(new RegExp(`/${to}$`))
+	})
+}
+
+test('primeira visita mostra o pre-loader e ele termina', async ({ page }) => {
+	await page.addInitScript(() => {
+		window.addEventListener('pl:done', () => ((window as typeof window & { __plDone?: number }).__plDone = 1))
+	})
+	await page.goto('/en')
+	await expect(page.locator('html')).toHaveAttribute('data-pl', /.+/)
+
+	await page.waitForFunction(() => (window as typeof window & { __plDone?: number }).__plDone === 1, null, {
+		timeout: 6_000,
+	})
+	await expect(page.locator('html')).not.toHaveAttribute('data-pl', /.*/)
+})

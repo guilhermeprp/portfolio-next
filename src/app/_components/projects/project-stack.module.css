@@ -1,0 +1,214 @@
+/* A largura do card (100cqw) define a altura do corpo, então a altura da pilha aberta é conhecida sem medir. */
+.root {
+	container-type: inline-size;
+	width: 100%;
+	max-width: 640px;
+	margin: 0 auto;
+	padding: 0 16px;
+}
+
+.stack {
+	--head-h: 88px;
+	--pad: 16px;
+	--gap: 8px;
+	--desc-lines: 4;
+	/* em rem para acompanhar a fonte padrão do navegador */
+	--desc-line: 1.3125rem;
+	/* papel (24px + 12px de margem) + descrição (linhas reservadas + 12px) + print 16:9 + respiro inferior */
+	--body-h: calc(
+		36px + var(--desc-lines) * var(--desc-line) + 12px + (100cqw - 2 * var(--pad)) * 9 / 16 + var(--pad)
+	);
+
+	--closed-bg: #1a1a1a;
+	--closed-fg: #f1e6ff;
+	--open-bg: #ffffff;
+	--open-fg: #0a0a0a;
+
+	display: flex;
+	flex-direction: column;
+	gap: var(--gap);
+
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* Reserva a altura da pilha toda aberta: abrir os cards não empurra o conteúdo abaixo.
+   Só no toque: com mouse, a pilha do HTML estático vira a lista na hidratação e a reserva faria a página encolher. */
+@media not ((hover: hover) and (pointer: fine)) {
+	.stack {
+		min-height: calc(var(--count) * (var(--head-h) + var(--body-h)) + (var(--count) - 1) * var(--gap));
+	}
+}
+
+.card {
+	position: relative;
+	overflow: hidden;
+	flex: none;
+	border-radius: 16px;
+
+	background-color: color-mix(in srgb, var(--open-bg) calc(var(--p) * 100%), var(--closed-bg));
+	color: color-mix(in srgb, var(--open-fg) calc(var(--p) * 100%), var(--closed-fg));
+}
+
+/* Detalhe vermelho do site: 4,04:1 sobre o branco (elemento gráfico, mínimo 3:1). */
+.bar {
+	position: absolute;
+	inset: 0 0 auto;
+	height: 3px;
+	background-color: var(--red);
+	transform: scaleX(var(--p));
+	transform-origin: left;
+}
+
+.header {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+
+	height: var(--head-h);
+	margin: 0;
+	padding: 0 20px;
+}
+
+.title {
+	font-size: clamp(1.5rem, 7vw, 2.5rem);
+	font-weight: 900;
+	line-height: 1.1;
+	overflow-wrap: anywhere;
+}
+
+.index {
+	align-self: flex-start;
+	padding-top: 14px;
+	font-size: 0.875rem;
+	font-variant-numeric: tabular-nums;
+	opacity: 0.6;
+}
+
+.body {
+	display: grid;
+}
+
+.bodyInner {
+	min-height: 0;
+	overflow: hidden;
+	padding: 0 var(--pad) var(--pad);
+	opacity: var(--p);
+}
+
+.role {
+	height: 24px;
+	margin: 0 0 12px;
+	padding: 0 4px;
+	font-size: 1rem;
+	font-weight: 300;
+	line-height: 24px;
+}
+
+.description {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: var(--desc-lines);
+	line-clamp: var(--desc-lines);
+	height: calc(var(--desc-lines) * var(--desc-line));
+	margin: 0 0 12px;
+	padding: 0 4px;
+	overflow: hidden;
+	font-size: 0.9375rem;
+	line-height: var(--desc-line);
+}
+
+.shot {
+	position: relative;
+	aspect-ratio: 16 / 9;
+	overflow: hidden;
+	border-radius: 12px;
+}
+
+.shot picture,
+.shot img {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.shot img {
+	object-fit: contain;
+}
+
+/* Pílula sobre o print: texto branco sobre --dark-red (5,92:1); o círculo branco com a seta a destaca de qualquer print. */
+.explore {
+	position: absolute;
+	left: 14px;
+	bottom: 14px;
+
+	display: inline-flex;
+	align-items: center;
+	gap: 12px;
+
+	min-height: 44px;
+	padding: 0 6px 0 18px;
+	border-radius: 999px;
+	background-color: var(--dark-red);
+	box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+
+	color: #fff;
+	font-size: 0.9375rem;
+	font-weight: 700;
+	text-decoration: none;
+
+	transform: translateY(calc((1 - var(--p)) * 8px));
+}
+
+.explore[data-interactive='false'] {
+	pointer-events: none;
+}
+
+.explore:focus-visible {
+	outline: 3px solid #fff;
+	outline-offset: 2px;
+	box-shadow: 0 0 0 5px #0a0a0a;
+}
+
+.exploreIcon {
+	flex: none;
+	width: 32px;
+	height: 32px;
+}
+
+/* Linhas reservadas para a descrição mais longa (medidas em PT e EN de 360 a 1440 px); mais largo, menos linhas. */
+@container (min-width: 370px) {
+	.stack {
+		--desc-lines: 3;
+	}
+}
+
+@container (min-width: 528px) {
+	.stack {
+		--desc-lines: 2;
+	}
+}
+
+@media (min-width: 768px) {
+	.stack {
+		--head-h: 104px;
+	}
+
+	.title {
+		font-size: 3rem;
+	}
+}
+
+/* Sem animação: todos os cards abertos. */
+@media (prefers-reduced-motion: reduce) {
+	.card {
+		--p: 1 !important;
+	}
+
+	.body {
+		grid-template-rows: 1fr !important;
+	}
+}
