@@ -2,7 +2,7 @@ import { Roboto } from 'next/font/google'
 import './globals.css'
 import { getDictionary } from '@/language/dictionaries'
 import { HTML_LANG, LANG_COOKIE, LOCALES, type Locale } from '@/language/config'
-import { Seal } from '@/shared/components/seal'
+import { Crest } from '@/shared/components/crest'
 import { robotoBlack } from '@/shared/fonts'
 
 const roboto = Roboto({ weight: '400', subsets: ['latin'] })
@@ -39,7 +39,7 @@ export default function GlobalNotFound() {
 			</head>
 			<body className={roboto.className}>
 				<main className="flex min-h-dvh flex-col items-center justify-center gap-12 p-8 text-center">
-					<Seal className="size-28" />
+					<Crest variant="full" className="size-30" />
 					{LOCALES.map((lang) => {
 						const t = NOT_FOUND[lang]
 						return (
