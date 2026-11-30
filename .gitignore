@@ -44,3 +44,6 @@ docs/linkedin.pdf
 /test-results/
 /playwright-report/
 /blob-report/
+
+# lighthouse
+/.lighthouseci/
