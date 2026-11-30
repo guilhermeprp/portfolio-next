@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import Banner from '@/app/_components/banner/banner'
 import Footer from '@/app/_components/footer'
 import Navigation from '@/app/_components/navigation'
+import { ReadingBar } from '@/app/_components/reading-bar'
 import Projects from '@/app/_components/projects/projects'
 import { Experience } from '@/app/_components/experience/experience'
 import { hasLocale } from '@/language/config'
@@ -15,6 +16,7 @@ export default async function Landing({ params }: { params: Promise<{ lang: stri
 	const t = getDictionary(lang)
 	return (
 		<>
+			<ReadingBar />
 			<header>
 				<Navigation t={t.nav} lang={lang} languageLabel={t.languageSwitch.label} />
 			</header>
