@@ -1,4 +1,5 @@
 import type { Dictionary } from '@/language/dictionaries'
+import HeroTitle from './hero-title'
 import HeroVideo from './hero-video'
 import styles from './banner.module.css'
 
@@ -9,19 +10,7 @@ export default function Banner({ t }: { t: Dictionary['banner'] }): React.JSX.El
 			<div className="pointer-events-none relative z-10 col-start-1 row-start-1 flex items-center justify-center px-4 pt-28 pb-24">
 				<div className="w-max max-w-full">
 					<p className="mb-3 text-sm uppercase tracking-[0.2em] opacity-80">{t.name}</p>
-					<h1
-						id="hero-title"
-						className="text-[clamp(2.25rem,9vw,4.5rem)] leading-none text-balance font-(family-name:--font-lora)"
-					>
-						<b>
-							{t.titleBefore}
-							<span className="highlight">{t.titleHighlight}</span>
-							{t.titleAfter}
-						</b>
-						<span className="mt-4 block text-[0.45em] font-normal leading-tight tracking-wide opacity-90">
-							{t.subtitle}
-						</span>
-					</h1>
+					<HeroTitle t={t} />
 				</div>
 			</div>
 
