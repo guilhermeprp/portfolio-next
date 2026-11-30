@@ -9,7 +9,7 @@ Site pessoal publicado em [guilhermeprp.vercel.app](https://guilhermeprp.vercel.
 - [Next.js](https://nextjs.org) 16.4 com App Router, e [React](https://react.dev) 19.3
 - TypeScript 5.9 (modo `strict`)
 - Tailwind CSS 4.3 e CSS Modules
-- [motion](https://motion.dev) 14 para as animações
+- Animações em CSS (scroll-driven animations) e uma mola própria para o que segue o ponteiro
 - `next/font` com Roboto (texto) e Lora (títulos)
 - ESLint 9, Prettier 3 e Playwright para o teste smoke
 
@@ -64,7 +64,7 @@ O Lighthouse CI (`lighthouserc.json`) mede `/en` e `/pt` no modo celular, 3 veze
 | Boas práticas | ≥ 95 |
 | LCP | ≤ 2,5 s |
 | CLS | ≤ 0,1 |
-| JavaScript | ≤ 210 KB |
+| JavaScript | ≤ 160 KB |
 | Vídeo | ≤ 500 KB |
 | Total | ≤ 900 KB |
 
@@ -82,7 +82,7 @@ src/
 ├── components/     # seção de experiência
 ├── config/         # domínio, GitHub e LinkedIn
 ├── language/       # config, dicionários e JSON por idioma
-└── shared/         # pre-loader, motion, hooks e SEO
+└── shared/         # pre-loader, hooks, mola e SEO
 e2e/                # teste smoke (Playwright)
 public/assets/      # vídeo do hero e prints dos projetos
 .github/            # CI e Dependabot
