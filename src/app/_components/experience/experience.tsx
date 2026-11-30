@@ -25,7 +25,7 @@ export function Experience({ t }: { t: Dictionary['experience'] }) {
 							<span aria-hidden="true" className={styles.ball}>
 								{index === 0 && <span className={styles.orbit} />}
 							</span>
-							<div className={`${styles.body} corners turn-card`}>
+							<div className={`${styles.body} turn-card`}>
 								<p className={styles.badge}>{item.position}</p>
 								<h3 className={styles.company}>{item.title}</h3>
 								<ul className={styles.tasks}>

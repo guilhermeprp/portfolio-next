@@ -11,7 +11,7 @@ export function About({ t }: { t: Dictionary['about'] }): React.JSX.Element {
 			<p className={`${styles.lead} turn-page`}>{t.lead}</p>
 			<ul className={styles.pillars}>
 				{t.pillars.map((pillar) => (
-					<li key={pillar.title} className={`${styles.pillar} corners turn-card`}>
+					<li key={pillar.title} className={`${styles.pillar} turn-card`}>
 						<h3 className={styles.pillarTitle}>{pillar.title}</h3>
 						<p>{pillar.text}</p>
 					</li>

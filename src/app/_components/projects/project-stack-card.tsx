@@ -48,7 +48,7 @@ export function ProjectStackCard({
 	const shot = <ProjectShot base={project.base} w={project.w} h={project.h} alt={item.alt} lazy />
 
 	return (
-		<li ref={scrub.cardRef(position)} className={`${styles.card} corners`} style={style} data-scrub-card>
+		<li ref={scrub.cardRef(position)} className={styles.card} style={style} data-scrub-card>
 			<div className={styles.bar} aria-hidden="true" />
 			<h3 ref={scrub.headerRef(position)} className={styles.header}>
 				<span className={styles.title}>{title}</span>
