@@ -95,7 +95,7 @@
 	background-color: var(--dark-red);
 
 	font-size: 14px;
-	font-weight: 300;
+	letter-spacing: 0.02em;
 	color: var(--white);
 
 	pointer-events: none;
@@ -153,8 +153,9 @@
 .project h3 {
 	margin: 0px;
 
+	font-family: var(--font-lora), serif;
 	font-size: 70px;
-	font-weight: 900;
+	font-weight: 700;
 }
 
 .project .name {
@@ -180,7 +181,8 @@
 }
 
 .project p {
-	font-weight: 300;
+	opacity: 0.7;
+	letter-spacing: 0.02em;
 
 	transition: transform 0.4s;
 }

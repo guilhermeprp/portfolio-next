@@ -77,8 +77,9 @@
 }
 
 .title {
+	font-family: var(--font-lora), serif;
 	font-size: clamp(1.5rem, 7vw, 2.5rem);
-	font-weight: 900;
+	font-weight: 700;
 	line-height: 1.1;
 	overflow-wrap: anywhere;
 }
@@ -160,7 +161,7 @@
 
 	color: #fff;
 	font-size: 0.9375rem;
-	font-weight: 700;
+	letter-spacing: 0.02em;
 	text-decoration: none;
 
 	transform: translateY(calc((1 - var(--p)) * 8px));

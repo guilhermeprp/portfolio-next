@@ -20,14 +20,14 @@ export default function Navigation({
 		>
 			<ul className="flex">
 				<Magnetic>
-					<li className="relative font-semibold">
+					<li className="relative tracking-wide">
 						<a href="#home" className="block p-4">
 							{t.home}
 						</a>
 					</li>
 				</Magnetic>
 				<Magnetic>
-					<li className="relative font-semibold">
+					<li className="relative tracking-wide">
 						<a href="#experience" className="block p-4">
 							{t.experience}
 						</a>

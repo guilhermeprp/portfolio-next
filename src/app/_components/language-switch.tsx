@@ -93,7 +93,7 @@ export default function LanguageSwitch({ current, label }: { current: Locale; la
 									if (active) return e.preventDefault()
 									remember(lang)
 								}}
-								className={`flex min-h-11 items-center gap-3 px-4 ${FOCUS} ${active ? 'font-semibold text-(--red)' : ''}`}
+								className={`flex min-h-11 items-center gap-3 px-4 ${FOCUS} ${active ? 'text-(--red)' : ''}`}
 							>
 								<Flag lang={lang} />
 								<span className="flex-1">{NATIVE_NAME[lang]}</span>

@@ -1,8 +1,5 @@
-import { Lora } from 'next/font/google'
 import type { Dictionary } from '@/language/dictionaries'
 import HeroVideo from './hero-video'
-
-const lora = Lora({ subsets: ['latin'] })
 
 export default function Banner({ t }: { t: Dictionary['banner'] }): React.JSX.Element {
 	return (
@@ -15,11 +12,11 @@ export default function Banner({ t }: { t: Dictionary['banner'] }): React.JSX.El
 				<p>{t.name}</p>
 				<h1
 					id="hero-title"
-					className={`text-[clamp(2.25rem,9vw,4.5rem)] leading-none text-balance ${lora.className}`}
+					className="text-[clamp(2.25rem,9vw,4.5rem)] leading-none text-balance font-(family-name:--font-lora)"
 				>
 					<b>
 						{t.titleBefore}
-						<span className="hightlight">{t.titleHighlight}</span>
+						<span className="highlight">{t.titleHighlight}</span>
 						{t.titleAfter}
 					</b>
 					<br />
