@@ -56,8 +56,19 @@ function createStackStore(count: number) {
 		if (crossed) listeners.forEach((notify) => notify())
 	}
 
+	// Reserva exata da pilha: a soma real das alturas dos cabeçalhos (títulos de 2 linhas deixam o cabeçalho mais alto) vai para
+	// --heads-h na pilha. O cabeçalho não muda com a abertura do card, só com a largura e a fonte, que o ResizeObserver cobre.
+	const measureHeads = () => {
+		const stack = headers[0]?.parentElement?.parentElement
+		if (!stack) return
+		const total = headers.reduce((sum, header) => sum + (header?.offsetHeight ?? 0), 0)
+		stack.style.setProperty('--heads-h', `${total}px`)
+	}
+
 	return {
 		update,
+		measureHeads,
+		observedHeaders: () => headers.filter((header): header is HTMLElement => header !== null),
 		cardRef: (i: number) => cardRefs[i],
 		bodyRef: (i: number) => bodyRefs[i],
 		headerRef: (i: number) => headerRefs[i],
@@ -80,6 +91,14 @@ export function useStackScrub(count: number): StackScrub {
 	const [store] = useState(() => createStackStore(count))
 	const reduced = usePrefersReducedMotion()
 	const frame = useRef(0)
+
+	// Fica fora do efeito do scroll: com reduced-motion todos os cards abertos também precisam da reserva exata.
+	useEffect(() => {
+		store.measureHeads()
+		const observer = new ResizeObserver(store.measureHeads)
+		store.observedHeaders().forEach((header) => observer.observe(header))
+		return () => observer.disconnect()
+	}, [store])
 
 	useEffect(() => {
 		if (reduced) return

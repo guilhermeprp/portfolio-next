@@ -8,7 +8,10 @@
 }
 
 .stack {
+	/* Altura mínima do cabeçalho com o título em 1 linha; com 2 linhas ele cresce (ver .header). */
 	--head-h: 88px;
+	--title-fs: clamp(1.5rem, 7vw, 2.5rem);
+	--title-lh: calc(var(--title-fs) * 1.1);
 	--pad: 16px;
 	--gap: 8px;
 	--desc-lines: 4;
@@ -40,7 +43,11 @@
    Só no toque: com mouse, a pilha do HTML estático vira a lista na hidratação e a reserva faria a página encolher. */
 @media not ((hover: hover) and (pointer: fine)) {
 	.stack {
-		min-height: calc(var(--count) * (var(--head-h) + var(--body-h)) + (var(--count) - 1) * var(--gap));
+		/* --heads-h é a soma real dos cabeçalhos, medida no cliente (use-stack-scrub); até lá vale o caso de 1 linha. */
+		min-height: calc(
+			var(--heads-h, var(--count) * var(--head-h)) + var(--count) * var(--body-h) + (var(--count) - 1) *
+				var(--gap)
+		);
 	}
 }
 
@@ -67,27 +74,28 @@
 .header {
 	position: relative;
 	display: flex;
-	align-items: center;
+	align-items: flex-start;
 	justify-content: space-between;
 	gap: 16px;
 
-	height: var(--head-h);
+	/* O respiro vertical centra o título de 1 linha em --head-h; com 2 linhas o cabeçalho cresce e o respiro de cima não muda. */
+	min-height: var(--head-h);
 	margin: 0;
-	padding: 0 20px;
+	padding: calc((var(--head-h) - var(--title-lh)) / 2) 20px;
 }
 
 .title {
 	font-family: var(--font-lora), serif;
-	font-size: clamp(1.5rem, 7vw, 2.5rem);
+	font-size: var(--title-fs);
 	font-weight: 700;
 	line-height: 1.1;
 	overflow-wrap: anywhere;
 }
 
 .index {
-	align-self: flex-start;
-	padding-top: 14px;
+	flex: none;
 	font-size: 0.875rem;
+	line-height: var(--title-lh);
 	font-variant-numeric: tabular-nums;
 	opacity: 0.6;
 }
@@ -202,8 +210,8 @@
 		--head-h: 104px;
 	}
 
-	.title {
-		font-size: 3rem;
+	.stack {
+		--title-fs: 3rem;
 	}
 }
 
