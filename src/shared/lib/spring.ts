@@ -9,13 +9,14 @@ const CRITICAL_EPSILON = 1e-4
 
 export type Spring = {
 	readonly value: number
+	// O novo alvo vale a partir do próximo step(), depois de avançar o frame atual rumo ao alvo antigo.
 	set: (target: number) => void
 	jump: (value: number) => void
 	// Avança dtMs e devolve true enquanto ainda está em movimento.
 	step: (dtMs: number) => boolean
 }
 
-// Mola amortecida (força = -k·x - c·v), resolvida pela solução analítica a partir da posição e da velocidade de quando o alvo mudou,
+// Mola amortecida (força = -k·x - c·v), resolvida pela solução analítica a partir da posição e da velocidade do frame em que o alvo mudou,
 // como faz o spring do motion: o resultado não depende do tamanho do passo, só do tempo decorrido.
 export function createSpring({ stiffness, damping, mass }: SpringConfig, initial = 0): Spring {
 	const omega = Math.sqrt(stiffness / mass)
@@ -23,6 +24,10 @@ export function createSpring({ stiffness, damping, mass }: SpringConfig, initial
 	let value = initial
 	let velocity = 0
 	let target = initial
+	let pending: number | null = null
+	// Velocidade medida no último frame (deslocamento / dt), que é a que o motion passa para a nova trajetória (getVelocity).
+	// A analítica deixava a mola uns 4% mais colada no mouse do que a versão com motion.
+	let frameVelocity = 0
 	// Estado de partida da trajetória atual (deslocamento em relação ao alvo e velocidade) e tempo decorrido nela.
 	let x0 = 0
 	let v0 = 0
@@ -58,8 +63,23 @@ export function createSpring({ stiffness, damping, mass }: SpringConfig, initial
 
 	const restart = () => {
 		x0 = value - target
-		v0 = velocity
+		v0 = frameVelocity
 		elapsed = 0
+	}
+
+	const advance = (dt: number) => {
+		const before = value
+		elapsed += dt
+		const [x, v] = at(elapsed)
+		if (Math.abs(v) <= REST_SPEED && Math.abs(x) <= REST_DELTA) {
+			value = target
+			velocity = 0
+			frameVelocity = 0
+			return
+		}
+		value = target + x
+		velocity = v
+		frameVelocity = dt > 0 ? (value - before) / dt : 0
 	}
 
 	return {
@@ -67,55 +87,57 @@ export function createSpring({ stiffness, damping, mass }: SpringConfig, initial
 			return value
 		},
 		set(next) {
-			if (next === target) return
-			target = next
-			restart()
+			pending = next
 		},
 		jump(next) {
 			value = next
 			target = next
+			pending = null
 			velocity = 0
+			frameVelocity = 0
 			restart()
 		},
+		// Como o useSpring do motion (frame.update(startAnimation)): o frame do evento ainda avança na trajetória antiga
+		// e a nova parte do estado desse frame, com a velocidade preservada.
 		step(dtMs) {
-			if (value === target && velocity === 0) return false
-			elapsed += Math.min(dtMs, MAX_FRAME_MS) / 1000
-			const [x, v] = at(elapsed)
-			if (Math.abs(v) <= REST_SPEED && Math.abs(x) <= REST_DELTA) {
-				value = target
-				velocity = 0
-				return false
+			if (value !== target || velocity !== 0) advance(Math.min(dtMs, MAX_FRAME_MS) / 1000)
+			if (pending !== null) {
+				if (pending !== target) {
+					target = pending
+					restart()
+				}
+				pending = null
 			}
-			value = target + x
-			velocity = v
-			return true
+			return value !== target || velocity !== 0
 		},
 	}
 }
 
 // Um laço requestAnimationFrame para várias molas: roda só enquanto alguma se move e chama onFrame depois de cada passo.
-// A cada start() o relógio da trajetória volta para o instante do evento, como o motion faz ao reiniciar a animação.
+// O relógio é só o do rAF e não volta a zero quando o alvo muda: o evento chega depois do início do frame, e reiniciar
+// o relógio nele dava dt = 0 e congelava a mola enquanto o mouse se movia.
 export function createSpringDriver(springs: Spring[], onFrame: () => void) {
 	let frame = 0
-	let last = 0
+	let last: number | null = null
 
 	const tick = (now: number) => {
-		const dt = Math.max(0, now - last)
+		const dt = last === null ? 0 : Math.max(0, now - last)
 		last = now
 		let moving = false
 		for (const spring of springs) if (spring.step(dt)) moving = true
 		onFrame()
 		frame = moving ? requestAnimationFrame(tick) : 0
+		if (!frame) last = null
 	}
 
 	return {
 		start() {
-			last = performance.now()
 			if (!frame) frame = requestAnimationFrame(tick)
 		},
 		stop() {
 			cancelAnimationFrame(frame)
 			frame = 0
+			last = null
 		},
 	}
 }
