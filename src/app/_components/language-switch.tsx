@@ -66,7 +66,7 @@ export default function LanguageSwitch({ current, label }: { current: Locale; la
 						aria-controls={menuId}
 						aria-label={`${label}: ${NATIVE_NAME[current]}`}
 						onClick={() => setOpen((v) => !v)}
-						className={`flex min-h-11 min-w-11 items-center justify-center rounded-sm p-2 ${FOCUS}`}
+						className={`lang-flag flex min-h-11 min-w-11 items-center justify-center rounded-sm p-2 ${FOCUS}`}
 					>
 						<Flag lang={current} />
 					</button>
