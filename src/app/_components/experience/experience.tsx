@@ -29,8 +29,9 @@ export function Experience({ t }: { t: Dictionary['experience'] }) {
 							<p className={styles.badge}>{item.position}</p>
 							<h3 className={styles.company}>{item.title}</h3>
 							<ul className={styles.tasks}>
-								{toTasks(item.description).map((task) => (
-									<li key={task}>{task}</li>
+								{toTasks(item.description).map((task, taskIndex) => (
+									// A chave é o índice: com o texto como chave, o payload RSC repetiria a frase inteira em cada <li>.
+									<li key={taskIndex}>{task}</li>
 								))}
 							</ul>
 							<p className={styles.dates}>

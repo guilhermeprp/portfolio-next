@@ -4,11 +4,7 @@ import styles from './banner.module.css'
 
 export default function Banner({ t }: { t: Dictionary['banner'] }): React.JSX.Element {
 	return (
-		<section
-			id="home"
-			aria-labelledby="hero-title"
-			className="relative grid min-h-svh grid-cols-[minmax(0,1fr)] overflow-hidden bg-[radial-gradient(ellipse_at_30%_20%,hsl(345_55%_14%),var(--black)_70%)] after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:z-[5] after:h-40 after:bg-linear-to-t after:from-(--black) after:to-transparent"
-		>
+		<section id="home" aria-labelledby="hero-title" className={styles.hero}>
 			{/* Mesma célula da grade do vídeo (sem eventos de ponteiro: a camada cobre o menu fixo). O respiro de cima (maior que o menu fixo) e o de baixo (indicador de rolagem) fazem a seção crescer em telas baixas, em vez de o título passar por baixo deles. */}
 			<div className="pointer-events-none relative z-10 col-start-1 row-start-1 flex items-center justify-center px-4 pt-28 pb-24">
 				<div className="w-max max-w-full">

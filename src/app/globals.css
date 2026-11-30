@@ -216,3 +216,36 @@ body {
 		transform: perspective(300px) rotateY(-90deg);
 	}
 }
+
+/* ---------- Barra de leitura ---------- */
+
+/* Continua a barra do pre-loader (mesmo gradiente do .pl-hot): enche conforme a página rola.
+   Sem scroll-driven animations ou com reduced-motion, fica oculta. */
+.reading-bar {
+	display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	@supports (animation-timeline: scroll()) {
+		.reading-bar {
+			display: block;
+			position: fixed;
+			inset: 0 0 auto;
+			z-index: 20;
+
+			height: 2px;
+			background: linear-gradient(90deg, var(--dark-red), var(--red) 70%, hsl(20 100% 70%));
+			transform-origin: left;
+			pointer-events: none;
+
+			animation: reading-fill linear both;
+			animation-timeline: scroll(root);
+		}
+	}
+}
+
+@keyframes reading-fill {
+	from {
+		transform: scaleX(0);
+	}
+}

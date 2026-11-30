@@ -5,4 +5,9 @@ import { Lora, Roboto } from 'next/font/google'
 export const lora = Lora({ subsets: ['latin'], variable: '--font-lora' })
 
 // Títulos de seção, de projeto e de card: Roboto no peso Black real (nada de negrito sintetizado).
-export const robotoBlack = Roboto({ weight: '900', subsets: ['latin'], variable: '--font-title' })
+export const robotoBlack = Roboto({
+	weight: '900',
+	subsets: ['latin'],
+	variable: '--font-title',
+	preload: false,
+})

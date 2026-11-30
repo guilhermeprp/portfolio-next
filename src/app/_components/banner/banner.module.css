@@ -91,3 +91,23 @@
 		transform: translateY(var(--travel));
 	}
 }
+
+/* Hero: fundo em degradê, com um véu que escurece o pé para encontrar a próxima seção. */
+.hero {
+	position: relative;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	min-height: 100svh;
+	overflow: hidden;
+	background: radial-gradient(ellipse at 30% 20%, hsl(345 55% 14%), var(--black) 70%);
+}
+
+.hero::after {
+	content: '';
+	position: absolute;
+	inset: auto 0 0;
+	z-index: 5;
+	height: 10rem;
+	background: linear-gradient(to top, var(--black), transparent);
+	pointer-events: none;
+}
