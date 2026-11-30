@@ -43,6 +43,21 @@
 	pointer-events: none;
 }
 
+/* Entrada e saída do modal, do cursor e do rótulo: o translate -50% centra no ponto que a mola move (o .follow). */
+.projects .modalContainer,
+.projects .cursor,
+.projects .cursorLabel {
+	transform: translate(-50%, -50%) scale(0);
+	transition: transform 0.4s cubic-bezier(0.32, 0, 0.67, 0);
+}
+
+.projects .modalContainer[data-active='true'],
+.projects .cursor[data-active='true'],
+.projects .cursorLabel[data-active='true'] {
+	transform: translate(-50%, -50%) scale(1);
+	transition-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+}
+
 .projects .modalSlider {
 	height: 100%;
 	width: 100%;
@@ -152,6 +167,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+	.projects .modalContainer,
+	.projects .cursor,
+	.projects .cursorLabel,
 	.projects .modalSlider,
 	.project::before,
 	.project h3,

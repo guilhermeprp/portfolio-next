@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from 'next'
 import { Roboto } from 'next/font/google'
 import { notFound } from 'next/navigation'
 import '../globals.css'
-import MotionProvider from '@/shared/components/motion-provider'
 import PreLoader from '@/shared/components/pre-loader/pre-loader'
 import PreLoaderSignal from '@/shared/components/pre-loader/pre-loader-signal'
 import { HTML_LANG, hasLocale, localeParams } from '@/language/config'
@@ -29,9 +28,7 @@ export default async function LangLayout({ children, params }: Props) {
 		<html lang={HTML_LANG[lang]} suppressHydrationWarning>
 			<body className={roboto.className}>
 				<PreLoader />
-				<div className="pl-stage">
-					<MotionProvider>{children}</MotionProvider>
-				</div>
+				<div className="pl-stage">{children}</div>
 				<PreLoaderSignal />
 			</body>
 		</html>

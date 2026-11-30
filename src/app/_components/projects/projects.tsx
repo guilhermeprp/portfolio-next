@@ -1,19 +1,14 @@
 'use client'
 import styles from './projects.module.css'
 import { useState, useEffect, useId, useRef } from 'react'
-import { m, type Variants, useMotionValue, useReducedMotion, useSpring } from 'motion/react'
 import type { Dictionary } from '@/language/dictionaries'
 import { useFinePointer } from '@/shared/hooks/use-fine-pointer'
+import { usePrefersReducedMotion } from '@/shared/hooks/use-prefers-reduced-motion'
+import { useSpringPoint } from '@/shared/hooks/use-spring-point'
 import { PROJECTS } from './projects-data'
 import { ProjectStack } from './project-stack'
 import { ProjectShot } from './project-shot'
 import { GITHUB_URL } from '@/config/site'
-
-const scaleAnimation: Variants = {
-	initial: { scale: 0, x: '-50%', y: '-50%' },
-	enter: { scale: 1, x: '-50%', y: '-50%', transition: { duration: 0.4, ease: [0.76, 0, 0.24, 1] } },
-	closed: { scale: 0, x: '-50%', y: '-50%', transition: { duration: 0.4, ease: [0.32, 0, 0.67, 0] } },
-}
 
 // Molas sem overshoot, suavizadas a partir do quickTo + power3 que existia antes (Fase 3).
 const MODAL_SPRING = { stiffness: 100, damping: 20, mass: 1 }
@@ -25,36 +20,32 @@ export default function Projects({ t }: { t: Dictionary['projects'] }) {
 	// As imagens só entram no DOM no primeiro hover real (mouse): quem não passa o mouse (celular) nunca as baixa.
 	const [armed, setArmed] = useState(false)
 	const { active, index } = modal
-	const reduced = useReducedMotion()
+	const reduced = usePrefersReducedMotion()
 	// Mouse: modal que segue o ponteiro. Toque: pilha de cards. O primeiro render (servidor e hidratação) é sempre o de toque.
 	const fine = useFinePointer()
 
-	const targetX = useMotionValue(0)
-	const targetY = useMotionValue(0)
+	const { attach: attachModal, moveTo: moveModal, jumpTo: jumpModal } = useSpringPoint(MODAL_SPRING)
+	const { attach: attachCursor, moveTo: moveCursor, jumpTo: jumpCursor } = useSpringPoint(CURSOR_SPRING)
+	const { attach: attachLabel, moveTo: moveLabel, jumpTo: jumpLabel } = useSpringPoint(LABEL_SPRING)
 
-	const modalX = useSpring(targetX, MODAL_SPRING)
-	const modalY = useSpring(targetY, MODAL_SPRING)
-	const cursorX = useSpring(targetX, CURSOR_SPRING)
-	const cursorY = useSpring(targetY, CURSOR_SPRING)
-	const labelX = useSpring(targetX, LABEL_SPRING)
-	const labelY = useSpring(targetY, LABEL_SPRING)
-
+	// Posição inicial: centro da viewport (igual ao top/left 50% de antes).
 	useEffect(() => {
-		// Posição inicial: centro da viewport (igual ao top/left 50% de antes).
 		const cx = window.innerWidth / 2
 		const cy = window.innerHeight / 2
-		targetX.set(cx)
-		targetY.set(cy)
-		for (const v of [modalX, cursorX, labelX]) v.jump(cx)
-		for (const v of [modalY, cursorY, labelY]) v.jump(cy)
-	}, [targetX, targetY, modalX, modalY, cursorX, cursorY, labelX, labelY])
+		jumpModal(cx, cy)
+		jumpCursor(cx, cy)
+		jumpLabel(cx, cy)
+	}, [jumpModal, jumpCursor, jumpLabel])
 
 	const moveItems = (x: number, y: number) => {
-		targetX.set(x)
-		targetY.set(y)
 		if (reduced) {
-			for (const v of [modalX, cursorX, labelX]) v.jump(x)
-			for (const v of [modalY, cursorY, labelY]) v.jump(y)
+			jumpModal(x, y)
+			jumpCursor(x, y)
+			jumpLabel(x, y)
+		} else {
+			moveModal(x, y)
+			moveCursor(x, y)
+			moveLabel(x, y)
 		}
 	}
 	// Arma as imagens no primeiro movimento sobre a seção, antes do hover num projeto, para já estarem baixadas.
@@ -108,13 +99,8 @@ export default function Projects({ t }: { t: Dictionary['projects'] }) {
 			{fine && (
 				<>
 					{/* Decorativo: o print de cada projeto já é descrito na própria linha (aria-describedby). */}
-					<m.div aria-hidden="true" style={{ x: modalX, y: modalY }} className={styles.follow}>
-						<m.div
-							variants={scaleAnimation}
-							initial="initial"
-							animate={active ? 'enter' : 'closed'}
-							className={styles.modalContainer}
-						>
+					<div aria-hidden="true" ref={attachModal} className={styles.follow}>
+						<div data-active={active} className={styles.modalContainer}>
 							<div style={{ transform: `translateY(${index * -100}%)` }} className={styles.modalSlider}>
 								{PROJECTS.map((project, index) => {
 									const { id, base, w, h, color } = project
@@ -125,28 +111,16 @@ export default function Projects({ t }: { t: Dictionary['projects'] }) {
 									)
 								})}
 							</div>
-						</m.div>
-					</m.div>
-					<m.div style={{ x: cursorX, y: cursorY }} className={styles.follow}>
-						<m.div
-							aria-hidden="true"
-							className={styles.cursor}
-							variants={scaleAnimation}
-							initial="initial"
-							animate={active ? 'enter' : 'closed'}
-						></m.div>
-					</m.div>
-					<m.div style={{ x: labelX, y: labelY }} className={styles.follow}>
-						<m.div
-							aria-hidden="true"
-							className={styles.cursorLabel}
-							variants={scaleAnimation}
-							initial="initial"
-							animate={active ? 'enter' : 'closed'}
-						>
+						</div>
+					</div>
+					<div ref={attachCursor} className={styles.follow}>
+						<div aria-hidden="true" data-active={active} className={styles.cursor}></div>
+					</div>
+					<div ref={attachLabel} className={styles.follow}>
+						<div aria-hidden="true" data-active={active} className={styles.cursorLabel}>
 							{t.view}
-						</m.div>
-					</m.div>
+						</div>
+					</div>
 				</>
 			)}
 		</section>
