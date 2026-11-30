@@ -1,6 +1,7 @@
 /* Indicador de rolagem: contorno de mouse com uma roda que desce (mouse) ou um trilho com a bolinha (toque). */
 .scroll {
-	--travel: 14px;
+	/* Mouse: a roda (8 px, começa em top 8) termina com o centro na metade do contorno de 38 px: 19 - 12 = 7 px. */
+	--travel: 7px;
 
 	position: absolute;
 	bottom: 1rem;
