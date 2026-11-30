@@ -1,5 +1,6 @@
 import Magnetic from '../../shared/components/magnetic'
 import LanguageSwitch from './language-switch'
+import NavBackdrop from './nav-backdrop'
 import type { Dictionary } from '@/language/dictionaries'
 import type { Locale } from '@/language/config'
 
@@ -14,6 +15,7 @@ export default function Navigation({
 }): React.JSX.Element {
 	return (
 		<nav aria-label={t.label} className="fixed inset-x-0 top-0 p-4 z-10 flex items-center justify-between">
+			<NavBackdrop />
 			<ul className="flex">
 				<Magnetic>
 					<li className="relative font-semibold">
