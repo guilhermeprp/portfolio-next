@@ -107,7 +107,9 @@
 	border-radius: 50%;
 	background-color: var(--dark-red);
 
+	font-family: var(--font-title), sans-serif;
 	font-size: 14px;
+	font-weight: 900;
 	letter-spacing: 0.02em;
 	color: var(--white);
 
@@ -167,9 +169,9 @@
 .project h3 {
 	margin: 0px;
 
-	font-family: var(--font-lora), serif;
+	font-family: var(--font-title), sans-serif;
 	font-size: clamp(2.5rem, 5vw, 4.375rem);
-	font-weight: 700;
+	font-weight: 900;
 	line-height: 1.1;
 	text-wrap: balance;
 }

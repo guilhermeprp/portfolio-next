@@ -85,9 +85,9 @@
 }
 
 .title {
-	font-family: var(--font-lora), serif;
+	font-family: var(--font-title), sans-serif;
 	font-size: var(--title-fs);
-	font-weight: 700;
+	font-weight: 900;
 	line-height: 1.1;
 	overflow-wrap: anywhere;
 }
