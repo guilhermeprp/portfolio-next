@@ -22,7 +22,6 @@ export function ProjectStack({ t }: { t: Dictionary['projects'] }) {
 						key={project.id}
 						project={project}
 						item={t.items[project.id]}
-						role={t.role}
 						index={String(i + 1).padStart(2, '0')}
 						exploreLabel={t.explore}
 						newTabLabel={t.newTab}

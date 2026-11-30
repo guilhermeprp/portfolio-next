@@ -26,7 +26,6 @@
 		"subtitle": "Casting wonderful layouts"
 	},
 	"projects": {
-		"role": "Design & Development",
 		"title": "Projects",
 		"moreWork": "More work on GitHub",
 		"newTab": "(opens in a new tab)",
@@ -36,31 +35,37 @@
 		"items": {
 			"ailos": {
 				"title": "Ailos",
+				"kind": "Technical challenge · Angular",
 				"alt": "Screenshot of the Ailos project",
 				"description": "A challenge from Ailos: a CPF lookup tool built with mock data."
 			},
 			"stf": {
 				"title": "STF",
+				"kind": "Team redesign · Vue.js, Sass",
 				"alt": "Screenshot of the STF project",
 				"description": "A new home page concept for Brazil's Supreme Federal Court, built mobile first with Vue.js and Sass, with a UI/UX focus on accessibility."
 			},
 			"agileContent": {
 				"title": "Agile Content",
+				"kind": "Technical challenge · React, Sass Modules",
 				"alt": "Screenshot of the Agile Content project",
 				"description": "A challenge from Agile Content: a new layout for a streaming service, built mobile first with React, Sass modules and MVC."
 			},
 			"unipHc": {
 				"title": "UNIP HC",
+				"kind": "Personal project · Flutter",
 				"alt": "Screenshot of the UNIP HC project",
 				"description": "An app that helps university students manage their complementary hours and tasks."
 			},
 			"genshin": {
 				"title": "Genshin Damage Calculator",
+				"kind": "Personal project · Next.js",
 				"alt": "Screenshot of the Genshin Damage Calculator project",
 				"description": "A damage calculator for Genshin Impact characters, so players can compare builds before spending money on weak characters."
 			},
 			"pokemon": {
 				"title": "Pokémon",
+				"kind": "Study project · React, PokéAPI",
 				"alt": "Screenshot of the Pokémon project",
 				"description": "A study project with React that builds every Pokémon card from the PokéAPI."
 			}

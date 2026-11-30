@@ -12,11 +12,14 @@
 	--pad: 16px;
 	--gap: 8px;
 	--desc-lines: 4;
+	--kind-lines: 2;
 	/* em rem para acompanhar a fonte padrão do navegador */
 	--desc-line: 1.3125rem;
-	/* papel (24px + 12px de margem) + descrição (linhas reservadas + 12px) + print 16:9 + respiro inferior */
+	--kind-line: 1.25rem;
+	/* tipo e tecnologias (linhas reservadas + 12px de margem) + descrição (linhas reservadas + 12px) + print 16:9 + respiro inferior */
 	--body-h: calc(
-		36px + var(--desc-lines) * var(--desc-line) + 12px + (100cqw - 2 * var(--pad)) * 9 / 16 + var(--pad)
+		var(--kind-lines) * var(--kind-line) + 12px + var(--desc-lines) * var(--desc-line) + 12px +
+			(100cqw - 2 * var(--pad)) * 9 / 16 + var(--pad)
 	);
 
 	--closed-bg: #1a1a1a;
@@ -99,13 +102,13 @@
 	opacity: var(--p);
 }
 
-.role {
-	height: 24px;
+.kind {
+	height: calc(var(--kind-lines) * var(--kind-line));
 	margin: 0 0 12px;
 	padding: 0 4px;
-	font-size: 1rem;
-	font-weight: 300;
-	line-height: 24px;
+	overflow: hidden;
+	font-size: 0.875rem;
+	line-height: var(--kind-line);
 }
 
 .description {
@@ -183,6 +186,7 @@
 @container (min-width: 370px) {
 	.stack {
 		--desc-lines: 3;
+		--kind-lines: 1;
 	}
 }
 

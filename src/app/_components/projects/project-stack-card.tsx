@@ -10,7 +10,6 @@ import styles from './project-stack.module.css'
 type Props = {
 	project: ProjectData
 	item: Dictionary['projects']['items'][ProjectData['id']]
-	role: string
 	index: string
 	exploreLabel: string
 	newTabLabel: string
@@ -23,7 +22,6 @@ type Props = {
 export function ProjectStackCard({
 	project,
 	item,
-	role,
 	index,
 	exploreLabel,
 	newTabLabel,
@@ -65,7 +63,7 @@ export function ProjectStackCard({
 				data-scrub-body
 			>
 				<div className={styles.bodyInner}>
-					<p className={styles.role}>{role}</p>
+					<p className={styles.kind}>{item.kind}</p>
 					<p className={styles.description}>{description}</p>
 					<div className={styles.shot} style={{ backgroundColor: project.color }}>
 						{opened || reduced ? shot : <noscript>{shot}</noscript>}

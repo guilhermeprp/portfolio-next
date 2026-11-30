@@ -79,7 +79,7 @@ export default function Projects({ t }: { t: Dictionary['projects'] }) {
 							<Project
 								index={index}
 								title={t.items[project.id].title}
-								role={t.role}
+								kind={t.items[project.id].kind}
 								url={project.url}
 								linkNote={project.linkNote}
 								newTab={t.newTab}
@@ -132,7 +132,7 @@ export default function Projects({ t }: { t: Dictionary['projects'] }) {
 function Project({
 	index,
 	title,
-	role,
+	kind,
 	url,
 	linkNote,
 	newTab,
@@ -140,7 +140,7 @@ function Project({
 }: {
 	index: number
 	title: string
-	role: string
+	kind: string
 	url: string
 	linkNote?: string
 	newTab: string
@@ -188,7 +188,7 @@ function Project({
 					</span>
 				</a>
 			</h3>
-			<p>{role}</p>
+			<p>{kind}</p>
 		</li>
 	)
 }
