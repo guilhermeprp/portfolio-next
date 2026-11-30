@@ -13,6 +13,7 @@
 	"nav": {
 		"label": "Main navigation",
 		"home": "Home",
+		"about": "About",
 		"projects": "Projects",
 		"experience": "Experience"
 	},
@@ -25,7 +26,29 @@
 		"titleHighlight": "Development",
 		"titleAfter": "",
 		"subtitle": "Casting wonderful layouts",
-		"scrollDown": "See projects"
+		"scrollDown": "See more"
+	},
+	"about": {
+		"title": "About",
+		"lead": "I'm Guilherme Pimenta, a Senior Front End Engineer with 7+ years building fast, accessible and secure web apps.",
+		"pillars": [
+			{
+				"title": "Design Systems",
+				"text": "Reusable, accessible components, from Figma to Storybook and ZeroHeight."
+			},
+			{
+				"title": "Performance",
+				"text": "Lightweight pages that open fast: this site loads in under 1 s on mobile."
+			},
+			{
+				"title": "Security",
+				"text": "Safer applications from front end to back end, backed by code review."
+			},
+			{
+				"title": "AI in development",
+				"text": "Standards and skills for AI coding assistants that sped up delivery by 3x."
+			}
+		]
 	},
 	"projects": {
 		"title": "Projects",

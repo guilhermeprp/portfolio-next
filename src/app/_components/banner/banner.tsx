@@ -29,7 +29,7 @@ export default function Banner({ t }: { t: Dictionary['banner'] }): React.JSX.El
 				<HeroVideo />
 			</div>
 
-			<a href="#projects" className={styles.scroll}>
+			<a href="#about" className={styles.scroll}>
 				<span className="sr-only">{t.scrollDown}</span>
 				<span aria-hidden="true" className={styles.shape}>
 					<span className={styles.dot} />

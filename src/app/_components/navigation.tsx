@@ -6,6 +6,7 @@ import type { Locale } from '@/language/config'
 
 const LINKS = [
 	{ href: '#home', key: 'home' },
+	{ href: '#about', key: 'about' },
 	{ href: '#projects', key: 'projects' },
 	{ href: '#experience', key: 'experience' },
 ] as const
@@ -28,7 +29,7 @@ export default function Navigation({
 				{LINKS.map(({ href, key }) => (
 					<Magnetic key={key}>
 						<li className="relative tracking-wide">
-							<a href={href} className="block px-2.5 py-3 sm:p-4">
+							<a href={href} className="block px-1.5 py-3 sm:p-4">
 								{t[key]}
 							</a>
 						</li>

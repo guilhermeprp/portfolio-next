@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import { About } from '@/app/_components/about'
 import Banner from '@/app/_components/banner/banner'
 import Footer from '@/app/_components/footer'
 import Navigation from '@/app/_components/navigation'
@@ -22,6 +23,7 @@ export default async function Landing({ params }: { params: Promise<{ lang: stri
 			</header>
 			<main className="relative flex flex-col">
 				<Banner t={t.banner} />
+				<About t={t.about} />
 				<Projects t={t.projects} />
 				<Experience t={t.experience} />
 				<JsonLd data={buildJsonLd(lang, t.metadata, t.banner.name)} />

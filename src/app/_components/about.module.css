@@ -1,0 +1,57 @@
+.section {
+	max-width: 64rem;
+	margin-inline: auto;
+	padding: clamp(4rem, 12vw, 10rem) 1rem 0;
+}
+
+.lead {
+	max-width: 42rem;
+	margin-top: 2rem;
+	color: var(--white);
+	font-size: clamp(1.125rem, 2.6vw, 1.375rem);
+	line-height: 1.5;
+}
+
+/* 1 coluna no celular, 2 no tablet, 4 no desktop. Mesmo visual dos cards da experiência. */
+.pillars {
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: 1rem;
+	margin: 2.5rem 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.pillar {
+	padding: 1.25rem;
+	border: 1px solid rgb(255 255 255 / 0.1);
+	border-radius: 12px;
+	background-color: #141414;
+	line-height: 1.55;
+	color: rgb(255 255 255 / 0.82);
+}
+
+.pillarTitle {
+	margin: 0 0 0.5rem;
+	color: var(--white);
+	font-family: var(--font-title), sans-serif;
+	font-size: 1.125rem;
+	font-weight: 900;
+	line-height: 1.25;
+}
+
+@media (min-width: 768px) {
+	.section {
+		padding-inline: 2rem;
+	}
+
+	.pillars {
+		grid-template-columns: repeat(2, 1fr);
+	}
+}
+
+@media (min-width: 1280px) {
+	.pillars {
+		grid-template-columns: repeat(4, 1fr);
+	}
+}

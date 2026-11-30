@@ -13,6 +13,7 @@
 	"nav": {
 		"label": "Navegação principal",
 		"home": "Início",
+		"about": "Sobre",
 		"projects": "Projetos",
 		"experience": "Experiência"
 	},
@@ -25,7 +26,29 @@
 		"titleHighlight": "Desenvolvimento",
 		"titleAfter": "",
 		"subtitle": "Conjurando layouts incríveis",
-		"scrollDown": "Ver projetos"
+		"scrollDown": "Ver mais"
+	},
+	"about": {
+		"title": "Sobre",
+		"lead": "Sou Guilherme Pimenta, engenheiro front-end sênior com mais de 7 anos criando aplicações web rápidas, acessíveis e seguras.",
+		"pillars": [
+			{
+				"title": "Design Systems",
+				"text": "Componentes reutilizáveis e acessíveis, do Figma ao Storybook e ao ZeroHeight."
+			},
+			{
+				"title": "Performance",
+				"text": "Páginas leves que abrem rápido: este site carrega em menos de 1 s no celular."
+			},
+			{
+				"title": "Segurança",
+				"text": "Aplicações mais seguras, do front ao back end, com revisão de código."
+			},
+			{
+				"title": "IA no desenvolvimento",
+				"text": "Padrões e skills para assistentes de código que aceleraram as entregas em 3x."
+			}
+		]
 	},
 	"projects": {
 		"title": "Projetos",
