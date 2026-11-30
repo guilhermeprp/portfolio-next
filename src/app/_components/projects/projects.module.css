@@ -107,6 +107,13 @@
 
 /* Project Row */
 
+.projects .list {
+	width: 100%;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
 .project {
 	position: relative;
 
@@ -148,8 +155,28 @@
 
 	font-size: 70px;
 	font-weight: 900;
+}
 
+.project .name {
+	display: inline-block;
 	transition: transform 0.4s;
+}
+
+/* Link esticado: o ::after cobre a linha toda, então clicar em qualquer ponto abre o projeto. */
+.project .link {
+	color: inherit;
+	text-decoration: none;
+}
+
+.project .link::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+}
+
+.project .link:focus-visible {
+	outline: none;
 }
 
 .project p {
@@ -158,7 +185,7 @@
 	transition: transform 0.4s;
 }
 
-.project:hover h3 {
+.project:hover .name {
 	transform: translateX(-10px);
 }
 
@@ -172,12 +199,12 @@
 	.projects .cursorLabel,
 	.projects .modalSlider,
 	.project::before,
-	.project h3,
+	.project .name,
 	.project p {
 		transition: none;
 	}
 
-	.project:hover h3,
+	.project:hover .name,
 	.project:hover p {
 		transform: none;
 	}
@@ -201,7 +228,7 @@
 	}
 }
 
-.project:focus-visible {
+.project:has(.link:focus-visible) {
 	outline: 2px solid var(--red);
 	outline-offset: -2px;
 }

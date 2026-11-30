@@ -1,11 +1,11 @@
 'use client'
 import styles from './projects.module.css'
-import { useState, useEffect, useId, useRef } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import type { Dictionary } from '@/language/dictionaries'
 import { useFinePointer } from '@/shared/hooks/use-fine-pointer'
 import { usePrefersReducedMotion } from '@/shared/hooks/use-prefers-reduced-motion'
 import { useSpringPoint } from '@/shared/hooks/use-spring-point'
-import { PROJECTS } from './projects-data'
+import { PROJECTS, type ProjectData } from './projects-data'
 import { ProjectStack } from './project-stack'
 import { ProjectShot } from './project-shot'
 import { GITHUB_URL } from '@/config/site'
@@ -74,18 +74,20 @@ export default function Projects({ t }: { t: Dictionary['projects'] }) {
 			</h2>
 			<div className={styles.body}>
 				{fine ? (
-					PROJECTS.map((project, index) => {
-						return (
+					<ul className={styles.list}>
+						{PROJECTS.map((project: ProjectData, index) => (
 							<Project
 								index={index}
 								title={t.items[project.id].title}
-								alt={t.items[project.id].alt}
 								role={t.role}
+								url={project.url}
+								linkNote={project.linkNote}
+								newTab={t.newTab}
 								manageModal={manageModal}
 								key={project.id}
 							/>
-						)
-					})
+						))}
+					</ul>
 				) : (
 					<ProjectStack t={t} />
 				)}
@@ -98,7 +100,7 @@ export default function Projects({ t }: { t: Dictionary['projects'] }) {
 			</a>
 			{fine && (
 				<>
-					{/* Decorativo: o print de cada projeto já é descrito na própria linha (aria-describedby). */}
+					{/* Decorativo: a linha já é um link com o nome do projeto. */}
 					<div aria-hidden="true" ref={attachModal} className={styles.follow}>
 						<div data-active={active} className={styles.modalContainer}>
 							<div style={{ transform: `translateY(${index * -100}%)` }} className={styles.modalSlider}>
@@ -118,7 +120,7 @@ export default function Projects({ t }: { t: Dictionary['projects'] }) {
 					</div>
 					<div ref={attachLabel} className={styles.follow}>
 						<div aria-hidden="true" data-active={active} className={styles.cursorLabel}>
-							{t.view}
+							{(PROJECTS[index] as ProjectData).linkNote ? t.viewCode : t.view}
 						</div>
 					</div>
 				</>
@@ -130,24 +132,28 @@ export default function Projects({ t }: { t: Dictionary['projects'] }) {
 function Project({
 	index,
 	title,
-	alt,
 	role,
+	url,
+	linkNote,
+	newTab,
 	manageModal,
 }: {
 	index: number
 	title: string
-	alt: string
 	role: string
+	url: string
+	linkNote?: string
+	newTab: string
 	manageModal: (active: boolean, index: number, x?: number, y?: number) => void
 }): React.JSX.Element {
-	const id = useId()
+	const row = useRef<HTMLLIElement>(null)
 	// Só fecha no blur o modal que o próprio foco abriu; o hover/clique do mouse não é desfeito por um blur.
 	const openedByFocus = useRef(false)
 	// Teclado: o foco faz o papel do hover e abre o modal no centro da linha.
-	const onFocus = (el: HTMLElement) => {
-		if (!el.matches(':focus-visible')) return
+	const onFocus = (link: HTMLElement) => {
+		if (!row.current || !link.matches(':focus-visible')) return
 		openedByFocus.current = true
-		const rect = el.getBoundingClientRect()
+		const rect = row.current.getBoundingClientRect()
 		manageModal(true, index, rect.left + rect.width / 2, rect.top + rect.height / 2)
 	}
 	const onBlur = () => {
@@ -156,26 +162,33 @@ function Project({
 		manageModal(false, index)
 	}
 	return (
-		<div
-			tabIndex={0}
-			role="group"
-			aria-labelledby={`${id}-title`}
-			aria-describedby={`${id}-alt`}
+		<li
+			ref={row}
 			onMouseEnter={(e) => {
 				manageModal(true, index, e.clientX, e.clientY)
 			}}
 			onMouseLeave={(e) => {
 				manageModal(false, index, e.clientX, e.clientY)
 			}}
-			onFocus={(e) => onFocus(e.currentTarget)}
-			onBlur={onBlur}
 			className={styles.project}
 		>
-			<h3 id={`${id}-title`}>{title}</h3>
+			<h3>
+				{/* A área clicável é a linha toda (::after do link); o deslocamento do hover fica no span, pois transform no h3 mudaria o bloco de referência dela. */}
+				<a
+					href={url}
+					target="_blank"
+					rel="noopener noreferrer"
+					className={styles.link}
+					onFocus={(e) => onFocus(e.currentTarget)}
+					onBlur={onBlur}
+				>
+					<span className={styles.name}>{title}</span>
+					<span className="sr-only">
+						{linkNote ? ` (${linkNote})` : ''} {newTab}
+					</span>
+				</a>
+			</h3>
 			<p>{role}</p>
-			<span id={`${id}-alt`} className="sr-only">
-				{alt}
-			</span>
-		</div>
+		</li>
 	)
 }

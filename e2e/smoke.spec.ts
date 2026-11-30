@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { PROJECTS } from '../src/app/_components/projects/projects-data'
 
 const PT_HEADERS = { 'accept-language': 'pt-BR,pt;q=0.9,en;q=0.8' }
 
@@ -79,4 +80,20 @@ test('primeira visita mostra o pre-loader e ele termina', async ({ page }) => {
 		timeout: 6_000,
 	})
 	await expect(page.locator('html')).not.toHaveAttribute('data-pl', /.*/)
+})
+
+test('no desktop, cada linha de projeto é um link para o site', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 })
+	await skipPreLoader(page)
+	await page.goto('/en')
+	await page.waitForFunction(() => (window as typeof window & { __plH?: number }).__plH === 1)
+
+	const links = page.locator('#projects li h3 a')
+	await expect(links).toHaveCount(PROJECTS.length)
+	for (let i = 0; i < PROJECTS.length; i++) {
+		const project = PROJECTS[i]
+		await expect(links.nth(i)).toHaveAttribute('href', project.url)
+		await expect(links.nth(i)).toHaveAttribute('target', '_blank')
+		await expect(links.nth(i)).toHaveAttribute('rel', 'noopener noreferrer')
+	}
 })

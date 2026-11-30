@@ -30,8 +30,9 @@
 		"title": "Projects",
 		"moreWork": "More work on GitHub",
 		"newTab": "(opens in a new tab)",
-		"view": "View",
-		"explore": "Explore more",
+		"view": "Visit ↗",
+		"viewCode": "Code ↗",
+		"explore": "Visit site",
 		"items": {
 			"ailos": {
 				"title": "Ailos",
