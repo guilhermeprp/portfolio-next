@@ -140,6 +140,8 @@
 	gap: 16px;
 	padding: 25px clamp(1.5rem, 7vw, 6.25rem);
 	border-top: 1px solid rgb(201, 201, 201);
+	/* Fundo próprio: a entrada .reveal anima a opacidade e faz da linha a raiz do backdrop-filter do ::before. Sem fundo, o invert só alcança o texto. */
+	background-color: var(--black);
 
 	cursor: pointer;
 }
