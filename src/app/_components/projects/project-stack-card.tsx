@@ -17,8 +17,8 @@ type Props = {
 	position: number
 }
 
-// As cores e a opacidade do conteúdo derivam de --p (CSS); só a altura do corpo usa um valor próprio, pois fr não entra em calc().
-// O scrub escreve --p e a altura direto no DOM; aqui ficam só os valores iniciais (também o que o servidor entrega).
+// As cores, a opacidade e o recorte do corpo derivam de --p (CSS); a subida do card, de --closed-above e --opening-above.
+// O scrub escreve essas variáveis direto no DOM; aqui ficam só os valores iniciais (também o que o servidor entrega).
 export function ProjectStackCard({
 	project,
 	item,
@@ -31,7 +31,7 @@ export function ProjectStackCard({
 	const { url, linkNote } = project
 	const { title, description } = item
 	const initialProgress = scrub.initialProgress(position)
-	const style = { '--p': initialProgress } as React.CSSProperties
+	const style = { '--p': initialProgress, ...scrub.initialLift(position) } as React.CSSProperties
 	const reduced = usePrefersReducedMotion()
 	// O servidor e a hidratação usam true (também o caso sem JS); depois só re-renderiza ao cruzar o limiar.
 	const interactive = useSyncExternalStore(
@@ -56,12 +56,7 @@ export function ProjectStackCard({
 					{index}
 				</span>
 			</h3>
-			<div
-				ref={scrub.bodyRef(position)}
-				className={styles.body}
-				style={{ gridTemplateRows: `${initialProgress}fr` }}
-				data-scrub-body
-			>
+			<div className={styles.body}>
 				<div className={styles.bodyInner}>
 					<p className={styles.kind}>{item.kind}</p>
 					<p className={styles.description}>{description}</p>

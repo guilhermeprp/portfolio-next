@@ -8,14 +8,27 @@ const INTERACTIVE_FROM = 0.95
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n))
 
-// Estado do scrub fora do React: o progresso (0 a 1) de cada card vai direto para o DOM (--p e a altura do corpo), então o
+// Card i sobe o quanto os cards acima dele escondem (ver .card no CSS): os fechados inteiros, contados, e o que está abrindo,
+// pela fração que falta. O CSS aplica o respiro mínimo do corpo; as etapas não se sobrepõem, então só um card fica no meio.
+const liftOf = (progress: number[], i: number) => {
+	const above = progress.slice(0, i)
+	return {
+		'--closed-above': above.filter((p) => p === 0).length,
+		'--opening-above': above.reduce((sum, p) => (p > 0 && p < 1 ? sum + (1 - p) : sum), 0),
+	}
+}
+type Lift = ReturnType<typeof liftOf>
+
+// Estado do scrub fora do React: o progresso (0 a 1) de cada card vai direto para o DOM (--p e a subida), então o
 // React não re-renderiza durante o scroll. Só os limiares abaixo viram estado, e só quando são cruzados.
 function createStackStore(count: number) {
-	const progress: number[] = Array.from({ length: count }, (_, i) => (i === 0 ? 1 : 0))
+	const initialProgress: number[] = Array.from({ length: count }, (_, i) => (i === 0 ? 1 : 0))
+	const initialLift = initialProgress.map((_, i) => liftOf(initialProgress, i))
+	const progress = [...initialProgress]
+	const lift = initialLift.map((value) => ({ ...value }))
 	const interactive = progress.map((p) => p >= INTERACTIVE_FROM)
 	const opened = progress.map((p) => p > 0)
 	const cards: (HTMLElement | null)[] = Array(count).fill(null)
-	const bodies: (HTMLElement | null)[] = Array(count).fill(null)
 	const headers: (HTMLElement | null)[] = Array(count).fill(null)
 	const listeners = new Set<() => void>()
 
@@ -23,20 +36,27 @@ function createStackStore(count: number) {
 		list[i] = el
 	}
 	const cardRefs = progress.map((_, i) => refSetter(cards, i))
-	const bodyRefs = progress.map((_, i) => refSetter(bodies, i))
 	const headerRefs = progress.map((_, i) => refSetter(headers, i))
 
 	const setProgress = (i: number, p: number) => {
 		if (progress[i] === p) return false
 		progress[i] = p
 		cards[i]?.style.setProperty('--p', String(p))
-		if (bodies[i]) bodies[i].style.gridTemplateRows = `${p}fr`
 		const nowInteractive = p >= INTERACTIVE_FROM
 		const nowOpened = opened[i] || p > 0
 		const crossed = nowInteractive !== interactive[i] || nowOpened !== opened[i]
 		interactive[i] = nowInteractive
 		opened[i] = nowOpened
 		return crossed
+	}
+
+	const setLift = (i: number, value: Lift) => {
+		const current = lift[i] as Lift
+		for (const key of Object.keys(value) as (keyof Lift)[]) {
+			if (current[key] === value[key]) continue
+			current[key] = value[key]
+			cards[i]?.style.setProperty(key, String(value[key]))
+		}
 	}
 
 	// Um card de cada vez: cada etapa dura, em pixels de scroll, a altura de um card aberto (mais o gap). Assim o cabeçalho
@@ -53,26 +73,16 @@ function createStackStore(count: number) {
 		for (let i = 1; i < count; i++) {
 			if (setProgress(i, clamp01(scrolled / step - (i - 1)))) crossed = true
 		}
+		for (let i = 2; i < count; i++) setLift(i, liftOf(progress, i))
 		if (crossed) listeners.forEach((notify) => notify())
-	}
-
-	// Reserva exata da pilha: a soma real das alturas dos cabeçalhos (títulos de 2 linhas deixam o cabeçalho mais alto) vai para
-	// --heads-h na pilha. O cabeçalho não muda com a abertura do card, só com a largura e a fonte, que o ResizeObserver cobre.
-	const measureHeads = () => {
-		const stack = headers[0]?.parentElement?.parentElement
-		if (!stack) return
-		const total = headers.reduce((sum, header) => sum + (header?.offsetHeight ?? 0), 0)
-		stack.style.setProperty('--heads-h', `${total}px`)
 	}
 
 	return {
 		update,
-		measureHeads,
-		observedHeaders: () => headers.filter((header): header is HTMLElement => header !== null),
 		cardRef: (i: number) => cardRefs[i],
-		bodyRef: (i: number) => bodyRefs[i],
 		headerRef: (i: number) => headerRefs[i],
-		initialProgress: (i: number) => (i === 0 ? 1 : 0),
+		initialProgress: (i: number) => initialProgress[i] as number,
+		initialLift: (i: number) => initialLift[i] as Lift,
 		isInteractive: (i: number) => interactive[i],
 		isOpened: (i: number) => opened[i],
 		subscribe: (notify: () => void) => {
@@ -91,14 +101,6 @@ export function useStackScrub(count: number): StackScrub {
 	const [store] = useState(() => createStackStore(count))
 	const reduced = usePrefersReducedMotion()
 	const frame = useRef(0)
-
-	// Fica fora do efeito do scroll: com reduced-motion todos os cards abertos também precisam da reserva exata.
-	useEffect(() => {
-		store.measureHeads()
-		const observer = new ResizeObserver(store.measureHeads)
-		store.observedHeaders().forEach((header) => observer.observe(header))
-		return () => observer.disconnect()
-	}, [store])
 
 	useEffect(() => {
 		if (reduced) return

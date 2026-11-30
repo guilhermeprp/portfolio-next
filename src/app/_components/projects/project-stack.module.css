@@ -39,15 +39,34 @@
 	list-style: none;
 }
 
-/* Reserva a altura da pilha toda aberta: abrir os cards não empurra o conteúdo abaixo.
-   Só no toque: com mouse, a pilha do HTML estático vira a lista na hidratação e a reserva faria a página encolher. */
+/* Com mouse, a pilha do HTML estático vira a lista na hidratação: o corpo fica na altura do estado inicial (aberto ou fechado,
+   que mantém o respiro inferior), sem reservar a pilha aberta, que faria a página encolher. */
+@media (hover: hover) and (pointer: fine) {
+	.body {
+		height: max(var(--pad), var(--p) * var(--body-h));
+		overflow: hidden;
+	}
+}
+
+/* No toque, o layout é sempre o da pilha toda aberta: abrir um card não empurra nada, nem os cards de baixo nem o resto da
+   página (sem layout shift ao rolar). O fechamento é só visual: o clip-path esconde o corpo de baixo para cima (fechado, sobra
+   o respiro inferior, como no acordeão de grid-template-rows que veio antes) e cada card sobe (transform) o quanto os cards
+   de cima escondem: os fechados inteiros mais o que está abrindo (--closed-above e --opening-above, de use-stack-scrub). */
 @media not ((hover: hover) and (pointer: fine)) {
-	.stack {
-		/* --heads-h é a soma real dos cabeçalhos, medida no cliente (use-stack-scrub); até lá vale o caso de 1 linha. */
-		min-height: calc(
-			var(--heads-h, var(--count) * var(--head-h)) + var(--count) * var(--body-h) + (var(--count) - 1) *
-				var(--gap)
+	.card {
+		--hidden-h: calc(var(--body-h) - var(--pad));
+		transform: translateY(
+			calc(
+				-1 *
+					(var(--closed-above) * var(--hidden-h) + min(var(--opening-above) * var(--body-h), var(--hidden-h)))
+			)
 		);
+		clip-path: inset(0 0 min((1 - var(--p)) * var(--body-h), var(--hidden-h)) round 16px);
+	}
+
+	/* O conteúdo aparece mais devagar que o card (p²), como no acordeão de grid-template-rows que veio antes. */
+	.bodyInner {
+		clip-path: inset(0 0 calc(var(--body-h) - max(var(--pad), var(--p) * var(--p) * var(--body-h))) 0);
 	}
 }
 
@@ -100,13 +119,7 @@
 	opacity: 0.6;
 }
 
-.body {
-	display: grid;
-}
-
 .bodyInner {
-	min-height: 0;
-	overflow: hidden;
 	padding: 0 var(--pad) var(--pad);
 	opacity: var(--p);
 }
@@ -219,9 +232,7 @@
 @media (prefers-reduced-motion: reduce) {
 	.card {
 		--p: 1 !important;
-	}
-
-	.body {
-		grid-template-rows: 1fr !important;
+		--closed-above: 0 !important;
+		--opening-above: 0 !important;
 	}
 }
