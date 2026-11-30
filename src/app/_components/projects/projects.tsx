@@ -94,7 +94,12 @@ export default function Projects({ t }: { t: Dictionary['projects'] }) {
 					<ProjectStack t={t} />
 				)}
 			</div>
-			<a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className={styles.more}>
+			<a
+				href={GITHUB_URL}
+				target="_blank"
+				rel="noopener noreferrer"
+				className={`${styles.more} reveal press`}
+			>
 				{t.moreWork}
 				<span aria-hidden="true" className="ml-1.5">
 					↗
@@ -173,7 +178,8 @@ function Project({
 			onMouseLeave={(e) => {
 				manageModal(false, index, e.clientX, e.clientY)
 			}}
-			className={styles.project}
+			style={{ '--i': Math.min(index, 5) } as React.CSSProperties}
+			className={`${styles.project} reveal`}
 		>
 			<h3>
 				{/* A área clicável é a linha toda (::after do link); o deslocamento do hover fica no span, pois transform no h3 mudaria o bloco de referência dela. */}

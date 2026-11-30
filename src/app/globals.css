@@ -50,3 +50,82 @@ body {
 [id] {
 	scroll-margin-top: 6rem;
 }
+
+/* ---------- Entradas atreladas à rolagem (CSS puro, 0 JS) ----------
+   Estado padrão: tudo visível. A animação só existe com suporte a scroll-driven animations
+   e sem reduced-motion. O hero e o H1 não usam .reveal. */
+
+.footer-link {
+	position: relative;
+}
+
+/* Sublinhado vermelho que cresce no hover/foco, por cima do sublinhado do link. */
+.footer-link::after {
+	content: '';
+	position: absolute;
+	inset-inline: 0.75rem;
+	top: calc(50% + 0.7em);
+	height: 2px;
+	background: var(--red);
+	transform: scaleX(0);
+	transform-origin: left;
+}
+
+.footer-link:focus-visible::after {
+	transform: scaleX(1);
+}
+
+@media (hover: hover) {
+	.footer-link:hover::after {
+		transform: scaleX(1);
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.footer-link::after {
+		transition: transform 0.3s cubic-bezier(0.76, 0, 0.24, 1);
+	}
+
+	/* Toque: feedback de pressão */
+	@media (hover: none) {
+		:is(header nav a, header nav button, .footer-link, .press) {
+			transition: transform 0.12s ease-out;
+		}
+
+		:is(header nav a, header nav button, .footer-link, .press):active {
+			transform: scale(0.97);
+		}
+	}
+
+	@supports (animation-timeline: view()) {
+		:root {
+			--reveal-dist: 24px;
+		}
+
+		@media (max-width: 767px) {
+			:root {
+				--reveal-dist: 16px;
+			}
+		}
+
+		.reveal {
+			animation: reveal linear both;
+			animation-timeline: view();
+			animation-range: entry calc(10% + var(--i, 0) * 6%) entry 100%;
+		}
+
+		/* Cards altos do celular: a entrada leva só 200 px de rolagem, não a altura inteira do card. */
+		@media (max-width: 767px) {
+			.reveal-card {
+				animation-range: entry-crossing 0px entry-crossing 200px;
+			}
+		}
+	}
+}
+
+@keyframes reveal {
+	from {
+		opacity: 0;
+		transform: translateY(var(--reveal-dist));
+	}
+}

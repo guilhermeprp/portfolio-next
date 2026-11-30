@@ -11,7 +11,7 @@ export function SectionTitle({
 	children: string
 }): React.JSX.Element {
 	return (
-		<h2 id={id} className={className ? `${styles.title} ${className}` : styles.title}>
+		<h2 id={id} className={className ? `${styles.title} ${className} reveal` : `${styles.title} reveal`}>
 			<span aria-hidden="true">{'< '}</span>
 			{children}
 			<span aria-hidden="true" className={styles.caret}>

@@ -20,7 +20,11 @@ export function Experience({ t }: { t: Dictionary['experience'] }) {
 				<div aria-hidden="true" className={styles.trail} />
 				<ol className={styles.list}>
 					{items.map((item, index) => (
-						<li key={item.id} className={styles.card} data-current={index === 0 || undefined}>
+						<li
+							key={item.id}
+							className={`${styles.card} reveal reveal-card`}
+							data-current={index === 0 || undefined}
+						>
 							<span aria-hidden="true" className={styles.ball} />
 							<p className={styles.badge}>{item.position}</p>
 							<h3 className={styles.company}>{item.title}</h3>
