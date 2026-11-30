@@ -1,5 +1,6 @@
 import type { Dictionary } from '@/language/dictionaries'
 import HeroVideo from './hero-video'
+import styles from './banner.module.css'
 
 export default function Banner({ t }: { t: Dictionary['banner'] }): React.JSX.Element {
 	return (
@@ -27,12 +28,11 @@ export default function Banner({ t }: { t: Dictionary['banner'] }): React.JSX.El
 
 			<HeroVideo />
 
-			<a
-				href="#projects"
-				className="absolute bottom-6 left-1/2 z-10 flex size-11 -translate-x-1/2 items-center justify-center rounded-full border border-white/30 text-xl motion-safe:animate-bounce"
-			>
+			<a href="#projects" className={styles.scroll}>
 				<span className="sr-only">{t.scrollDown}</span>
-				<span aria-hidden="true">↓</span>
+				<span aria-hidden="true" className={styles.shape}>
+					<span className={styles.dot} />
+				</span>
 			</a>
 		</section>
 	)
