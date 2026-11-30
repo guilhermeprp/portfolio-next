@@ -1,14 +1,11 @@
 'use client'
-import { useCallback, useState, useSyncExternalStore } from 'react'
+import { useSyncExternalStore } from 'react'
 import type { Dictionary } from '@/language/dictionaries'
-import { m, useMotionValueEvent, useTransform, type MotionValue } from 'motion/react'
 import { usePrefersReducedMotion } from '@/shared/hooks/use-prefers-reduced-motion'
 import type { ProjectData } from './projects-data'
 import { ProjectShot } from './project-shot'
+import type { StackScrub } from './use-stack-scrub'
 import styles from './project-stack.module.css'
-
-// O botão só entra na ordem de tabulação e recebe toque quando o card está praticamente aberto.
-const INTERACTIVE_FROM = 0.95
 
 type Props = {
 	project: ProjectData
@@ -17,11 +14,12 @@ type Props = {
 	index: string
 	exploreLabel: string
 	newTabLabel: string
-	progress: MotionValue<number>
-	headerRef: (el: HTMLElement | null) => void
+	scrub: StackScrub
+	position: number
 }
 
 // As cores e a opacidade do conteúdo derivam de --p (CSS); só a altura do corpo usa um valor próprio, pois fr não entra em calc().
+// O scrub escreve --p e a altura direto no DOM; aqui ficam só os valores iniciais (também o que o servidor entrega).
 export function ProjectStackCard({
 	project,
 	item,
@@ -29,38 +27,43 @@ export function ProjectStackCard({
 	index,
 	exploreLabel,
 	newTabLabel,
-	progress,
-	headerRef,
+	scrub,
+	position,
 }: Props) {
 	const { url, linkNote } = project
 	const { title, description } = item
-	const rows = useTransform(progress, (p) => `${p}fr`)
-	const style = { '--p': progress } as unknown as React.CSSProperties
+	const initialProgress = scrub.initialProgress(position)
+	const style = { '--p': initialProgress } as React.CSSProperties
 	const reduced = usePrefersReducedMotion()
 	// O servidor e a hidratação usam true (também o caso sem JS); depois só re-renderiza ao cruzar o limiar.
-	const subscribe = useCallback((notify: () => void) => progress.on('change', notify), [progress])
 	const interactive = useSyncExternalStore(
-		subscribe,
-		() => reduced || progress.get() >= INTERACTIVE_FROM,
+		scrub.subscribe,
+		() => reduced || scrub.isInteractive(position),
 		() => true,
 	)
 	// O print só é montado quando o card começa a abrir (o 01 já vem aberto): quem não rola até os projetos baixa no máximo um, e só com lazy.
-	const [opened, setOpened] = useState(() => progress.get() > 0)
-	useMotionValueEvent(progress, 'change', (p) => {
-		if (p > 0 && !opened) setOpened(true)
-	})
+	const opened = useSyncExternalStore(
+		scrub.subscribe,
+		() => scrub.isOpened(position),
+		() => position === 0,
+	)
 	const shot = <ProjectShot base={project.base} w={project.w} h={project.h} alt={item.alt} lazy />
 
 	return (
-		<m.li className={styles.card} style={style} data-scrub-card>
+		<li ref={scrub.cardRef(position)} className={styles.card} style={style} data-scrub-card>
 			<div className={styles.bar} aria-hidden="true" />
-			<h3 ref={headerRef} className={styles.header}>
+			<h3 ref={scrub.headerRef(position)} className={styles.header}>
 				<span className={styles.title}>{title}</span>
 				<span className={styles.index} aria-hidden="true">
 					{index}
 				</span>
 			</h3>
-			<m.div className={styles.body} style={{ gridTemplateRows: rows }} data-scrub-body>
+			<div
+				ref={scrub.bodyRef(position)}
+				className={styles.body}
+				style={{ gridTemplateRows: `${initialProgress}fr` }}
+				data-scrub-body
+			>
 				<div className={styles.bodyInner}>
 					<p className={styles.role}>{role}</p>
 					<p className={styles.description}>{description}</p>
@@ -95,7 +98,7 @@ export function ProjectStackCard({
 						</a>
 					</div>
 				</div>
-			</m.div>
-		</m.li>
+			</div>
+		</li>
 	)
 }

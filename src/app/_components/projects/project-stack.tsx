@@ -10,7 +10,7 @@ const NO_JS_CSS = '[data-scrub-card]{--p:1 !important}[data-scrub-body]{grid-tem
 
 // Pilha de cards para toque: abrem um de cada vez conforme o progresso do scroll (ver use-stack-scrub).
 export function ProjectStack({ t }: { t: Dictionary['projects'] }) {
-	const { progress, headerRef } = useStackScrub(PROJECTS.length)
+	const scrub = useStackScrub(PROJECTS.length)
 	return (
 		<div className={styles.root}>
 			<noscript>
@@ -26,8 +26,8 @@ export function ProjectStack({ t }: { t: Dictionary['projects'] }) {
 						index={String(i + 1).padStart(2, '0')}
 						exploreLabel={t.explore}
 						newTabLabel={t.newTab}
-						progress={progress[i]}
-						headerRef={headerRef(i)}
+						scrub={scrub}
+						position={i}
 					/>
 				))}
 			</ul>
