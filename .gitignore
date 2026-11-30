@@ -39,3 +39,8 @@ docs/linkedin.pdf
 
 # gerado pelo next dev a cada execução
 /AGENTS.md
+
+# playwright
+/test-results/
+/playwright-report/
+/blob-report/
