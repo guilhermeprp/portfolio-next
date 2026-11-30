@@ -1,13 +1,15 @@
 .title {
-	font-family: var(--font-title), sans-serif;
-	font-size: clamp(1.75rem, 6vw, 3rem);
-	font-weight: 900;
-	line-height: 1.1;
+	font-family: var(--font-display), 'Times New Roman', serif;
+	font-size: clamp(2rem, 6.4vw, 3.5rem);
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	line-height: 1.15;
 	overflow-wrap: anywhere;
 }
 
-/* "Cap. I ·" no mesmo tamanho do título, mais apagado, para o nome da seção continuar sendo o destaque. */
+/* "Cap. I ·" na mesma linha, mais apagado e um pouco menor, para o nome da seção continuar sendo o destaque. */
 .chapter {
+	font-size: 0.72em;
 	opacity: 0.4;
 }
 

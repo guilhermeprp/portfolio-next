@@ -5,7 +5,7 @@ import '../globals.css'
 import PreLoader from '@/shared/components/pre-loader/pre-loader'
 import PreLoaderSignal from '@/shared/components/pre-loader/pre-loader-signal'
 import { HTML_LANG, hasLocale, localeParams } from '@/language/config'
-import { lora, robotoBlack } from '@/shared/fonts'
+import { cinzelDisplay, lora, robotoBlack } from '@/shared/fonts'
 import { buildMetadata } from '@/shared/seo/metadata'
 
 const roboto = Roboto({ weight: '400', subsets: ['latin'] })
@@ -28,7 +28,7 @@ export default async function LangLayout({ children, params }: Props) {
 	return (
 		<html
 			lang={HTML_LANG[lang]}
-			className={`${lora.variable} ${robotoBlack.variable}`}
+			className={`${lora.variable} ${robotoBlack.variable} ${cinzelDisplay.variable}`}
 			suppressHydrationWarning
 		>
 			<body className={roboto.className}>
