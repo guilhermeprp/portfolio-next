@@ -109,7 +109,7 @@ export default function HeroVideo(): React.JSX.Element {
 	}, [])
 
 	return (
-		<div ref={wrapperRef} aria-hidden="true" className="group relative z-0 min-w-dvw min-h-screen">
+		<div ref={wrapperRef} aria-hidden="true" className="group relative z-0 min-w-dvw min-h-svh">
 			<picture>
 				<source media={DESKTOP_QUERY} srcSet={`${MEDIA.desktop.poster}.avif`} type="image/avif" />
 				<source media={DESKTOP_QUERY} srcSet={`${MEDIA.desktop.poster}.webp`} type="image/webp" />

@@ -21,7 +21,7 @@
 				"total-blocking-time": ["warn", { "maxNumericValue": 200, "aggregationMethod": "median-run" }],
 				"resource-summary:script:size": [
 					"error",
-					{ "maxNumericValue": 210000, "aggregationMethod": "median-run" }
+					{ "maxNumericValue": 160000, "aggregationMethod": "median-run" }
 				],
 				"resource-summary:media:size": [
 					"error",

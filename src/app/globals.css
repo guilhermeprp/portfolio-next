@@ -13,7 +13,7 @@
 	box-sizing: border-box;
 }
 
-.hightlight {
+.highlight {
 	color: var(--red);
 }
 
@@ -49,4 +49,275 @@ body {
 
 [id] {
 	scroll-margin-top: 6rem;
+}
+
+/* ---------- Links do rodapé e feedback de toque ---------- */
+
+.footer-link {
+	position: relative;
+}
+
+/* Sublinhado vermelho que cresce no hover/foco, por cima do sublinhado do link. */
+.footer-link::after {
+	content: '';
+	position: absolute;
+	inset-inline: 0.75rem;
+	top: calc(50% + 0.7em);
+	height: 2px;
+	background: var(--red);
+	transform: scaleX(0);
+	transform-origin: left;
+}
+
+.footer-link:focus-visible::after {
+	transform: scaleX(1);
+}
+
+@media (hover: hover) {
+	.footer-link:hover::after {
+		transform: scaleX(1);
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.footer-link::after {
+		transition: transform 0.3s cubic-bezier(0.76, 0, 0.24, 1);
+	}
+
+	/* Toque: feedback de pressão */
+	@media (hover: none) {
+		:is(header nav a, header nav button, .footer-link, .press) {
+			transition: transform 0.12s ease-out;
+		}
+
+		:is(header nav a, header nav button, .footer-link, .press):active {
+			transform: scale(0.97);
+		}
+	}
+
+	/* ---------- Entradas atreladas à rolagem (CSS puro, 0 JS) ----------
+	   Estado padrão: tudo visível. As animações só existem com suporte a scroll-driven animations
+	   e sem reduced-motion. O hero e o H1 não usam estas classes (o hero tem a própria saída, em banner.module.css).
+
+	   .reveal: entrada simples (opacidade e 24 px). Usada no rodapé, que é o último bloco: sem rotação 3D ali,
+	   para não mudar a altura rolável no fim da página.
+
+	   Grimório vivo, três fases ligadas à rolagem em .turn-page, .turn-card e .turn-plate:
+	   entra de longe girando (--in), atravessa a tela em velocidade própria (parallax, --px) e sai se deitando (--out).
+	   Cada fase anima uma propriedade só, para não brigarem: entrada e saída usam transform (em faixas que não se
+	   cruzam) e o parallax usa translate.
+	   - .turn-page: página que se levanta. Títulos e parágrafo de abertura.
+	   - .turn-card: folha presa na lombada esquerda. Pilares e cards da experiência.
+	   - .turn-plate: placa presa no topo, de lados alternados. Linhas de projeto (só existem com mouse).
+	   Cada bloco pode ajustar --px (padrão 40px) e --exit-start (padrão 0%). */
+	@supports (animation-timeline: view()) {
+		:root {
+			--reveal-dist: 24px;
+		}
+
+		@media (max-width: 767px) {
+			:root {
+				--reveal-dist: 16px;
+			}
+		}
+
+		.reveal {
+			animation: reveal linear both;
+			animation-timeline: view();
+			animation-range: entry 10% entry 100%;
+		}
+
+		/* As entradas laterais ultrapassam a largura da tela: o recorte evita a rolagem horizontal. */
+		main {
+			overflow-x: clip;
+		}
+
+		:is(.turn-page, .turn-card, .turn-plate) {
+			--out: perspective(900px) translateY(-60px) rotateX(-45deg);
+
+			transform-origin: 50% 100%;
+			animation:
+				turn-in linear backwards,
+				turn-px linear both,
+				turn-out linear forwards;
+			animation-timeline: view(), view(), view();
+			animation-range:
+				entry 0% cover 40%,
+				cover 0% cover 100%,
+				exit var(--exit-start, 0%) exit 100%;
+		}
+
+		.turn-page {
+			--in: perspective(900px) translateY(120px) rotateX(70deg) scale(0.9);
+		}
+
+		.turn-card {
+			--in: perspective(1200px) translateX(80px) rotateY(-75deg) scale(0.9);
+			--out: perspective(1200px) translateY(-60px) rotateY(35deg);
+
+			transform-origin: 0 50%;
+		}
+
+		.turn-plate {
+			--in: perspective(900px) translateX(-200px) rotateX(-90deg);
+
+			transform-origin: 50% 0;
+		}
+
+		.turn-plate:nth-child(even) {
+			--in: perspective(900px) translateX(200px) rotateX(-90deg);
+		}
+	}
+}
+
+/* Parallax do meio da página: desce --px na entrada e sobe --px na saída. */
+@keyframes turn-px {
+	from {
+		translate: 0 var(--px, 40px);
+	}
+
+	to {
+		translate: 0 calc(var(--px, 40px) * -1);
+	}
+}
+
+@keyframes turn-in {
+	from {
+		opacity: 0;
+		transform: var(--in);
+	}
+}
+
+@keyframes turn-out {
+	to {
+		opacity: 0;
+		transform: var(--out);
+	}
+}
+
+@keyframes reveal {
+	from {
+		opacity: 0;
+		transform: translateY(var(--reveal-dist));
+	}
+}
+
+/* ---------- Troca de idioma: view transition entre documentos ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+	@view-transition {
+		navigation: auto;
+	}
+
+	/* O nome da transição não pode ficar no CSS Module (o Turbopack o renomearia). */
+	header > nav {
+		view-transition-name: site-nav;
+	}
+
+	.lang-flag {
+		view-transition-name: lang-flag;
+	}
+
+	/* Nav parado: só o quadro novo aparece. */
+	::view-transition-old(site-nav) {
+		display: none;
+	}
+
+	::view-transition-new(site-nav) {
+		animation: none;
+	}
+
+	/* Página antiga sobe e some; a nova sobe de baixo. */
+	::view-transition-old(root),
+	::view-transition-new(root) {
+		mix-blend-mode: normal;
+		animation-duration: 0.35s;
+		animation-timing-function: ease;
+	}
+
+	::view-transition-old(root) {
+		animation-name: page-out;
+	}
+
+	::view-transition-new(root) {
+		animation-name: page-in;
+	}
+
+	/* A bandeira vira como uma moeda: metade da duração para sair, metade para entrar. */
+	::view-transition-old(lang-flag),
+	::view-transition-new(lang-flag) {
+		mix-blend-mode: normal;
+		animation-duration: 0.175s;
+		animation-fill-mode: both;
+		animation-timing-function: ease-in;
+	}
+
+	::view-transition-old(lang-flag) {
+		animation-name: flag-out;
+	}
+
+	::view-transition-new(lang-flag) {
+		animation-name: flag-in;
+		animation-delay: 0.175s;
+		animation-timing-function: ease-out;
+	}
+}
+
+@keyframes page-out {
+	to {
+		opacity: 0;
+		transform: translateY(-12px);
+	}
+}
+
+@keyframes page-in {
+	from {
+		opacity: 0;
+		transform: translateY(12px);
+	}
+}
+
+@keyframes flag-out {
+	to {
+		transform: perspective(300px) rotateY(90deg);
+	}
+}
+
+@keyframes flag-in {
+	from {
+		transform: perspective(300px) rotateY(-90deg);
+	}
+}
+
+/* ---------- Barra de leitura ---------- */
+
+/* Continua a barra do pre-loader (mesmo gradiente do .pl-hot): enche conforme a página rola.
+   Sem scroll-driven animations ou com reduced-motion, fica oculta. */
+.reading-bar {
+	display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	@supports (animation-timeline: scroll()) {
+		.reading-bar {
+			display: block;
+			position: fixed;
+			inset: 0 0 auto;
+			z-index: 30;
+
+			height: 2px;
+			background: linear-gradient(90deg, var(--dark-red), var(--red) 70%, hsl(20 100% 70%));
+			transform-origin: left;
+			pointer-events: none;
+
+			animation: reading-fill linear both;
+			animation-timeline: scroll(root);
+		}
+	}
+}
+
+@keyframes reading-fill {
+	from {
+		transform: scaleX(0);
+	}
 }

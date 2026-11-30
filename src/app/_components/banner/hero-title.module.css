@@ -1,0 +1,241 @@
+/*
+ * Feitiço da varinha no título do hero. O gesto em si (faísca, fita, letras acendendo e o subtítulo) é do
+ * wand-spell.ts; aqui ficam o estado de cada fase e a reserva.
+ * Estado padrão: título e subtítulo prontos. Com JS (html[data-hero], marcado pelo script inline do pre-loader) e
+ * sem reduced-motion, as letras começam apagadas, com o contorno da palavra, e o subtítulo invisível. Se o JS do
+ * feitiço não assumir, a reserva acende as letras sozinha aos 2,6 s (FALLBACK_MS) e mostra o subtítulo aos 3,4 s.
+ * Enquanto o pre-loader cobre a tela (data-pl 1 e 2), a reserva fica parada.
+ * Quando a faísca pousa, o JS marca [data-landed] no título: a estrela acende no pingo do "i" e o pingo da fonte é
+ * recortado por baixo dela. Sem o atributo (sem JS, com reduced-motion), o "i" fica com o pingo dele.
+ */
+
+.heading {
+	--glow: hsl(220 30% 96% / 0.75);
+	--glow-hot: hsl(220 30% 96%);
+	--step: 30ms;
+	--fallback: 2600ms;
+	/* Centro do pingo da Lora em relação à caixa da letra (line-height 1) e o corte logo acima da altura-x */
+	--dot-x: 50.5%;
+	--dot-y: 0.195em;
+	--dot-cut: 0.315em;
+}
+
+.title {
+	position: relative;
+	display: block;
+}
+
+.word {
+	position: relative;
+	display: inline-block;
+	white-space: nowrap;
+}
+
+.word > span {
+	position: relative;
+	display: inline-block;
+}
+
+/* A letra é desenhada aqui, a partir do data-c: o texto do título fica só no sr-only (textContent sem duplicar). */
+.word > span::before {
+	content: attr(data-c);
+}
+
+/* Inline-block: a caixa do glifo vira a da linha (1 em, a mesma da letra), então o corte vale da mesma origem em
+   que o pingo foi medido. Como inline, a caixa seria a área de conteúdo da fonte, mais alta que a linha. */
+.word > span[data-dot]::before {
+	display: inline-block;
+}
+
+.title[data-landed] .word > span[data-dot]::before {
+	clip-path: inset(var(--dot-cut) -0.5em -0.5em -0.5em);
+}
+
+/* A estrela do pingo: núcleo do tamanho do pingo da fonte, com o halo da faísca, e um lampejo de quatro pontas */
+.pip {
+	position: absolute;
+	left: var(--dot-x);
+	top: var(--dot-y);
+	width: 0;
+	height: 0;
+	pointer-events: none;
+}
+
+.pip > i {
+	position: absolute;
+	background: var(--glow-hot);
+	opacity: 0;
+}
+
+.pip > i:first-child {
+	width: 0.15em;
+	height: 0.15em;
+	margin: -0.075em;
+	border-radius: 50%;
+	box-shadow:
+		0 0 0.06em 0.02em var(--glow-hot),
+		0 0 0.18em 0.05em hsl(220 30% 96% / 0.55),
+		0 0 0.4em 0.12em hsl(220 30% 96% / 0.18);
+	transition: opacity 0.2s ease-out;
+}
+
+.pip > i:last-child {
+	width: 0.34em;
+	height: 0.34em;
+	margin: -0.17em;
+	clip-path: polygon(50% 0, 56% 44%, 100% 50%, 56% 56%, 50% 100%, 44% 56%, 0 50%, 44% 44%);
+}
+
+.title[data-landed] .pip > i:first-child {
+	opacity: 1;
+}
+
+/* Parado no primeiro quadro enquanto o pre-loader está fechado */
+:global(html[data-pl]:not([data-pl='3'])) .heading *,
+:global(html[data-pl]:not([data-pl='3'])) .heading *::before {
+	animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	/* Reserva do subtítulo: invisível de verdade até entrar (o blur, esperando 3 s, virava uma fumaça branca) */
+	:global(html[data-hero]) .subtitle {
+		animation: sub 700ms cubic-bezier(0.2, 0.7, 0.3, 1) calc(var(--fallback) + 800ms) both;
+	}
+
+	:global(html[data-hero]) .word > span {
+		font-kerning: none;
+		animation: ignite 480ms ease-out calc(var(--fallback) + var(--i) * var(--step)) both;
+	}
+
+	/* Letras do destaque: brightness clarearia o vermelho até o rosa, então o brilho vem só do text-shadow */
+	:global(html[data-hero]) .word:global(.highlight) > span {
+		animation-name: ignite-red;
+	}
+
+	/*
+	 * Contorno da palavra apagada, numa camada por palavra (na letra, a opacidade dela apagaria o contorno junto).
+	 * Sem kerning para casar com as letras em inline-block. Some depois que a faísca passa pela palavra inteira.
+	 */
+	:global(html[data-hero]) .word::before {
+		content: attr(data-w);
+		position: absolute;
+		top: 0;
+		left: 0;
+		color: transparent;
+		-webkit-text-stroke: 1px hsl(220 30% 96% / 0.6);
+		font-kerning: none;
+		pointer-events: none;
+		animation: ghost 360ms ease-out calc(var(--fallback) + (var(--ws) + var(--wn)) * var(--step)) both;
+	}
+
+	/* Repouso discreto: o pingo respira e, de vez em quando, lampeja como estrela */
+	.title[data-landed] .pip > i:first-child {
+		animation: pip-breathe 3.6s ease-in-out 0.4s infinite;
+	}
+
+	.title[data-landed] .pip > i:last-child {
+		animation: pip-glint 3.6s ease-in-out 0.4s infinite;
+	}
+}
+
+@keyframes sub {
+	from {
+		opacity: 0;
+		transform: translateY(0.35em);
+	}
+	to {
+		opacity: 0.9;
+		transform: none;
+	}
+}
+
+@keyframes ignite {
+	0% {
+		opacity: 0.22;
+		filter: brightness(1);
+		text-shadow:
+			0 0 0 transparent,
+			0 0 0 transparent;
+	}
+	8% {
+		opacity: 1;
+		filter: brightness(1.6);
+		text-shadow:
+			0 0 0.2em var(--glow-hot),
+			0 0 0.6em var(--glow);
+	}
+	40% {
+		filter: brightness(2.2);
+		text-shadow:
+			0 0 0.15em var(--glow-hot),
+			0 0 0.5em var(--glow);
+	}
+	100% {
+		opacity: 1;
+		filter: brightness(1);
+		text-shadow:
+			0 0 0 transparent,
+			0 0 0 transparent;
+	}
+}
+
+@keyframes ignite-red {
+	0% {
+		opacity: 0.22;
+		text-shadow:
+			0 0 0 transparent,
+			0 0 0 transparent;
+	}
+	8% {
+		opacity: 1;
+		text-shadow:
+			0 0 0.12em var(--glow-hot),
+			0 0 0.5em var(--glow);
+	}
+	40% {
+		text-shadow:
+			0 0 0.1em var(--glow),
+			0 0 0.4em var(--glow);
+	}
+	100% {
+		opacity: 1;
+		text-shadow:
+			0 0 0 transparent,
+			0 0 0 transparent;
+	}
+}
+
+@keyframes ghost {
+	from {
+		opacity: 1;
+	}
+	to {
+		opacity: 0;
+	}
+}
+
+@keyframes pip-breathe {
+	0%,
+	100% {
+		opacity: 0.85;
+		transform: scale(0.9);
+	}
+	56% {
+		opacity: 1;
+		transform: scale(1.15);
+	}
+}
+
+@keyframes pip-glint {
+	0%,
+	44%,
+	72%,
+	100% {
+		opacity: 0;
+		transform: scale(0.4) rotate(0deg);
+	}
+	56% {
+		opacity: 0.75;
+		transform: scale(1) rotate(45deg);
+	}
+}

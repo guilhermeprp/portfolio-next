@@ -8,15 +8,21 @@
 }
 
 .stack {
+	/* Altura mínima do cabeçalho com o título em 1 linha; com 2 linhas ele cresce (ver .header). */
 	--head-h: 88px;
+	--title-fs: clamp(1.5rem, 7vw, 2.5rem);
+	--title-lh: calc(var(--title-fs) * 1.1);
 	--pad: 16px;
 	--gap: 8px;
 	--desc-lines: 4;
+	--kind-lines: 2;
 	/* em rem para acompanhar a fonte padrão do navegador */
 	--desc-line: 1.3125rem;
-	/* papel (24px + 12px de margem) + descrição (linhas reservadas + 12px) + print 16:9 + respiro inferior */
+	--kind-line: 1.25rem;
+	/* tipo e tecnologias (linhas reservadas + 12px de margem) + descrição (linhas reservadas + 12px) + print 16:9 + respiro inferior */
 	--body-h: calc(
-		36px + var(--desc-lines) * var(--desc-line) + 12px + (100cqw - 2 * var(--pad)) * 9 / 16 + var(--pad)
+		var(--kind-lines) * var(--kind-line) + 12px + var(--desc-lines) * var(--desc-line) + 12px +
+			(100cqw - 2 * var(--pad)) * 9 / 16 + var(--pad)
 	);
 
 	--closed-bg: #1a1a1a;
@@ -33,11 +39,34 @@
 	list-style: none;
 }
 
-/* Reserva a altura da pilha toda aberta: abrir os cards não empurra o conteúdo abaixo.
-   Só no toque: com mouse, a pilha do HTML estático vira a lista na hidratação e a reserva faria a página encolher. */
+/* Com mouse, a pilha do HTML estático vira a lista na hidratação: o corpo fica na altura do estado inicial (aberto ou fechado,
+   que mantém o respiro inferior), sem reservar a pilha aberta, que faria a página encolher. */
+@media (hover: hover) and (pointer: fine) {
+	.body {
+		height: max(var(--pad), var(--p) * var(--body-h));
+		overflow: hidden;
+	}
+}
+
+/* No toque, o layout é sempre o da pilha toda aberta: abrir um card não empurra nada, nem os cards de baixo nem o resto da
+   página (sem layout shift ao rolar). O fechamento é só visual: o clip-path esconde o corpo de baixo para cima (fechado, sobra
+   o respiro inferior, como no acordeão de grid-template-rows que veio antes) e cada card sobe (transform) o quanto os cards
+   de cima escondem: os fechados inteiros mais o que está abrindo (--closed-above e --opening-above, de use-stack-scrub). */
 @media not ((hover: hover) and (pointer: fine)) {
-	.stack {
-		min-height: calc(var(--count) * (var(--head-h) + var(--body-h)) + (var(--count) - 1) * var(--gap));
+	.card {
+		--hidden-h: calc(var(--body-h) - var(--pad));
+		transform: translateY(
+			calc(
+				-1 *
+					(var(--closed-above) * var(--hidden-h) + min(var(--opening-above) * var(--body-h), var(--hidden-h)))
+			)
+		);
+		clip-path: inset(0 0 min((1 - var(--p)) * var(--body-h), var(--hidden-h)) round 16px);
+	}
+
+	/* O conteúdo aparece mais devagar que o card (p²), como no acordeão de grid-template-rows que veio antes. */
+	.bodyInner {
+		clip-path: inset(0 0 calc(var(--body-h) - max(var(--pad), var(--p) * var(--p) * var(--body-h))) 0);
 	}
 }
 
@@ -64,48 +93,44 @@
 .header {
 	position: relative;
 	display: flex;
-	align-items: center;
+	align-items: flex-start;
 	justify-content: space-between;
 	gap: 16px;
 
-	height: var(--head-h);
+	/* O respiro vertical centra o título de 1 linha em --head-h; com 2 linhas o cabeçalho cresce e o respiro de cima não muda. */
+	min-height: var(--head-h);
 	margin: 0;
-	padding: 0 20px;
+	padding: calc((var(--head-h) - var(--title-lh)) / 2) 20px;
 }
 
 .title {
-	font-size: clamp(1.5rem, 7vw, 2.5rem);
+	font-family: var(--font-title), sans-serif;
+	font-size: var(--title-fs);
 	font-weight: 900;
 	line-height: 1.1;
 	overflow-wrap: anywhere;
 }
 
 .index {
-	align-self: flex-start;
-	padding-top: 14px;
+	flex: none;
 	font-size: 0.875rem;
+	line-height: var(--title-lh);
 	font-variant-numeric: tabular-nums;
 	opacity: 0.6;
 }
 
-.body {
-	display: grid;
-}
-
 .bodyInner {
-	min-height: 0;
-	overflow: hidden;
 	padding: 0 var(--pad) var(--pad);
 	opacity: var(--p);
 }
 
-.role {
-	height: 24px;
+.kind {
+	height: calc(var(--kind-lines) * var(--kind-line));
 	margin: 0 0 12px;
 	padding: 0 4px;
-	font-size: 1rem;
-	font-weight: 300;
-	line-height: 24px;
+	overflow: hidden;
+	font-size: 0.875rem;
+	line-height: var(--kind-line);
 }
 
 .description {
@@ -157,7 +182,7 @@
 
 	color: #fff;
 	font-size: 0.9375rem;
-	font-weight: 700;
+	letter-spacing: 0.02em;
 	text-decoration: none;
 
 	transform: translateY(calc((1 - var(--p)) * 8px));
@@ -183,6 +208,7 @@
 @container (min-width: 370px) {
 	.stack {
 		--desc-lines: 3;
+		--kind-lines: 1;
 	}
 }
 
@@ -197,8 +223,8 @@
 		--head-h: 104px;
 	}
 
-	.title {
-		font-size: 3rem;
+	.stack {
+		--title-fs: 3rem;
 	}
 }
 
@@ -206,9 +232,7 @@
 @media (prefers-reduced-motion: reduce) {
 	.card {
 		--p: 1 !important;
-	}
-
-	.body {
-		grid-template-rows: 1fr !important;
+		--closed-above: 0 !important;
+		--opening-above: 0 !important;
 	}
 }

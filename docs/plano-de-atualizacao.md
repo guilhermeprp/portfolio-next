@@ -353,6 +353,23 @@ Depois da base pronta e medida, deixar o site mais atrativo, sem sair das metas 
 | `general-purpose` | sonnet | Testar no navegador e rodar o Lighthouse |
 | `revisor` | opus | Revisar performance das animações e `prefers-reduced-motion` |
 
+**Feito (30/11/2026):** as escolhas visuais foram feitas em labs descartáveis (`/[lang]/lab/...`, nunca commitados) com três opções cada.
+- **JS:** o `motion` saiu, trocado por molas próprias (`src/shared/lib/spring.ts`) e CSS. O JS inicial caiu de 204 para cerca de 149 KB, e o CI agora trava em 160 KB. A meta de 150 KB foi alcançada.
+- **Direção "Fio de energia":** entradas ao rolar (`.reveal`), barra de leitura que continua a do pre-loader, linha do tempo da experiência que acende com a rolagem e view transition na troca de idioma, com a bandeira girando. Tudo em CSS, com o estado padrão visível.
+- **Projetos:** no desktop, cada linha leva ao site do projeto. Cada projeto mostra o tipo e as tecnologias no lugar de "Design e Desenvolvimento".
+- **Fontes:** Roboto 900 nos títulos; Lora só no título do hero e na capitular.
+- **Seção Sobre:** frase de apresentação e quatro pilares (Design Systems, Performance, Segurança, IA no desenvolvimento).
+- **Hero:** `svh`, título que não passa por baixo do menu, indicador de rolagem em forma de mouse e o feitiço "Traço da varinha" na entrada do título (só CSS).
+- **Identidade "Códex Anotado":** títulos como capítulos ("Cap. I · Sobre"), capitular, divisor com estrela, anel na bolinha do emprego atual e brasão da torre do mago no rodapé e na 404. Ornamentos em branco, sem dourado.
+- **Ajustes depois do fechamento (30/11/2026):**
+  - 404 num idioma só.
+  - Títulos de seção em Cinzel.
+  - Brasão da torre do mago no lugar do selo GP.
+  - Projetos sem `{ }` no hover e sem o botão "Mais projetos no GitHub".
+  - Direção de rolagem "Grimório vivo" (`.turn-*` e saída do hero).
+  - Cantoneiras e brilho da capitular removidos.
+- **Correções:** menu acima do hero, hover dos projetos invertendo o fundo e as da revisão final (nome acessível dos links, título do hero, efeito magnético com reduced-motion).
+
 ## Medições
 | Quando | Performance | SEO | LCP | CLS | INP | JS inicial | Primeira carga |
 |---|---|---|---|---|---|---|---|
@@ -362,8 +379,9 @@ Depois da base pronta e medida, deixar o site mais atrativo, sem sair das metas 
 | Fase 4.3 (`/en` e `/pt`) | 100 | 100 | 0,9 s | 0 | — (TBT 20–30 ms) | 193 KB | ≈ 290 KB até abrir + 479 KB de vídeo depois (celular); 1,6 MB com o vídeo (desktop) |
 | Fase 4.4 (`/en` e `/pt`) | 100 | 100 | 0,9 s | 0 | — (TBT 20–30 ms) | 193 KB | ≈ 290 KB até abrir |
 | Fase 5 (LHCI, `/en` e `/pt`) | 100 | 100 | 0,9 s | 0 | — (TBT 23–24 ms) | 204 KB | ≈ 310 KB até abrir + 491 KB de vídeo |
+| Fase 6 (LHCI, `/en` e `/pt`) | 100 | 100 | 1,1 s | 0 | — | ≈ 149 KB | — |
 
-Na Fase 5, o JS subiu 11 KB por causa da pilha de projetos no toque (scroll do `motion`). O CI trava em 210 KB, e a meta de 150 KB ficou para a Fase 6.
+Na Fase 5, o JS subiu 11 KB por causa da pilha de projetos no toque (scroll do `motion`). Na Fase 6, a saída do `motion` trouxe o JS para cerca de 149 KB, e o CI passou a travar em 160 KB. O LCP subiu de 0,9 para 1,1 s com a seção Sobre e continua dentro da meta; a linha da Fase 6 foi medida antes do feitiço do hero e da Códex, e o LHCI do PR confirma os números finais.
 
 Nas Fases 4.3 e 4.4, Accessibility e Best Practices deram 100. No desktop, o LCP foi 0,3 s (H1).
 
@@ -384,4 +402,4 @@ Leitura da linha de base:
 - [x] Fase 3: animações (29/11/2026)
 - [x] Fase 4: idiomas, pre-loader, performance, segurança, acessibilidade e SEO (29/11/2026)
 - [x] Fase 5: infra (29/11/2026)
-- [ ] Fase 6: visual e transições
+- [x] Fase 6: visual e transições (30/11/2026)

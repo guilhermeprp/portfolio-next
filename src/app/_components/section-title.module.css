@@ -1,0 +1,21 @@
+.title {
+	font-family: var(--font-display), 'Times New Roman', serif;
+	font-size: clamp(2rem, 6.4vw, 3.5rem);
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	line-height: 1.15;
+	overflow-wrap: anywhere;
+
+	/* Atravessa a tela mais devagar que o texto (parallax de .turn-page). */
+	--px: 80px;
+}
+
+/* "Cap. I ·" na mesma linha, mais apagado e um pouco menor, para o nome da seção continuar sendo o destaque. */
+.chapter {
+	font-size: 0.72em;
+	opacity: 0.4;
+}
+
+.dot {
+	white-space: pre;
+}

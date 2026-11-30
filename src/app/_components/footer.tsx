@@ -1,8 +1,9 @@
 import type { Dictionary } from '@/language/dictionaries'
+import { Crest } from '@/shared/components/crest'
 import { GITHUB_URL, LINKEDIN_URL } from '@/config/site'
 
 const linkClass =
-	'inline-flex min-h-11 min-w-11 items-center justify-center px-3 underline underline-offset-4'
+	'footer-link inline-flex min-h-11 min-w-11 items-center justify-center px-3 underline underline-offset-4'
 
 export default function Footer({
 	t,
@@ -18,7 +19,8 @@ export default function Footer({
 		{ href: LINKEDIN_URL, label: t.linkedin },
 	]
 	return (
-		<footer className="flex flex-col items-center gap-2 px-4 py-8 text-center">
+		<footer className="reveal flex flex-col items-center gap-2 px-4 py-8 text-center">
+			<Crest variant="compact" className="size-12 opacity-80" />
 			<nav aria-label={t.label}>
 				<ul className="flex flex-wrap justify-center">
 					{links.map(({ href, label }) => (

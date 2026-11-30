@@ -1,0 +1,166 @@
+/* Indicador de rolagem: contorno de mouse com uma roda que desce (mouse) ou um trilho com a bolinha (toque). */
+.scroll {
+	/* Mouse: a roda (8 px, começa em top 8) termina com o centro na metade do contorno de 38 px: 19 - 12 = 7 px. */
+	--travel: 7px;
+
+	position: absolute;
+	bottom: 1rem;
+	left: 50%;
+	z-index: 10;
+
+	display: flex;
+	align-items: center;
+	justify-content: center;
+
+	min-width: 44px;
+	height: 64px;
+	transform: translateX(-50%);
+}
+
+.shape {
+	position: relative;
+	display: block;
+	width: 26px;
+	height: 42px;
+	border: 2px solid rgb(255 255 255 / 0.7);
+	border-radius: 14px;
+}
+
+.dot {
+	position: absolute;
+	top: 8px;
+	left: 50%;
+
+	width: 4px;
+	height: 8px;
+	margin-left: -2px;
+	border-radius: 2px;
+	background-color: rgb(255 255 255 / 0.9);
+}
+
+.scroll:focus-visible {
+	outline: 2px solid #fff;
+	outline-offset: -2px;
+	border-radius: 12px;
+}
+
+/* Toque: sem mouse para desenhar, fica só o trilho vertical com a bolinha descendo. */
+@media not ((hover: hover) and (pointer: fine)) {
+	.scroll {
+		--travel: 28px;
+	}
+
+	.shape {
+		width: 2px;
+		border: 0;
+		border-radius: 1px;
+		background-color: rgb(255 255 255 / 0.35);
+	}
+
+	.dot {
+		top: 0;
+		width: 6px;
+		height: 6px;
+		margin-left: -3px;
+		border-radius: 50%;
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.dot {
+		animation: scroll-dot 1.6s ease-in-out infinite;
+	}
+}
+
+@keyframes scroll-dot {
+	0% {
+		opacity: 0;
+		transform: translateY(0);
+	}
+
+	25% {
+		opacity: 1;
+	}
+
+	75% {
+		opacity: 1;
+	}
+
+	100% {
+		opacity: 0;
+		transform: translateY(var(--travel));
+	}
+}
+
+/* Hero: fundo em degradê, com um véu que escurece o pé para encontrar a próxima seção. */
+.hero {
+	position: relative;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	min-height: 100svh;
+	overflow: hidden;
+	background: radial-gradient(ellipse at 30% 20%, hsl(345 55% 14%), var(--black) 70%);
+}
+
+.hero::after {
+	content: '';
+	position: absolute;
+	inset: auto 0 0;
+	z-index: 5;
+	height: 10rem;
+	background: linear-gradient(to top, var(--black), transparent);
+	pointer-events: none;
+}
+
+/* Saída do hero com a rolagem, só depois de rolar (em scroll 0 tudo está no quadro natural, sem custo para o LCP).
+   O conteúdo fica para trás e se deita como a capa do livro fechando; o fundo (vídeo) dá um zoom; o indicador some.
+   Anima-se o wrapper, nunca as letras do título (o feitiço do h1 continua intacto). */
+@media (prefers-reduced-motion: no-preference) {
+	@supports (animation-timeline: view()) {
+		.hero {
+			view-timeline: --hero block;
+		}
+
+		.content {
+			transform-origin: 50% 100%;
+			animation: hero-close linear both;
+			animation-timeline: --hero;
+			animation-range: exit 0% exit 100%;
+		}
+
+		.media {
+			animation: hero-zoom linear both;
+			animation-timeline: --hero;
+			animation-range: exit 0% exit 100%;
+		}
+
+		.scroll {
+			animation: hero-fade-out linear both;
+			animation-timeline: --hero;
+			animation-range: exit 0% exit 20%;
+		}
+	}
+}
+
+@keyframes hero-close {
+	70% {
+		opacity: 0;
+	}
+
+	to {
+		opacity: 0;
+		transform: perspective(900px) translateY(60%) rotateX(35deg);
+	}
+}
+
+@keyframes hero-zoom {
+	to {
+		transform: translateY(15%) scale(1.25);
+	}
+}
+
+@keyframes hero-fade-out {
+	to {
+		opacity: 0;
+	}
+}

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { PROJECTS } from '../src/app/_components/projects/projects-data'
 
 const PT_HEADERS = { 'accept-language': 'pt-BR,pt;q=0.9,en;q=0.8' }
 
@@ -79,4 +80,69 @@ test('primeira visita mostra o pre-loader e ele termina', async ({ page }) => {
 		timeout: 6_000,
 	})
 	await expect(page.locator('html')).not.toHaveAttribute('data-pl', /.*/)
+})
+
+test('com reduced-motion, o título vem pronto: subtítulo visível, texto uma vez e o "i" com o pingo da fonte', async ({
+	page,
+}) => {
+	await skipPreLoader(page)
+	await page.goto('/pt')
+	await page.waitForFunction(() => (window as typeof window & { __plH?: number }).__plH === 1)
+
+	const title = page.locator('#hero-title')
+	await expect(title.locator('[data-wand-sub]')).toHaveCSS('opacity', '0.9')
+	const text = await title.evaluate((h1) => h1.textContent ?? '')
+	expect(text.match(/Desenvolvimento/g)).toHaveLength(1)
+	await expect(title.locator('[data-wand-title]')).not.toHaveAttribute('data-landed')
+	await expect(page.locator('canvas')).toHaveCount(0)
+})
+
+test('no desktop, cada linha de projeto é um link para o site', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 })
+	await skipPreLoader(page)
+	await page.goto('/en')
+	await page.waitForFunction(() => (window as typeof window & { __plH?: number }).__plH === 1)
+
+	const links = page.locator('#projects li h3 a')
+	await expect(links).toHaveCount(PROJECTS.length)
+	for (let i = 0; i < PROJECTS.length; i++) {
+		const project = PROJECTS[i]
+		await expect(links.nth(i)).toHaveAttribute('href', project.url)
+		await expect(links.nth(i)).toHaveAttribute('target', '_blank')
+		await expect(links.nth(i)).toHaveAttribute('rel', 'noopener noreferrer')
+	}
+})
+
+test.describe('404 no idioma do visitante', () => {
+	const MESSAGES = {
+		pt: { title: 'Página não encontrada', back: 'Ir para a página inicial' },
+		en: { title: 'Page not found', back: 'Go to the home page' },
+	}
+
+	for (const lang of ['pt', 'en'] as const) {
+		test(`/${lang}/nao-existe mostra só a mensagem em ${lang}`, async ({ page }) => {
+			const other = lang === 'pt' ? 'en' : 'pt'
+			await page.goto(`/${lang}/nao-existe`)
+			await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+			await expect(page.getByRole('heading', { level: 1 })).toHaveText(MESSAGES[lang].title)
+			await expect(page.getByText(MESSAGES[other].title)).toBeHidden()
+			await expect(page.getByRole('link', { name: MESSAGES[lang].back })).toHaveAttribute('href', `/${lang}`)
+			await expect(page.locator('html')).toHaveAttribute('data-lang', lang)
+		})
+	}
+
+	test('fora de /pt e /en usa o cookie, depois o idioma do navegador', async ({ browser, baseURL }) => {
+		const withCookie = await browser.newContext({ locale: 'en-US' })
+		await withCookie.addCookies([{ name: 'lang', value: 'pt', url: baseURL! }])
+		const a = await withCookie.newPage()
+		await a.goto('/xyz')
+		await expect(a.getByRole('heading', { level: 1 })).toHaveText(MESSAGES.pt.title)
+		await withCookie.close()
+
+		const browserPt = await browser.newContext({ locale: 'pt-BR' })
+		const b = await browserPt.newPage()
+		await b.goto('/xyz')
+		await expect(b.getByRole('heading', { level: 1 })).toHaveText(MESSAGES.pt.title)
+		await browserPt.close()
+	})
 })

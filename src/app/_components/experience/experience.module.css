@@ -1,0 +1,236 @@
+.section {
+	/* Variáveis na seção: o título usa --gutter para começar na mesma coluna dos cards. */
+	--gutter: 2.25rem;
+	--rail: 12px;
+	--ball: 24px;
+	--ball-current: 32px;
+	--card-pad: 0.875rem;
+
+	max-width: 56rem;
+	margin-inline: auto;
+	padding: clamp(4rem, 12vw, 10rem) 0.75rem 5rem;
+}
+
+.heading {
+	margin-bottom: 2rem;
+	padding-left: var(--gutter);
+}
+
+/* A trilha (.trail) corre por trás das bolinhas (.ball); --rail é o eixo das duas, medido a partir da borda esquerda da linha do tempo. */
+.timeline {
+	position: relative;
+	padding-left: var(--gutter);
+}
+
+.list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.trail {
+	position: absolute;
+	top: 1.5rem;
+	bottom: 0;
+	left: calc(var(--rail) - 1px);
+	width: 2px;
+	background: linear-gradient(to bottom, rgb(255 255 255 / 0.18) 85%, transparent);
+	pointer-events: none;
+}
+
+/* Fio condutor: traço vermelho sobre a trilha. Por padrão (sem scroll-driven animations ou com reduced-motion) a linha está cheia. */
+.trail::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	border-radius: 1px;
+	background: linear-gradient(to bottom, var(--dark-red), var(--red));
+	box-shadow: 0 0 10px hsl(345 97% 50% / 0.6);
+	transform-origin: top;
+}
+
+/* O <li> só posiciona (bolinha, espaçamento e a linha de luz); a caixa visível e animada é o .body. */
+.card {
+	position: relative;
+	margin-bottom: 1rem;
+}
+
+.body {
+	padding: var(--card-pad);
+	border: 1px solid rgb(255 255 255 / 0.1);
+	border-radius: 12px;
+	background-color: #141414;
+
+	/* Parallax da folha (.turn-card). Cards altos no celular só saem depois que 40% deles passou do topo. */
+	--px: 20px;
+	--exit-start: 40%;
+}
+
+.card:last-child {
+	margin-bottom: 0;
+}
+
+.ball {
+	position: absolute;
+	z-index: 1;
+	top: calc(1.5rem - var(--ball) / 2);
+	left: calc(var(--rail) - var(--gutter) - var(--ball) / 2 - 1px);
+
+	width: var(--ball);
+	height: var(--ball);
+	border: 3px solid var(--black);
+	border-radius: 50%;
+	background-color: var(--bg-color-cards-light);
+}
+
+/* Camada vermelha da bolinha: acesa por padrão, acende com a rolagem quando há suporte. */
+.ball::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	border-radius: 50%;
+	background-color: var(--red);
+	box-shadow: 0 0 12px hsl(345 97% 50% / 0.8);
+}
+
+.card[data-current] .ball {
+	top: calc(1.5rem - var(--ball-current) / 2);
+	left: calc(var(--rail) - var(--gutter) - var(--ball-current) / 2 - 1px);
+
+	width: var(--ball-current);
+	height: var(--ball-current);
+}
+
+.card[data-current] .ball::before {
+	content: '';
+	position: absolute;
+	inset: -3px;
+	border: 3px solid var(--bg-color-cards-light);
+	border-radius: 50%;
+}
+
+/* Anel tracejado da bolinha do emprego atual. */
+.orbit {
+	position: absolute;
+	inset: -7px;
+	border: 1px dashed rgb(255 255 255 / 0.6);
+	border-radius: 50%;
+}
+
+.badge {
+	width: fit-content;
+	margin: 0;
+	padding: 5px 8px;
+	border-radius: 5px;
+	background-color: var(--dark-red);
+	color: #fff;
+	font-size: 0.9375rem;
+}
+
+.company {
+	margin: 0.75rem 0 0.5rem;
+	font-family: var(--font-title), sans-serif;
+	font-size: 1.25rem;
+	font-weight: 900;
+	line-height: 1.25;
+}
+
+.tasks {
+	margin: 0 0 0.75rem;
+	padding-left: 1.125rem;
+	list-style: disc;
+	color: rgb(255 255 255 / 0.88);
+	line-height: 1.55;
+}
+
+.tasks li + li {
+	margin-top: 0.5rem;
+}
+
+.dates {
+	margin: 0;
+	color: rgb(255 255 255 / 0.7);
+	font-size: 0.875rem;
+	font-style: italic;
+}
+
+@media (min-width: 640px) {
+	.section {
+		padding-inline: 2rem;
+	}
+
+	.section {
+		--gutter: 4rem;
+		--rail: 16px;
+		--ball: 28px;
+		--ball-current: 40px;
+		--card-pad: 1.5rem;
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.card[data-current] .ball::before {
+		animation: pulse 1.5s ease infinite;
+	}
+
+	.orbit {
+		animation: orbit-turn 24s linear infinite;
+	}
+
+	@supports (animation-timeline: view()) {
+		/* A ponta do fio acompanha a leitura: fica a 65% da altura da tela (inset de 35% embaixo).
+		   entry-crossing percorre a altura inteira da trilha mesmo quando ela é maior que a tela. */
+		.trail {
+			view-timeline: --trail block;
+			view-timeline-inset: 0px 35%;
+		}
+
+		.trail::after {
+			animation: light-trail linear both;
+			animation-timeline: --trail;
+			animation-range: entry-crossing 0% entry-crossing 100%;
+		}
+
+		.card {
+			view-timeline: --card block;
+			view-timeline-inset: 0px 35%;
+		}
+
+		.ball::after {
+			animation: light-ball linear both;
+			animation-timeline: --card;
+			animation-range: entry-crossing 0px entry-crossing 40px;
+		}
+	}
+}
+
+@keyframes light-trail {
+	from {
+		transform: scaleY(0);
+	}
+}
+
+@keyframes light-ball {
+	from {
+		opacity: 0;
+		transform: scale(0.6);
+	}
+}
+
+@keyframes orbit-turn {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+@keyframes pulse {
+	0% {
+		opacity: 1;
+		transform: scale(0.8);
+	}
+
+	100% {
+		opacity: 0;
+		transform: scale(1.5);
+	}
+}

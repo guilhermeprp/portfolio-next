@@ -13,6 +13,8 @@
 	"nav": {
 		"label": "Navegação principal",
 		"home": "Início",
+		"about": "Sobre",
+		"projects": "Projetos",
 		"experience": "Experiência"
 	},
 	"languageSwitch": {
@@ -23,49 +25,80 @@
 		"titleBefore": "O Mago do ",
 		"titleHighlight": "Desenvolvimento",
 		"titleAfter": "",
-		"subtitle": "Conjurando layouts incríveis"
+		"subtitle": "Conjurando layouts incríveis",
+		"scrollDown": "Ver mais"
+	},
+	"about": {
+		"chapter": "Cap. I",
+		"title": "Sobre",
+		"lead": "Sou Guilherme Pimenta, engenheiro front-end sênior com mais de 7 anos criando aplicações web rápidas, acessíveis e seguras.",
+		"pillars": [
+			{
+				"title": "Design Systems",
+				"text": "Componentes reutilizáveis e acessíveis, do Figma ao Storybook e ao ZeroHeight."
+			},
+			{
+				"title": "Performance",
+				"text": "Páginas leves que abrem rápido: este site carrega em menos de 1 s no celular."
+			},
+			{
+				"title": "Segurança",
+				"text": "Aplicações mais seguras, do front ao back end, com revisão de código."
+			},
+			{
+				"title": "IA no desenvolvimento",
+				"text": "Padrões e skills para assistentes de código que aceleraram as entregas em 3x."
+			}
+		]
 	},
 	"projects": {
-		"role": "Design e Desenvolvimento",
+		"chapter": "Cap. II",
 		"title": "Projetos",
-		"moreWork": "Mais projetos no GitHub",
 		"newTab": "(abre em nova aba)",
-		"view": "Ver",
-		"explore": "Explorar mais",
+		"view": "Visitar ↗",
+		"viewCode": "Código ↗",
+		"explore": "Visitar site",
 		"items": {
 			"ailos": {
 				"title": "Ailos",
+				"kind": "Desafio técnico · Angular",
 				"alt": "Captura de tela do projeto Ailos",
 				"description": "Desafio da Ailos: consulta de CPF com dados fictícios."
 			},
 			"stf": {
 				"title": "STF",
+				"kind": "Redesign em equipe · Vue.js, Sass",
 				"alt": "Captura de tela do projeto STF",
 				"description": "Proposta de nova página inicial do Supremo Tribunal Federal, mobile first com Vue.js e Sass, com foco de UI/UX em acessibilidade."
 			},
 			"agileContent": {
 				"title": "Agile Content",
+				"kind": "Desafio técnico · React, Sass Modules",
 				"alt": "Captura de tela do projeto Agile Content",
 				"description": "Desafio da Agile Content: novo layout para um serviço de streaming, mobile first, com React, Sass modules e MVC."
 			},
 			"unipHc": {
 				"title": "UNIP HC",
+				"kind": "Projeto próprio · Flutter",
 				"alt": "Captura de tela do projeto UNIP HC",
 				"description": "App que ajuda o estudante universitário a organizar suas horas complementares e tarefas."
 			},
 			"genshin": {
 				"title": "Calculadora de Dano do Genshin",
+				"kind": "Projeto próprio · Next.js",
 				"alt": "Captura de tela do projeto Calculadora de Dano do Genshin",
 				"description": "Calculadora de dano de personagens de Genshin Impact, para o jogador comparar builds antes de gastar dinheiro com personagens fracos."
 			},
 			"pokemon": {
 				"title": "Pokémon",
+				"kind": "Projeto de estudo · React, PokéAPI",
 				"alt": "Captura de tela do projeto Pokémon",
 				"description": "Projeto de estudo com React que monta todos os cards de Pokémon a partir da PokéAPI."
 			}
 		}
 	},
 	"experience": {
+		"chapter": "Cap. III",
 		"title": "Experiência",
 		"items": [
 			{
