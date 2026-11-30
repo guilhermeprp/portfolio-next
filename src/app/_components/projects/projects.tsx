@@ -9,6 +9,7 @@ import { PROJECTS, type ProjectData } from './projects-data'
 import { ProjectStack } from './project-stack'
 import { ProjectShot } from './project-shot'
 import { GITHUB_URL } from '@/config/site'
+import { SectionTitle } from '../section-title'
 
 // Molas sem overshoot, suavizadas a partir do quickTo + power3 que existia antes (Fase 3).
 const MODAL_SPRING = { stiffness: 100, damping: 20, mass: 1 }
@@ -69,9 +70,9 @@ export default function Projects({ t }: { t: Dictionary['projects'] }) {
 			}}
 			className={styles.projects}
 		>
-			<h2 id="projects-title" className="sr-only">
+			<SectionTitle id="projects-title" className={styles.title}>
 				{t.title}
-			</h2>
+			</SectionTitle>
 			<div className={styles.body}>
 				{fine ? (
 					<ul className={styles.list}>

@@ -7,6 +7,18 @@
 	margin-top: 300px;
 }
 
+.projects .title {
+	align-self: stretch;
+	margin-bottom: 2rem;
+	padding-inline: 16px;
+}
+
+@media (min-width: 768px) {
+	.projects .title {
+		padding-inline: 100px;
+	}
+}
+
 .projects .body {
 	display: flex;
 	flex-direction: column;

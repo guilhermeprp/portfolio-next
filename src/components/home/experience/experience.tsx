@@ -1,22 +1,15 @@
 import type { Dictionary } from '@/language/dictionaries'
 import './experience.css'
+import { SectionTitle } from '@/app/_components/section-title'
 
 export function Experience({ t }: { t: Dictionary['experience'] }) {
 	return (
-		<section id="experience" className="sections px-12">
+		<section id="experience" aria-labelledby="experience-title" className="sections px-12">
 			<div className="wrapper">
 				<div>
-					<div className="section-title-row">
-						<h2 className="section-title">
-							<span aria-hidden="true">{'< '}</span>
-							{t.title}
-							<span aria-hidden="true" className="blink-caret">
-								|
-							</span>
-						</h2>
-
-						<div className="section-background-line" />
-					</div>
+					<SectionTitle id="experience-title" className="mb-8">
+						{t.title}
+					</SectionTitle>
 					<div className="relative pl-16">
 						{t.items
 							.map((element) => (
