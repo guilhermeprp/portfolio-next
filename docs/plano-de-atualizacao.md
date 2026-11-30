@@ -328,11 +328,23 @@ Domínio final: `https://guilhermeprp.vercel.app`.
 | direto | — | Atualizar o README com as versões finais |
 | `revisor-profundo` | opus | Revisão final da branch antes do PR |
 
+**Feito (29/11/2026):**
+- **Formatação:** Prettier com tab e sem `;`, EditorConfig e `.gitattributes` com LF. O código todo foi formatado num commit só, que o `git blame` ignora (`.git-blame-ignore-revs`). O `package.json` fica com espaços para o npm não reindentar o lock.
+- **Typecheck:** `next typegen && tsc --noEmit`, que funciona num clone limpo, sem build.
+- **Teste smoke:** 7 testes com Playwright no Chrome instalado: redirect de `/` pelo idioma e pelo cookie, `/en` e `/pt` sem erro no console, troca pela bandeira gravando o cookie e saída do pre-loader.
+- **CI** (`.github/workflows/ci.yml`): `npm audit` (falha em alta), formatação, lint, tipos, build, smoke e Lighthouse CI (mediana de 3 por rota, limites em `lighthouserc.json`). Roda em PR, push na `master` e toda segunda. Actions fixadas por SHA.
+- **Dependabot:** npm semanal com espera de 7 dias e grupos; Actions mensal.
+- **Node 22** (`.nvmrc` e `engines`).
+- **Acessibilidade:** contraste do número dos cards de projeto de 3,69 para 5,7:1.
+
 ### Fase 6: visual e transições
 Depois da base pronta e medida, deixar o site mais atrativo, sem sair das metas de performance.
 - Transições criativas entre seções e na troca de idioma (por exemplo, a View Transitions API).
 - Revisão do hero, da lista de projetos e da linha do tempo.
 - Atualizar a lista de projetos. Depende das informações do Guilherme. As experiências já foram atualizadas na Fase 0.
+- Fundo no menu fixo: hoje ele é transparente e os links se misturam com o conteúdo que passa por baixo.
+- No desktop, um jeito de chegar ao site de cada projeto (hoje o link "Explorar mais" só existe no toque).
+- Trazer o JS inicial para a meta de 150 KB (hoje 204 KB; o CI trava em 210 KB).
 - Avaliar uma seção "Sobre" com o resumo do LinkedIn: 7+ anos de experiência, Design Systems, performance e segurança, e o foco atual em IA (padrões e skills para assistentes de código, RAG, MCP, agentes).
 
 | Subagente | Modelo | Tarefa |
@@ -349,8 +361,10 @@ Depois da base pronta e medida, deixar o site mais atrativo, sem sair das metas 
 | Fases 1 + 3 + 4.2 | 100 | 91 | 0,9 s | 0 | — (TBT 50 ms) | 196 KB | ≈ 8,0 MB |
 | Fase 4.1 (`/en` e `/pt`) | 100 | 92 | 0,91 s | 0 | — (TBT 24–41 ms) | 192 KB | — |
 | Fase 4.3 (`/en` e `/pt`) | 100 | 100 | 0,9 s | 0 | — (TBT 20–30 ms) | 193 KB | ≈ 290 KB até abrir + 479 KB de vídeo depois (celular); 1,6 MB com o vídeo (desktop) |
-
 | Fase 4.4 (`/en` e `/pt`) | 100 | 100 | 0,9 s | 0 | — (TBT 20–30 ms) | 193 KB | ≈ 290 KB até abrir |
+| Fase 5 (LHCI, `/en` e `/pt`) | 100 | 100 | 0,9 s | 0 | — (TBT 23–24 ms) | 204 KB | ≈ 310 KB até abrir + 491 KB de vídeo |
+
+Na Fase 5, o JS subiu 11 KB por causa da pilha de projetos no toque (scroll do `motion`). O CI trava em 210 KB, e a meta de 150 KB ficou para a Fase 6.
 
 Nas Fases 4.3 e 4.4, Accessibility e Best Practices deram 100. No desktop, o LCP foi 0,3 s (H1).
 
@@ -370,5 +384,5 @@ Leitura da linha de base:
 - [x] Fase 2: Tailwind 4 (29/11/2026)
 - [x] Fase 3: animações (29/11/2026)
 - [x] Fase 4: idiomas, pre-loader, performance, segurança, acessibilidade e SEO (29/11/2026)
-- [ ] Fase 5: infra
+- [x] Fase 5: infra (29/11/2026)
 - [ ] Fase 6: visual e transições

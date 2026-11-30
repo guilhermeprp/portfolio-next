@@ -45,5 +45,5 @@ As rotas `/en` e `/pt` (`src/app/[lang]/page.tsx`, HTML estático) montam, nesta
 - Animações animam só `transform` e `opacity` e respeitam `prefers-reduced-motion`. Exceção aprovada: na pilha de projetos do toque, o scroll anima a altura do corpo (`grid-template-rows` 0fr→1fr) e as cores de fundo e texto do card (`color-mix` com `--p`).
 - Media queries no React usam `useMediaQuery` (`src/shared/hooks/`), que é seguro na hidratação. O `useReducedMotion` do `motion` não serve para decidir o que é renderizado.
 - Arquivos em `public/assets/` têm cache de 1 ano: ao mudar o conteúdo, mude o nome (`-v2`).
-- Antes de dar uma tarefa por terminada, rode `npm run build` e confira que passou.
+- Antes de dar uma tarefa por terminada, rode `npm run format`, `npm run lint`, `npm run typecheck`, `npm run build` e `npm run test:e2e` e confira que passaram. São os mesmos passos do CI (`.github/workflows/ci.yml`), que também roda o Lighthouse com as metas.
 - Documentação e conversa em português.
