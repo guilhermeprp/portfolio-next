@@ -97,3 +97,37 @@ test('no desktop, cada linha de projeto é um link para o site', async ({ page }
 		await expect(links.nth(i)).toHaveAttribute('rel', 'noopener noreferrer')
 	}
 })
+
+test.describe('404 no idioma do visitante', () => {
+	const MESSAGES = {
+		pt: { title: 'Página não encontrada', back: 'Ir para a página inicial' },
+		en: { title: 'Page not found', back: 'Go to the home page' },
+	}
+
+	for (const lang of ['pt', 'en'] as const) {
+		test(`/${lang}/nao-existe mostra só a mensagem em ${lang}`, async ({ page }) => {
+			const other = lang === 'pt' ? 'en' : 'pt'
+			await page.goto(`/${lang}/nao-existe`)
+			await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+			await expect(page.getByRole('heading', { level: 1 })).toHaveText(MESSAGES[lang].title)
+			await expect(page.getByText(MESSAGES[other].title)).toBeHidden()
+			await expect(page.getByRole('link', { name: MESSAGES[lang].back })).toHaveAttribute('href', `/${lang}`)
+			await expect(page.locator('html')).toHaveAttribute('data-lang', lang)
+		})
+	}
+
+	test('fora de /pt e /en usa o cookie, depois o idioma do navegador', async ({ browser, baseURL }) => {
+		const withCookie = await browser.newContext({ locale: 'en-US' })
+		await withCookie.addCookies([{ name: 'lang', value: 'pt', url: baseURL! }])
+		const a = await withCookie.newPage()
+		await a.goto('/xyz')
+		await expect(a.getByRole('heading', { level: 1 })).toHaveText(MESSAGES.pt.title)
+		await withCookie.close()
+
+		const browserPt = await browser.newContext({ locale: 'pt-BR' })
+		const b = await browserPt.newPage()
+		await b.goto('/xyz')
+		await expect(b.getByRole('heading', { level: 1 })).toHaveText(MESSAGES.pt.title)
+		await browserPt.close()
+	})
+})
