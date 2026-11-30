@@ -360,7 +360,14 @@ Depois da base pronta e medida, deixar o site mais atrativo, sem sair das metas 
 - **Fontes:** Roboto 900 nos títulos; Lora só no título do hero e na capitular.
 - **Seção Sobre:** frase de apresentação e quatro pilares (Design Systems, Performance, Segurança, IA no desenvolvimento).
 - **Hero:** `svh`, título que não passa por baixo do menu, indicador de rolagem em forma de mouse e o feitiço "Traço da varinha" na entrada do título (só CSS).
-- **Identidade "Códex Anotado":** títulos como capítulos ("Cap. I · Sobre"), capitular, cantoneiras, divisor com estrela, anel na bolinha do emprego atual e selo GP no rodapé e na 404. Ornamentos em branco, sem dourado.
+- **Identidade "Códex Anotado":** títulos como capítulos ("Cap. I · Sobre"), capitular, divisor com estrela, anel na bolinha do emprego atual e brasão da torre do mago no rodapé e na 404. Ornamentos em branco, sem dourado.
+- **Ajustes depois do fechamento (30/11/2026):**
+  - 404 num idioma só.
+  - Títulos de seção em Cinzel.
+  - Brasão da torre do mago no lugar do selo GP.
+  - Projetos sem `{ }` no hover e sem o botão "Mais projetos no GitHub".
+  - Direção de rolagem "Grimório vivo" (`.turn-*` e saída do hero).
+  - Cantoneiras e brilho da capitular removidos.
 - **Correções:** menu acima do hero, hover dos projetos invertendo o fundo e as da revisão final (nome acessível dos links, título do hero, efeito magnético com reduced-motion).
 
 ## Medições
