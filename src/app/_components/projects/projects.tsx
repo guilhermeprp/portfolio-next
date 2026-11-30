@@ -8,7 +8,6 @@ import { useSpringPoint } from '@/shared/hooks/use-spring-point'
 import { PROJECTS, type ProjectData } from './projects-data'
 import { ProjectStack } from './project-stack'
 import { ProjectShot } from './project-shot'
-import { GITHUB_URL } from '@/config/site'
 import { SectionTitle } from '../section-title'
 
 // Molas sem overshoot, suavizadas a partir do quickTo + power3 que existia antes (Fase 3).
@@ -94,18 +93,6 @@ export default function Projects({ t }: { t: Dictionary['projects'] }) {
 					<ProjectStack t={t} />
 				)}
 			</div>
-			<a
-				href={GITHUB_URL}
-				target="_blank"
-				rel="noopener noreferrer"
-				className={`${styles.more} reveal press`}
-			>
-				{t.moreWork}
-				<span aria-hidden="true" className="ml-1.5">
-					↗
-				</span>
-				<span className="sr-only"> {t.newTab}</span>
-			</a>
 			{fine && (
 				<>
 					{/* Decorativo: a linha já é um link com o nome do projeto. */}
