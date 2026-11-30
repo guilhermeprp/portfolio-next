@@ -294,14 +294,14 @@
 	}
 
 	.project .name::before {
-		content: '{';
+		content: '{' / '';
 		right: 100%;
 		margin-right: 0.15em;
 		transform: translate(-0.4em, -50%);
 	}
 
 	.project .name::after {
-		content: '}';
+		content: '}' / '';
 		left: 100%;
 		margin-left: 0.15em;
 		transform: translate(0.4em, -50%);

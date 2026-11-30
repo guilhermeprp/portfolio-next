@@ -29,6 +29,11 @@
 	display: inline-block;
 }
 
+/* A letra é desenhada aqui, a partir do data-c: o texto do título fica só no sr-only (textContent sem duplicar). */
+.word > span::before {
+	content: attr(data-c);
+}
+
 .word > i {
 	display: none;
 }

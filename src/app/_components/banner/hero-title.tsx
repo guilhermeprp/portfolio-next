@@ -13,7 +13,7 @@ export default function HeroTitle({ t }: { t: Dictionary['banner'] }): React.JSX
 			className={`${styles.heading} text-[clamp(2.25rem,9vw,4.5rem)] leading-none text-balance font-(family-name:--font-lora)`}
 		>
 			<b className={styles.title}>
-				{/* O texto completo vai para leitores de tela uma vez só; as letras animadas são decorativas. */}
+				{/* O texto real existe uma vez só (aqui, para leitores de tela e SEO); as letras animadas são desenhadas por CSS (data-c) e não entram no textContent. */}
 				<span className="sr-only">
 					{t.titleBefore}
 					{t.titleHighlight}
@@ -29,9 +29,7 @@ export default function HeroTitle({ t }: { t: Dictionary['banner'] }): React.JSX
 								style={{ '--ws': word.start, '--wn': word.letters.length } as React.CSSProperties}
 							>
 								{word.letters.map(({ char, index }) => (
-									<span key={index} style={{ '--i': index } as React.CSSProperties}>
-										{char}
-									</span>
+									<span key={index} data-c={char} style={{ '--i': index } as React.CSSProperties} />
 								))}
 								<i />
 							</span>

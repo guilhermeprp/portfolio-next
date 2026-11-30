@@ -7,7 +7,10 @@ function createSpringPoint(config: SpringConfig) {
 	let element: HTMLElement | null = null
 
 	const write = () => {
-		if (element) element.style.transform = `translate3d(${x.value}px, ${y.value}px, 0)`
+		if (!element) return
+		// Em repouso (0, 0) limpa o transform: translate3d promoveria uma camada de composição sem deslocamento algum.
+		element.style.transform =
+			x.value === 0 && y.value === 0 ? '' : `translate3d(${x.value}px, ${y.value}px, 0)`
 	}
 	const driver = createSpringDriver([x, y], write)
 

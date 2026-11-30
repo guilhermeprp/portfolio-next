@@ -50,13 +50,13 @@
 }
 
 @media (hover: hover) {
-	.nav a:hover::after {
+	.nav > ul > li > a:hover::after {
 		transform: scale(1);
 	}
 }
 
 @media (prefers-reduced-motion: no-preference) {
-	.nav a::after {
+	.nav > ul > li > a::after {
 		transition: transform 0.25s cubic-bezier(0.76, 0, 0.24, 1);
 	}
 }

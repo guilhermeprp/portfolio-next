@@ -108,9 +108,7 @@ body {
 	}
 }
 
-/* ---------- Entradas atreladas à rolagem (CSS puro, 0 JS) ----------
-   Estado padrão: tudo visível. A animação só existe com suporte a scroll-driven animations
-   e sem reduced-motion. O hero e o H1 não usam .reveal. */
+/* ---------- Links do rodapé e feedback de toque ---------- */
 
 .footer-link {
 	position: relative;
@@ -154,6 +152,9 @@ body {
 		}
 	}
 
+	/* ---------- Entradas atreladas à rolagem (CSS puro, 0 JS) ----------
+	   Estado padrão: tudo visível. A animação só existe com suporte a scroll-driven animations
+	   e sem reduced-motion. O hero e o H1 não usam .reveal. */
 	@supports (animation-timeline: view()) {
 		:root {
 			--reveal-dist: 24px;

@@ -1,6 +1,6 @@
 export type SpringConfig = { stiffness: number; damping: number; mass: number }
 
-// Critério de repouso do useSpring do motion: abaixo disso a mola para e crava o valor no alvo.
+// Critério de repouso da mola que o site usava antes (motion): abaixo disso a mola para e crava o valor no alvo.
 const REST_SPEED = 0.01
 const REST_DELTA = 0.001
 // Um frame longo (aba em segundo plano, por exemplo) não pode empurrar a mola para além do que o usuário veria.
@@ -17,7 +17,7 @@ export type Spring = {
 }
 
 // Mola amortecida (força = -k·x - c·v), resolvida pela solução analítica a partir da posição e da velocidade do frame em que o alvo mudou,
-// como faz o spring do motion: o resultado não depende do tamanho do passo, só do tempo decorrido.
+// como a mola anterior (motion): o resultado não depende do tamanho do passo, só do tempo decorrido.
 export function createSpring({ stiffness, damping, mass }: SpringConfig, initial = 0): Spring {
 	const omega = Math.sqrt(stiffness / mass)
 	const ratio = damping / (2 * Math.sqrt(stiffness * mass))
@@ -25,8 +25,8 @@ export function createSpring({ stiffness, damping, mass }: SpringConfig, initial
 	let velocity = 0
 	let target = initial
 	let pending: number | null = null
-	// Velocidade medida no último frame (deslocamento / dt), que é a que o motion passa para a nova trajetória (getVelocity).
-	// A analítica deixava a mola uns 4% mais colada no mouse do que a versão com motion.
+	// Velocidade medida no último frame (deslocamento / dt), que é a que vira a velocidade inicial da nova trajetória.
+	// A analítica pura deixava a mola uns 4% mais colada no mouse do que a mola anterior (motion).
 	let frameVelocity = 0
 	// Estado de partida da trajetória atual (deslocamento em relação ao alvo e velocidade) e tempo decorrido nela.
 	let x0 = 0
@@ -97,7 +97,7 @@ export function createSpring({ stiffness, damping, mass }: SpringConfig, initial
 			frameVelocity = 0
 			restart()
 		},
-		// Como o useSpring do motion (frame.update(startAnimation)): o frame do evento ainda avança na trajetória antiga
+		// Como na mola anterior (motion): o frame do evento ainda avança na trajetória antiga
 		// e a nova parte do estado desse frame, com a velocidade preservada.
 		step(dtMs) {
 			if (value !== target || velocity !== 0) advance(Math.min(dtMs, MAX_FRAME_MS) / 1000)

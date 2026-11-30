@@ -15,7 +15,7 @@ export default function Magnetic({
 }) {
 	const magnetic = useRef<HTMLDivElement>(null)
 	const reduced = usePrefersReducedMotion()
-	const { attach: attachSpring, moveTo } = useSpringPoint(SPRING)
+	const { attach: attachSpring, moveTo, jumpTo } = useSpringPoint(SPRING)
 
 	const setRef = useCallback(
 		(el: HTMLDivElement | null) => {
@@ -27,8 +27,13 @@ export default function Magnetic({
 
 	useEffect(() => {
 		const el = magnetic.current
-		// Com prefers-reduced-motion o item fica parado: nada segue o ponteiro.
-		if (!el || reduced) return
+		if (!el) return
+		// Com prefers-reduced-motion o item fica parado: nada segue o ponteiro, e a mola volta ao repouso
+		// caso a preferência mude no meio do movimento.
+		if (reduced) {
+			jumpTo(0, 0)
+			return
+		}
 
 		const onMove = (e: MouseEvent) => {
 			const { height, width, left, top } = el.getBoundingClientRect()
@@ -43,7 +48,7 @@ export default function Magnetic({
 			el.removeEventListener('mousemove', onMove)
 			el.removeEventListener('mouseleave', onLeave)
 		}
-	}, [moveTo, reduced])
+	}, [moveTo, jumpTo, reduced])
 
 	return React.cloneElement(children, { ref: setRef })
 }
