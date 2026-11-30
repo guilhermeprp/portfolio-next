@@ -1,0 +1,32 @@
+/* Fundo do menu: camada atrás dos links (o <nav> cria o contexto de empilhamento, então o -1 fica dentro dele). */
+.nav::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+
+	/* Sem scroll-driven animation (Firefox): véu fixo, para os links continuarem legíveis sobre o vídeo. */
+	background: linear-gradient(to bottom, rgb(5 5 5 / 0.8), transparent);
+}
+
+/* No topo o menu fica transparente sobre o hero; em 80px de rolagem o fundo termina de aparecer.
+   Ligado ao scroll do usuário, por isso não depende de prefers-reduced-motion. */
+@supports (animation-timeline: scroll()) {
+	.nav::before {
+		background: var(--black);
+		animation: nav-bg linear both;
+		animation-timeline: scroll(root);
+		animation-range: 0px 80px;
+	}
+}
+
+@keyframes nav-bg {
+	from {
+		opacity: 0;
+	}
+
+	to {
+		opacity: 1;
+	}
+}
