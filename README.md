@@ -10,10 +10,8 @@ Site pessoal publicado em [guilhermeprp.vercel.app](https://guilhermeprp.vercel.
 - TypeScript 5.9 (modo `strict`)
 - Tailwind CSS 4.3 e CSS Modules
 - Animações em CSS (scroll-driven animations) e uma mola própria para o que segue o ponteiro
-- `next/font` com Roboto (texto) e Lora (títulos)
+- `next/font` com Roboto (texto e títulos em 900) e Lora (título do hero)
 - ESLint 9, Prettier 3 e Playwright para o teste smoke
-
-> A Fase 6 (visual e transições) ainda está por vir. Veja o [plano de atualização](docs/plano-de-atualizacao.md).
 
 ## Idiomas
 
@@ -77,9 +75,8 @@ src/
 ├── proxy.ts        # redireciona / para /en ou /pt
 ├── app/
 │   ├── [lang]/     # layout, página e imagem de compartilhamento de cada idioma
-│   ├── _components/
+│   ├── _components/  # seções da página (hero, Sobre, projetos, experiência, menu, rodapé)
 │   └── global-not-found.tsx
-├── components/     # seção de experiência
 ├── config/         # domínio, GitHub e LinkedIn
 ├── language/       # config, dicionários e JSON por idioma
 └── shared/         # pre-loader, hooks, mola e SEO
