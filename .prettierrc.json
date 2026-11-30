@@ -1,0 +1,11 @@
+{
+	"semi": false,
+	"singleQuote": true,
+	"jsxSingleQuote": false,
+	"trailingComma": "all",
+	"printWidth": 110,
+	"useTabs": true,
+	"tabWidth": 2,
+	"arrowParens": "always",
+	"endOfLine": "lf"
+}
