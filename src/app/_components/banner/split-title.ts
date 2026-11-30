@@ -4,7 +4,7 @@ export type Letter = { char: string; index: number }
 export type Word = { text: string; letters: Letter[]; start: number; highlight: boolean }
 
 // Quebra o título em palavras (que não podem partir no meio) e letras com índice global, para a cascata.
-export function splitTitle(t: Dictionary['banner']): { words: Word[]; total: number } {
+export function splitTitle(t: Dictionary['banner']): Word[] {
 	const words: Word[] = []
 	let index = 0
 	const segments = [
@@ -18,5 +18,12 @@ export function splitTitle(t: Dictionary['banner']): { words: Word[]; total: num
 			words.push({ text: raw, letters, start: letters[0].index, highlight })
 		}
 	}
-	return { words, total: index }
+	return words
+}
+
+// O "i" onde a faísca pousa e vira o pingo: o último da palavra destacada (PT: "Desenvolvimento") ou, sem nenhum
+// ali (EN: "Development"), o último do título ("Wizard"). -1 se o título não tiver "i".
+export function pickDotLetter(words: Word[]): number {
+	const dotted = (list: Word[]) => list.flatMap((w) => w.letters).filter((l) => l.char === 'i')
+	return (dotted(words.filter((w) => w.highlight)).at(-1) ?? dotted(words).at(-1))?.index ?? -1
 }

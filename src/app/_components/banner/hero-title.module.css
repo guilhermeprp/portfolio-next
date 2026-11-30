@@ -1,16 +1,23 @@
 /*
- * Feitiço "Traço da varinha" no título do hero: uma faísca percorre cada palavra e acende as letras ao passar
- * (do contorno ao preenchido, com um brilho off-white).
- * Estado padrão: título pronto. A animação só existe com JS (html[data-hero], marcado pelo script inline do
- * pre-loader) e sem reduced-motion. Enquanto o pre-loader cobre a tela (data-pl 1 e 2) ela fica parada no
- * primeiro quadro; quando a tela abre (data-pl="3"), roda.
+ * Feitiço da varinha no título do hero. O gesto em si (faísca, fita, letras acendendo e o subtítulo) é do
+ * wand-spell.ts; aqui ficam o estado de cada fase e a reserva.
+ * Estado padrão: título e subtítulo prontos. Com JS (html[data-hero], marcado pelo script inline do pre-loader) e
+ * sem reduced-motion, as letras começam apagadas, com o contorno da palavra, e o subtítulo invisível. Se o JS do
+ * feitiço não assumir, a reserva acende as letras sozinha aos 2,6 s (FALLBACK_MS) e mostra o subtítulo aos 3,4 s.
+ * Enquanto o pre-loader cobre a tela (data-pl 1 e 2), a reserva fica parada.
+ * Quando a faísca pousa, o JS marca [data-landed] no título: a estrela acende no pingo do "i" e o pingo da fonte é
+ * recortado por baixo dela. Sem o atributo (sem JS, com reduced-motion), o "i" fica com o pingo dele.
  */
 
 .heading {
 	--glow: hsl(220 30% 96% / 0.75);
 	--glow-hot: hsl(220 30% 96%);
-	--base: 60ms;
 	--step: 30ms;
+	--fallback: 2600ms;
+	/* Centro do pingo da Lora em relação à caixa da letra (line-height 1) e o corte logo acima da altura-x */
+	--dot-x: 50.5%;
+	--dot-y: 0.195em;
+	--dot-cut: 0.315em;
 }
 
 .title {
@@ -34,31 +41,70 @@
 	content: attr(data-c);
 }
 
-.word > i {
-	display: none;
+/* Inline-block: a caixa do glifo vira a da linha (1 em, a mesma da letra), então o corte vale da mesma origem em
+   que o pingo foi medido. Como inline, a caixa seria a área de conteúdo da fonte, mais alta que a linha. */
+.word > span[data-dot]::before {
+	display: inline-block;
 }
 
-/* Com o pre-loader na tela, a cascata ganha um atraso fixo (ele não pode mudar no meio da animação) */
-:global(html[data-hero='pl']) .heading {
-	--base: 280ms;
+.title[data-landed] .word > span[data-dot]::before {
+	clip-path: inset(var(--dot-cut) -0.5em -0.5em -0.5em);
+}
+
+/* A estrela do pingo: núcleo do tamanho do pingo da fonte, com o halo da faísca, e um lampejo de quatro pontas */
+.pip {
+	position: absolute;
+	left: var(--dot-x);
+	top: var(--dot-y);
+	width: 0;
+	height: 0;
+	pointer-events: none;
+}
+
+.pip > i {
+	position: absolute;
+	background: var(--glow-hot);
+	opacity: 0;
+}
+
+.pip > i:first-child {
+	width: 0.15em;
+	height: 0.15em;
+	margin: -0.075em;
+	border-radius: 50%;
+	box-shadow:
+		0 0 0.06em 0.02em var(--glow-hot),
+		0 0 0.18em 0.05em hsl(220 30% 96% / 0.55),
+		0 0 0.4em 0.12em hsl(220 30% 96% / 0.18);
+	transition: opacity 0.2s ease-out;
+}
+
+.pip > i:last-child {
+	width: 0.34em;
+	height: 0.34em;
+	margin: -0.17em;
+	clip-path: polygon(50% 0, 56% 44%, 100% 50%, 56% 56%, 50% 100%, 44% 56%, 0 50%, 44% 44%);
+}
+
+.title[data-landed] .pip > i:first-child {
+	opacity: 1;
 }
 
 /* Parado no primeiro quadro enquanto o pre-loader está fechado */
 :global(html[data-pl]:not([data-pl='3'])) .heading *,
-:global(html[data-pl]:not([data-pl='3'])) .heading *::before,
-:global(html[data-pl]:not([data-pl='3'])) .heading *::after {
+:global(html[data-pl]:not([data-pl='3'])) .heading *::before {
 	animation-play-state: paused !important;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-	/* Subtítulo: entra depois do título. Começa visível (0.15), não em 0: texto que surge do zero vira candidato a LCP tardio */
+	/* Reserva do subtítulo: invisível de verdade até entrar (o blur, esperando 3 s, virava uma fumaça branca) */
 	:global(html[data-hero]) .subtitle {
-		animation: sub 700ms cubic-bezier(0.2, 0.7, 0.3, 1) calc(var(--base) + var(--n) * var(--step) * 0.6) both;
+		animation: sub 700ms cubic-bezier(0.2, 0.7, 0.3, 1) calc(var(--fallback) + 800ms) both;
 	}
 
 	:global(html[data-hero]) .word > span {
 		font-kerning: none;
-		animation: ignite 480ms ease-out calc(var(--base) + (var(--i) + 0.6) * var(--step)) both;
+		animation: ignite 480ms ease-out calc(var(--fallback) + var(--i) * var(--step)) both;
 	}
 
 	/* Letras do destaque: brightness clarearia o vermelho até o rosa, então o brilho vem só do text-shadow */
@@ -79,60 +125,27 @@
 		-webkit-text-stroke: 1px hsl(220 30% 96% / 0.6);
 		font-kerning: none;
 		pointer-events: none;
-		animation: ghost 360ms ease-out calc(var(--base) + (var(--ws) + var(--wn)) * var(--step)) both;
+		animation: ghost 360ms ease-out calc(var(--fallback) + (var(--ws) + var(--wn)) * var(--step)) both;
 	}
 
-	/* A faísca anda por cada palavra; entre palavras (e linhas) ela salta para a próxima */
-	:global(html[data-hero]) .word > i {
-		display: block;
-		position: absolute;
-		inset: 0;
-		pointer-events: none;
-		opacity: 0;
-		animation: rail calc(var(--wn) * var(--step)) linear calc(var(--base) + var(--ws) * var(--step)) forwards;
+	/* Repouso discreto: o pingo respira e, de vez em quando, lampeja como estrela */
+	.title[data-landed] .pip > i:first-child {
+		animation: pip-breathe 3.6s ease-in-out 0.4s infinite;
 	}
 
-	.word > i::before {
-		content: '';
-		position: absolute;
-		top: 55%;
-		left: 0;
-		width: 0.2em;
-		height: 0.2em;
-		margin: -0.1em;
-		border-radius: 50%;
-		background: var(--glow-hot);
-		box-shadow:
-			0 0 0.15em 0.06em var(--glow-hot),
-			0 0 0.4em 0.15em var(--glow-hot),
-			0 0 1em 0.35em hsl(220 30% 96% / 0.35);
-	}
-
-	/* Rastro, atrás da faísca */
-	.word > i::after {
-		content: '';
-		position: absolute;
-		top: 55%;
-		right: 100%;
-		width: 1.8em;
-		height: 0.06em;
-		margin-top: -0.03em;
-		border-radius: 1em;
-		background: linear-gradient(to left, var(--glow-hot), hsl(220 30% 96% / 0));
-		box-shadow: 0 0 0.2em hsl(220 30% 96% / 0.6);
+	.title[data-landed] .pip > i:last-child {
+		animation: pip-glint 3.6s ease-in-out 0.4s infinite;
 	}
 }
 
 @keyframes sub {
 	from {
-		opacity: 0.15;
-		transform: translateY(0.5em);
-		filter: blur(6px);
+		opacity: 0;
+		transform: translateY(0.35em);
 	}
 	to {
 		opacity: 0.9;
 		transform: none;
-		filter: blur(0);
 	}
 }
 
@@ -201,16 +214,28 @@
 	}
 }
 
-@keyframes rail {
-	0% {
-		opacity: 1;
-		transform: translateX(0);
+@keyframes pip-breathe {
+	0%,
+	100% {
+		opacity: 0.85;
+		transform: scale(0.9);
 	}
-	92% {
+	56% {
 		opacity: 1;
+		transform: scale(1.15);
 	}
+}
+
+@keyframes pip-glint {
+	0%,
+	44%,
+	72%,
 	100% {
 		opacity: 0;
-		transform: translateX(100%);
+		transform: scale(0.4) rotate(0deg);
+	}
+	56% {
+		opacity: 0.75;
+		transform: scale(1) rotate(45deg);
 	}
 }

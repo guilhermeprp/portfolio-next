@@ -82,6 +82,21 @@ test('primeira visita mostra o pre-loader e ele termina', async ({ page }) => {
 	await expect(page.locator('html')).not.toHaveAttribute('data-pl', /.*/)
 })
 
+test('com reduced-motion, o título vem pronto: subtítulo visível, texto uma vez e o "i" com o pingo da fonte', async ({
+	page,
+}) => {
+	await skipPreLoader(page)
+	await page.goto('/pt')
+	await page.waitForFunction(() => (window as typeof window & { __plH?: number }).__plH === 1)
+
+	const title = page.locator('#hero-title')
+	await expect(title.locator('[data-wand-sub]')).toHaveCSS('opacity', '0.9')
+	const text = await title.evaluate((h1) => h1.textContent ?? '')
+	expect(text.match(/Desenvolvimento/g)).toHaveLength(1)
+	await expect(title.locator('[data-wand-title]')).not.toHaveAttribute('data-landed')
+	await expect(page.locator('canvas')).toHaveCount(0)
+})
+
 test('no desktop, cada linha de projeto é um link para o site', async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 900 })
 	await skipPreLoader(page)
