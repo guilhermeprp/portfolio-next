@@ -13,6 +13,7 @@
 	"nav": {
 		"label": "Navegação principal",
 		"home": "Início",
+		"projects": "Projetos",
 		"experience": "Experiência"
 	},
 	"languageSwitch": {
