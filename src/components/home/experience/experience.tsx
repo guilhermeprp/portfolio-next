@@ -8,9 +8,11 @@ export function Experience({ t }: { t: Dictionary['experience'] }) {
 				<div>
 					<div className="section-title-row">
 						<h2 className="section-title">
-							{'< '}
+							<span aria-hidden="true">{'< '}</span>
 							{t.title}
-							<span className="blink-caret">|</span>
+							<span aria-hidden="true" className="blink-caret">
+								|
+							</span>
 						</h2>
 
 						<div className="section-background-line" />
