@@ -93,11 +93,12 @@ export default function Projects({ t }: { t: Dictionary['projects'] }) {
 					<ProjectStack t={t} />
 				)}
 			</div>
-			<a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
-				<p>
-					{t.moreWork}
-					<span className="sr-only"> {t.newTab}</span>
-				</p>
+			<a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className={styles.more}>
+				{t.moreWork}
+				<span aria-hidden="true" className="ml-1.5">
+					↗
+				</span>
+				<span className="sr-only"> {t.newTab}</span>
 			</a>
 			{fine && (
 				<>

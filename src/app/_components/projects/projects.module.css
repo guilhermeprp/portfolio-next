@@ -4,7 +4,7 @@
 	flex-direction: column;
 
 	padding-inline: 0;
-	margin-top: 300px;
+	margin-top: clamp(4rem, 12vw, 10rem);
 }
 
 .projects .title {
@@ -15,7 +15,7 @@
 
 @media (min-width: 768px) {
 	.projects .title {
-		padding-inline: 100px;
+		padding-inline: clamp(1.5rem, 7vw, 6.25rem);
 	}
 }
 
@@ -25,7 +25,7 @@
 	align-items: center;
 	justify-content: center;
 
-	margin-bottom: 100px;
+	margin-bottom: clamp(3rem, 8vw, 6rem);
 	width: 100%;
 }
 
@@ -134,7 +134,8 @@
 	align-items: center;
 
 	width: 100%;
-	padding: 25px 100px;
+	gap: 16px;
+	padding: 25px clamp(1.5rem, 7vw, 6.25rem);
 	border-top: 1px solid rgb(201, 201, 201);
 
 	cursor: pointer;
@@ -166,8 +167,10 @@
 	margin: 0px;
 
 	font-family: var(--font-lora), serif;
-	font-size: 70px;
+	font-size: clamp(2.5rem, 5vw, 4.375rem);
 	font-weight: 700;
+	line-height: 1.1;
+	text-wrap: balance;
 }
 
 .project .name {
@@ -224,22 +227,43 @@
 	}
 }
 
-/* Celular: o padding de 100px e a fonte de 70px estouravam a largura (scroll horizontal). */
+/* O título quebra de linha antes de empurrar o tipo e as tecnologias para fora da tela. */
+.project h3 {
+	min-width: 0;
+}
+
+.project p {
+	flex-shrink: 0;
+	text-align: right;
+}
+
 @media (max-width: 767px) {
 	.project {
-		gap: 12px;
-		padding: 20px 16px;
-	}
-
-	.project h3 {
-		min-width: 0;
-		font-size: clamp(1.5rem, 7vw, 2.5rem);
+		padding-block: 20px;
 	}
 
 	.project p {
-		flex-shrink: 0;
 		font-size: 0.875rem;
 	}
+}
+
+/* Link para o GitHub: pílula no estilo do botão da pilha do toque. */
+.projects .more {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	padding: 0 24px;
+	border-radius: 999px;
+	background-color: var(--dark-red);
+	color: #fff;
+	letter-spacing: 0.02em;
+	text-decoration: none;
+}
+
+.projects .more:focus-visible {
+	outline: 3px solid #fff;
+	outline-offset: 2px;
+	box-shadow: 0 0 0 5px var(--black);
 }
 
 .project:has(.link:focus-visible) {
