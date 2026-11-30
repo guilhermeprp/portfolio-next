@@ -8,14 +8,10 @@ export function About({ t }: { t: Dictionary['about'] }): React.JSX.Element {
 			<SectionTitle id="about-title" chapter={t.chapter}>
 				{t.title}
 			</SectionTitle>
-			<p className={`${styles.lead} reveal`}>{t.lead}</p>
+			<p className={`${styles.lead} turn-page`}>{t.lead}</p>
 			<ul className={styles.pillars}>
-				{t.pillars.map((pillar, index) => (
-					<li
-						key={pillar.title}
-						className={`${styles.pillar} corners reveal`}
-						style={{ '--i': index } as React.CSSProperties}
-					>
+				{t.pillars.map((pillar) => (
+					<li key={pillar.title} className={`${styles.pillar} corners turn-card`}>
 						<h3 className={styles.pillarTitle}>{pillar.title}</h3>
 						<p>{pillar.text}</p>
 					</li>

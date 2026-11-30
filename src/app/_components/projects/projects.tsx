@@ -165,8 +165,7 @@ function Project({
 			onMouseLeave={(e) => {
 				manageModal(false, index, e.clientX, e.clientY)
 			}}
-			style={{ '--i': Math.min(index, 5) } as React.CSSProperties}
-			className={`${styles.project} reveal`}
+			className={`${styles.project} turn-plate`}
 		>
 			<h3>
 				{/* A área clicável é a linha toda (::after do link); o deslocamento do hover fica no span, pois transform no h3 mudaria o bloco de referência dela. */}

@@ -30,20 +30,27 @@
 	clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
 }
 
-/* A estrela gira 45° ao entrar na tela. Estado padrão: parada e visível. */
+/* A estrela gira com a rolagem enquanto atravessa a tela (uma volta e meia, crescendo no meio). Estado padrão: parada e visível. */
 @media (prefers-reduced-motion: no-preference) {
 	@supports (animation-timeline: view()) {
 		.star {
 			animation: star-turn linear both;
 			animation-timeline: view();
-			animation-range: entry 0% entry 100%;
+			animation-range: cover 0% cover 100%;
 		}
 	}
 }
 
 @keyframes star-turn {
 	from {
-		transform: rotate(-45deg) scale(0.6);
-		opacity: 0;
+		transform: rotate(-360deg) scale(0.3);
+	}
+
+	50% {
+		transform: rotate(0deg) scale(1.8);
+	}
+
+	to {
+		transform: rotate(360deg) scale(0.5);
 	}
 }

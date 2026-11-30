@@ -7,14 +7,16 @@ export default function Banner({ t }: { t: Dictionary['banner'] }): React.JSX.El
 	return (
 		<section id="home" aria-labelledby="hero-title" className={styles.hero}>
 			{/* Mesma célula da grade do vídeo (o menu fixo fica acima, em z-20). O respiro de cima (maior que o menu fixo) e o de baixo (indicador de rolagem) fazem a seção crescer em telas baixas, em vez de o título passar por baixo deles. */}
-			<div className="relative z-10 col-start-1 row-start-1 flex items-center justify-center px-4 pt-28 pb-24">
+			<div
+				className={`${styles.content} relative z-10 col-start-1 row-start-1 flex items-center justify-center px-4 pt-28 pb-24`}
+			>
 				<div className="w-max max-w-full">
 					<p className="mb-3 text-sm uppercase tracking-[0.2em] opacity-80">{t.name}</p>
 					<HeroTitle t={t} />
 				</div>
 			</div>
 
-			<div className="col-start-1 row-start-1 grid">
+			<div className={`${styles.media} col-start-1 row-start-1 grid`}>
 				<HeroVideo />
 			</div>
 

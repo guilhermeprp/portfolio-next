@@ -5,6 +5,9 @@
 	letter-spacing: 0.04em;
 	line-height: 1.15;
 	overflow-wrap: anywhere;
+
+	/* Atravessa a tela mais devagar que o texto (parallax de .turn-page). */
+	--px: 80px;
 }
 
 /* "Cap. I ·" na mesma linha, mais apagado e um pouco menor, para o nome da seção continuar sendo o destaque. */

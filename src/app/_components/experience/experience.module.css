@@ -49,13 +49,21 @@
 	transform-origin: top;
 }
 
+/* O <li> só posiciona (bolinha, espaçamento e a linha de luz); a caixa visível e animada é o .body. */
 .card {
 	position: relative;
 	margin-bottom: 1rem;
+}
+
+.body {
 	padding: var(--card-pad);
 	border: 1px solid rgb(255 255 255 / 0.1);
 	border-radius: 12px;
 	background-color: #141414;
+
+	/* Parallax da folha (.turn-card). Cards altos no celular só saem depois que 40% deles passou do topo. */
+	--px: 20px;
+	--exit-start: 40%;
 }
 
 .card:last-child {

@@ -111,3 +111,56 @@
 	background: linear-gradient(to top, var(--black), transparent);
 	pointer-events: none;
 }
+
+/* Saída do hero com a rolagem, só depois de rolar (em scroll 0 tudo está no quadro natural, sem custo para o LCP).
+   O conteúdo fica para trás e se deita como a capa do livro fechando; o fundo (vídeo) dá um zoom; o indicador some.
+   Anima-se o wrapper, nunca as letras do título (o feitiço do h1 continua intacto). */
+@media (prefers-reduced-motion: no-preference) {
+	@supports (animation-timeline: view()) {
+		.hero {
+			view-timeline: --hero block;
+		}
+
+		.content {
+			transform-origin: 50% 100%;
+			animation: hero-close linear both;
+			animation-timeline: --hero;
+			animation-range: exit 0% exit 100%;
+		}
+
+		.media {
+			animation: hero-zoom linear both;
+			animation-timeline: --hero;
+			animation-range: exit 0% exit 100%;
+		}
+
+		.scroll {
+			animation: hero-fade-out linear both;
+			animation-timeline: --hero;
+			animation-range: exit 0% exit 20%;
+		}
+	}
+}
+
+@keyframes hero-close {
+	70% {
+		opacity: 0;
+	}
+
+	to {
+		opacity: 0;
+		transform: perspective(900px) translateY(60%) rotateX(35deg);
+	}
+}
+
+@keyframes hero-zoom {
+	to {
+		transform: translateY(15%) scale(1.25);
+	}
+}
+
+@keyframes hero-fade-out {
+	to {
+		opacity: 0;
+	}
+}

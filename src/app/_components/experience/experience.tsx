@@ -20,25 +20,24 @@ export function Experience({ t }: { t: Dictionary['experience'] }) {
 				<div aria-hidden="true" className={styles.trail} />
 				<ol className={styles.list}>
 					{items.map((item, index) => (
-						<li
-							key={item.id}
-							className={`${styles.card} corners reveal reveal-card`}
-							data-current={index === 0 || undefined}
-						>
+						<li key={item.id} className={styles.card} data-current={index === 0 || undefined}>
+							{/* A bolinha fica no <li>, que não se move: só o corpo do card (.body) gira com a rolagem. */}
 							<span aria-hidden="true" className={styles.ball}>
 								{index === 0 && <span className={styles.orbit} />}
 							</span>
-							<p className={styles.badge}>{item.position}</p>
-							<h3 className={styles.company}>{item.title}</h3>
-							<ul className={styles.tasks}>
-								{toTasks(item.description).map((task, taskIndex) => (
-									// A chave é o índice: com o texto como chave, o payload RSC repetiria a frase inteira em cada <li>.
-									<li key={taskIndex}>{task}</li>
-								))}
-							</ul>
-							<p className={styles.dates}>
-								{item.startDate} - {item.endDate}
-							</p>
+							<div className={`${styles.body} corners turn-card`}>
+								<p className={styles.badge}>{item.position}</p>
+								<h3 className={styles.company}>{item.title}</h3>
+								<ul className={styles.tasks}>
+									{toTasks(item.description).map((task, taskIndex) => (
+										// A chave é o índice: com o texto como chave, o payload RSC repetiria a frase inteira em cada <li>.
+										<li key={taskIndex}>{task}</li>
+									))}
+								</ul>
+								<p className={styles.dates}>
+									{item.startDate} - {item.endDate}
+								</p>
+							</div>
 						</li>
 					))}
 				</ol>
