@@ -7,16 +7,17 @@
 	margin-top: clamp(4rem, 12vw, 10rem);
 }
 
+/* Toque: o título tem a mesma caixa dos cards da pilha (640 px, 16 px de margem). Mouse: o mesmo padding das linhas. */
 .projects .title {
-	align-self: stretch;
+	width: 100%;
+	max-width: 640px;
 	margin-bottom: 2rem;
 	padding-inline: 16px;
 }
 
-@media (min-width: 768px) {
-	.projects .title {
-		padding-inline: clamp(1.5rem, 7vw, 6.25rem);
-	}
+.projects[data-pointer='fine'] .title {
+	max-width: none;
+	padding-inline: clamp(1.5rem, 7vw, 6.25rem);
 }
 
 .projects .body {

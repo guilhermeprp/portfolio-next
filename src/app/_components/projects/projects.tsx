@@ -68,6 +68,7 @@ export default function Projects({ t }: { t: Dictionary['projects'] }) {
 				arm()
 				moveItems(e.clientX, e.clientY)
 			}}
+			data-pointer={fine ? 'fine' : 'touch'}
 			className={styles.projects}
 		>
 			<SectionTitle id="projects-title" className={styles.title}>
