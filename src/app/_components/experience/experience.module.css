@@ -38,6 +38,17 @@
 	pointer-events: none;
 }
 
+/* Fio condutor: traço vermelho sobre a trilha. Por padrão (sem scroll-driven animations ou com reduced-motion) a linha está cheia. */
+.trail::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	border-radius: 1px;
+	background: linear-gradient(to bottom, var(--dark-red), var(--red));
+	box-shadow: 0 0 10px hsl(345 97% 50% / 0.6);
+	transform-origin: top;
+}
+
 .card {
 	position: relative;
 	margin-bottom: 1rem;
@@ -62,6 +73,16 @@
 	border: 3px solid var(--black);
 	border-radius: 50%;
 	background-color: var(--bg-color-cards-light);
+}
+
+/* Camada vermelha da bolinha: acesa por padrão, acende com a rolagem quando há suporte. */
+.ball::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	border-radius: 50%;
+	background-color: var(--red);
+	box-shadow: 0 0 12px hsl(345 97% 50% / 0.8);
 }
 
 .card[data-current] .ball {
@@ -134,6 +155,45 @@
 @media (prefers-reduced-motion: no-preference) {
 	.card[data-current] .ball::before {
 		animation: pulse 1.5s ease infinite;
+	}
+
+	@supports (animation-timeline: view()) {
+		/* A ponta do fio acompanha a leitura: fica a 65% da altura da tela (inset de 35% embaixo).
+		   entry-crossing percorre a altura inteira da trilha mesmo quando ela é maior que a tela. */
+		.trail {
+			view-timeline: --trail block;
+			view-timeline-inset: 0px 35%;
+		}
+
+		.trail::after {
+			animation: light-trail linear both;
+			animation-timeline: --trail;
+			animation-range: entry-crossing 0% entry-crossing 100%;
+		}
+
+		.card {
+			view-timeline: --card block;
+			view-timeline-inset: 0px 35%;
+		}
+
+		.ball::after {
+			animation: light-ball linear both;
+			animation-timeline: --card;
+			animation-range: entry-crossing 0px entry-crossing 40px;
+		}
+	}
+}
+
+@keyframes light-trail {
+	from {
+		transform: scaleY(0);
+	}
+}
+
+@keyframes light-ball {
+	from {
+		opacity: 0;
+		transform: scale(0.6);
 	}
 }
 
