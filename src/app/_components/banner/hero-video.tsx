@@ -4,8 +4,16 @@ import { useEffect, useRef } from 'react'
 
 // Posters sem extensão: AVIF (preferido) e WebP (fallback). Celular recebe o recorte vertical (544x960); tablet e PC, o 720p. O poster é o frame 0 de cada vídeo.
 const MEDIA = {
-	mobile: { poster: '/assets/video/hero-mobile-poster-v1', webm: '/assets/video/hero-mobile-v1.webm', mp4: '/assets/video/hero-mobile-v1.mp4' },
-	desktop: { poster: '/assets/video/hero-720-poster-v1', webm: '/assets/video/hero-720-v1.webm', mp4: '/assets/video/hero-720-v1.mp4' },
+	mobile: {
+		poster: '/assets/video/hero-mobile-poster-v1',
+		webm: '/assets/video/hero-mobile-v1.webm',
+		mp4: '/assets/video/hero-mobile-v1.mp4',
+	},
+	desktop: {
+		poster: '/assets/video/hero-720-poster-v1',
+		webm: '/assets/video/hero-720-v1.webm',
+		mp4: '/assets/video/hero-720-v1.mp4',
+	},
 }
 const DESKTOP_QUERY = '(min-width: 768px)'
 
@@ -42,7 +50,9 @@ export default function HeroVideo(): React.JSX.Element {
 			const sources = window.matchMedia(DESKTOP_QUERY).matches ? MEDIA.desktop : MEDIA.mobile
 
 			// O que vier primeiro (primeiro frame apresentado ou `playing`) revela o vídeo.
-			const reveal = () => { wrapper.dataset.playing = '' }
+			const reveal = () => {
+				wrapper.dataset.playing = ''
+			}
 			if (video.requestVideoFrameCallback) frameId = video.requestVideoFrameCallback(reveal)
 			video.addEventListener('playing', reveal, { once: true })
 			// Se o navegador diz aceitar AV1 mas falha ao decodificar, cai no MP4.
@@ -70,9 +80,17 @@ export default function HeroVideo(): React.JSX.Element {
 		// `load` e fim do pre-loader (o atributo data-pl some; em visitas sem pre-loader ele nunca existe).
 		let loaded = document.readyState === 'complete'
 		let preLoaderGone = !document.documentElement.hasAttribute('data-pl')
-		const tryStart = () => { if (loaded && preLoaderGone) schedule() }
-		const onLoad = () => { loaded = true; tryStart() }
-		const onPreLoaderDone = () => { preLoaderGone = true; tryStart() }
+		const tryStart = () => {
+			if (loaded && preLoaderGone) schedule()
+		}
+		const onLoad = () => {
+			loaded = true
+			tryStart()
+		}
+		const onPreLoaderDone = () => {
+			preLoaderGone = true
+			tryStart()
+		}
 
 		if (!loaded) window.addEventListener('load', onLoad, { once: true })
 		if (!preLoaderGone) window.addEventListener('pl:done', onPreLoaderDone, { once: true })
@@ -96,9 +114,25 @@ export default function HeroVideo(): React.JSX.Element {
 				<source media={DESKTOP_QUERY} srcSet={`${MEDIA.desktop.poster}.avif`} type="image/avif" />
 				<source media={DESKTOP_QUERY} srcSet={`${MEDIA.desktop.poster}.webp`} type="image/webp" />
 				<source srcSet={`${MEDIA.mobile.poster}.avif`} type="image/avif" />
-				<img src={`${MEDIA.mobile.poster}.webp`} alt="" width={544} height={960} fetchPriority="high" decoding="async" className={`${LAYER} opacity-30 group-data-[playing]:opacity-0`} />
+				<img
+					src={`${MEDIA.mobile.poster}.webp`}
+					alt=""
+					width={544}
+					height={960}
+					fetchPriority="high"
+					decoding="async"
+					className={`${LAYER} opacity-30 group-data-[playing]:opacity-0`}
+				/>
 			</picture>
-			<video ref={videoRef} muted loop playsInline preload="none" disablePictureInPicture className={`${LAYER} opacity-0 group-data-[playing]:opacity-30`} />
+			<video
+				ref={videoRef}
+				muted
+				loop
+				playsInline
+				preload="none"
+				disablePictureInPicture
+				className={`${LAYER} opacity-0 group-data-[playing]:opacity-30`}
+			/>
 		</div>
 	)
 }

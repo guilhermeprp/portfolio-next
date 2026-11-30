@@ -7,6 +7,6 @@ const absolute = (path: string) => new URL(path, SITE_URL).href
 
 // "/" fica de fora: é um redirect por idioma.
 export default function sitemap(): MetadataRoute.Sitemap {
-  const languages = Object.fromEntries(Object.entries(languagePaths()).map(([k, v]) => [k, absolute(v)]))
-  return LOCALES.map((lang) => ({ url: absolute(`/${lang}`), alternates: { languages } }))
+	const languages = Object.fromEntries(Object.entries(languagePaths()).map(([k, v]) => [k, absolute(v)]))
+	return LOCALES.map((lang) => ({ url: absolute(`/${lang}`), alternates: { languages } }))
 }

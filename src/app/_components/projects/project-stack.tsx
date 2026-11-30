@@ -13,7 +13,9 @@ export function ProjectStack({ t }: { t: Dictionary['projects'] }) {
 	const { progress, headerRef } = useStackScrub(PROJECTS.length)
 	return (
 		<div className={styles.root}>
-			<noscript><style>{NO_JS_CSS}</style></noscript>
+			<noscript>
+				<style>{NO_JS_CSS}</style>
+			</noscript>
 			<ul className={styles.stack} style={{ '--count': PROJECTS.length } as React.CSSProperties}>
 				{PROJECTS.map((project, i) => (
 					<ProjectStackCard

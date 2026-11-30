@@ -17,23 +17,23 @@ export const generateStaticParams = localeParams
 export const viewport: Viewport = { themeColor: '#050505', colorScheme: 'dark' }
 
 export async function generateMetadata({ params }: Omit<Props, 'children'>): Promise<Metadata> {
-  const { lang } = await params
-  if (!hasLocale(lang)) notFound()
-  return buildMetadata(lang)
+	const { lang } = await params
+	if (!hasLocale(lang)) notFound()
+	return buildMetadata(lang)
 }
 
 export default async function LangLayout({ children, params }: Props) {
-  const { lang } = await params
-  if (!hasLocale(lang)) notFound()
-  return (
-    <html lang={HTML_LANG[lang]} suppressHydrationWarning>
-      <body className={roboto.className}>
-        <PreLoader />
-        <div className="pl-stage">
-          <MotionProvider>{children}</MotionProvider>
-        </div>
-        <PreLoaderSignal />
-      </body>
-    </html>
-  )
+	const { lang } = await params
+	if (!hasLocale(lang)) notFound()
+	return (
+		<html lang={HTML_LANG[lang]} suppressHydrationWarning>
+			<body className={roboto.className}>
+				<PreLoader />
+				<div className="pl-stage">
+					<MotionProvider>{children}</MotionProvider>
+				</div>
+				<PreLoaderSignal />
+			</body>
+		</html>
+	)
 }

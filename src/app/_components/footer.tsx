@@ -1,9 +1,14 @@
 import type { Dictionary } from '@/language/dictionaries'
 import { GITHUB_URL, LINKEDIN_URL } from '@/config/site'
 
-const linkClass = 'inline-flex min-h-11 min-w-11 items-center justify-center px-3 underline underline-offset-4'
+const linkClass =
+	'inline-flex min-h-11 min-w-11 items-center justify-center px-3 underline underline-offset-4'
 
-export default function Footer({ t, name, newTab }: {
+export default function Footer({
+	t,
+	name,
+	newTab,
+}: {
 	t: Dictionary['footer']
 	name: string
 	newTab: string
@@ -19,13 +24,16 @@ export default function Footer({ t, name, newTab }: {
 					{links.map(({ href, label }) => (
 						<li key={href}>
 							<a href={href} target="_blank" rel="me noopener noreferrer" className={linkClass}>
-								{label}<span className="sr-only"> {newTab}</span>
+								{label}
+								<span className="sr-only"> {newTab}</span>
 							</a>
 						</li>
 					))}
 				</ul>
 			</nav>
-			<p>&copy; {new Date().getFullYear()} {name}. {t.rights}</p>
+			<p>
+				&copy; {new Date().getFullYear()} {name}. {t.rights}
+			</p>
 		</footer>
 	)
 }

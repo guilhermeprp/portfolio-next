@@ -90,7 +90,6 @@
 	background-color: transparent;
 }
 
-
 /* Project Row */
 
 .project {
@@ -118,7 +117,7 @@
 }
 
 .project::before {
-	content: "";
+	content: '';
 	position: absolute;
 	inset: 0;
 	z-index: 1;
@@ -130,7 +129,6 @@
 
 	transition: all 0.4s;
 }
-
 
 .project h3 {
 	margin: 0px;

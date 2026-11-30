@@ -1,4 +1,4 @@
-'use client';
+'use client'
 
 import { LazyMotion, MotionConfig } from 'motion/react'
 

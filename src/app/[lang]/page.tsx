@@ -10,21 +10,21 @@ import JsonLd from '@/shared/components/json-ld'
 import { buildJsonLd } from '@/shared/seo/json-ld'
 
 export default async function Landing({ params }: { params: Promise<{ lang: string }> }) {
-  const { lang } = await params
-  if (!hasLocale(lang)) notFound()
-  const t = getDictionary(lang)
-  return (
-    <>
-      <header>
-        <Navigation t={t.nav} lang={lang} languageLabel={t.languageSwitch.label} />
-      </header>
-      <main className="relative flex flex-col">
-        <Banner t={t.banner} />
-        <Projects t={t.projects} />
-        <Experience t={t.experience} />
-        <JsonLd data={buildJsonLd(lang, t.metadata, t.banner.name)} />
-      </main>
-      <Footer t={t.footer} name={t.banner.name} newTab={t.projects.newTab} />
-    </>
-  )
+	const { lang } = await params
+	if (!hasLocale(lang)) notFound()
+	const t = getDictionary(lang)
+	return (
+		<>
+			<header>
+				<Navigation t={t.nav} lang={lang} languageLabel={t.languageSwitch.label} />
+			</header>
+			<main className="relative flex flex-col">
+				<Banner t={t.banner} />
+				<Projects t={t.projects} />
+				<Experience t={t.experience} />
+				<JsonLd data={buildJsonLd(lang, t.metadata, t.banner.name)} />
+			</main>
+			<Footer t={t.footer} name={t.banner.name} newTab={t.projects.newTab} />
+		</>
+	)
 }

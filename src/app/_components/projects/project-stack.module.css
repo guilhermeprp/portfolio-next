@@ -15,7 +15,9 @@
 	/* em rem para acompanhar a fonte padrão do navegador */
 	--desc-line: 1.3125rem;
 	/* papel (24px + 12px de margem) + descrição (linhas reservadas + 12px) + print 16:9 + respiro inferior */
-	--body-h: calc(36px + var(--desc-lines) * var(--desc-line) + 12px + (100cqw - 2 * var(--pad)) * 9 / 16 + var(--pad));
+	--body-h: calc(
+		36px + var(--desc-lines) * var(--desc-line) + 12px + (100cqw - 2 * var(--pad)) * 9 / 16 + var(--pad)
+	);
 
 	--closed-bg: #1a1a1a;
 	--closed-fg: #f1e6ff;
@@ -29,7 +31,6 @@
 	margin: 0;
 	padding: 0;
 	list-style: none;
-
 }
 
 /* Reserva a altura da pilha toda aberta: abrir os cards não empurra o conteúdo abaixo.
@@ -162,7 +163,7 @@
 	transform: translateY(calc((1 - var(--p)) * 8px));
 }
 
-.explore[data-interactive="false"] {
+.explore[data-interactive='false'] {
 	pointer-events: none;
 }
 

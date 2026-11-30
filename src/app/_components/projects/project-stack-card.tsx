@@ -22,7 +22,16 @@ type Props = {
 }
 
 // As cores e a opacidade do conteúdo derivam de --p (CSS); só a altura do corpo usa um valor próprio, pois fr não entra em calc().
-export function ProjectStackCard({ project, item, role, index, exploreLabel, newTabLabel, progress, headerRef }: Props) {
+export function ProjectStackCard({
+	project,
+	item,
+	role,
+	index,
+	exploreLabel,
+	newTabLabel,
+	progress,
+	headerRef,
+}: Props) {
 	const { url, linkNote } = project
 	const { title, description } = item
 	const rows = useTransform(progress, (p) => `${p}fr`)
@@ -47,7 +56,9 @@ export function ProjectStackCard({ project, item, role, index, exploreLabel, new
 			<div className={styles.bar} aria-hidden="true" />
 			<h3 ref={headerRef} className={styles.header}>
 				<span className={styles.title}>{title}</span>
-				<span className={styles.index} aria-hidden="true">{index}</span>
+				<span className={styles.index} aria-hidden="true">
+					{index}
+				</span>
 			</h3>
 			<m.div className={styles.body} style={{ gridTemplateRows: rows }} data-scrub-body>
 				<div className={styles.bodyInner}>
@@ -63,10 +74,23 @@ export function ProjectStackCard({ project, item, role, index, exploreLabel, new
 							target="_blank"
 							rel="noopener noreferrer"
 						>
-							<span className={styles.exploreLabel}>{exploreLabel}<span className="sr-only">: {title}{linkNote ? ` (${linkNote})` : ''} {newTabLabel}</span></span>
+							<span className={styles.exploreLabel}>
+								{exploreLabel}
+								<span className="sr-only">
+									: {title}
+									{linkNote ? ` (${linkNote})` : ''} {newTabLabel}
+								</span>
+							</span>
 							<svg className={styles.exploreIcon} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
 								<circle cx="16" cy="16" r="16" fill="#fff" />
-								<path d="M11 21L21 11M13 11h8v8" fill="none" stroke="#b0022f" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+								<path
+									d="M11 21L21 11M13 11h8v8"
+									fill="none"
+									stroke="#b0022f"
+									strokeWidth="2"
+									strokeLinecap="round"
+									strokeLinejoin="round"
+								/>
 							</svg>
 						</a>
 					</div>

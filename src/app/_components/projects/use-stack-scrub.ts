@@ -13,7 +13,10 @@ const clamp01 = (n: number) => Math.min(1, Math.max(0, n))
 // do card que abre fica praticamente parado na tela enquanto o corpo cresce abaixo dele, a abertura acompanha o dedo 1:1
 // e as etapas não se sobrepõem. O progresso só depende do cabeçalho do card 02, cuja posição é fixa (o card 01 está sempre aberto).
 export function useStackScrub(count: number) {
-	const progress = useMemo<MotionValue<number>[]>(() => Array.from({ length: count }, (_, i) => motionValue(i === 0 ? 1 : 0)), [count])
+	const progress = useMemo<MotionValue<number>[]>(
+		() => Array.from({ length: count }, (_, i) => motionValue(i === 0 ? 1 : 0)),
+		[count],
+	)
 	const headers = useRef<(HTMLElement | null)[]>([])
 	const reduced = usePrefersReducedMotion()
 	const { scrollY } = useScroll()
@@ -25,7 +28,9 @@ export function useStackScrub(count: number) {
 		const { bottom } = header.getBoundingClientRect()
 		const step = stack.getBoundingClientRect().height / count
 		const scrolled = window.innerHeight * NEXT_OPEN_AT - bottom
-		progress.forEach((mv, i) => { if (i > 0) mv.set(clamp01(scrolled / step - (i - 1))) })
+		progress.forEach((mv, i) => {
+			if (i > 0) mv.set(clamp01(scrolled / step - (i - 1)))
+		})
 	}, [progress, count])
 
 	useMotionValueEvent(scrollY, 'change', () => {

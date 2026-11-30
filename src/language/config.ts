@@ -9,4 +9,4 @@ export const LANG_COOKIE = 'lang'
 export const LANG_COOKIE_MAX_AGE = 60 * 60 * 24 * 365
 export const localeParams = () => LOCALES.map((lang) => ({ lang }))
 export const hasLocale = (v: string | undefined): v is Locale =>
-  !!v && (LOCALES as readonly string[]).includes(v)
+	!!v && (LOCALES as readonly string[]).includes(v)
