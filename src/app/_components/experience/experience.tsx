@@ -13,7 +13,7 @@ export function Experience({ t }: { t: Dictionary['experience'] }) {
 	const items = [...t.items].reverse()
 	return (
 		<section id="experience" aria-labelledby="experience-title" className={styles.section}>
-			<SectionTitle id="experience-title" className={styles.heading}>
+			<SectionTitle id="experience-title" chapter={t.chapter} className={styles.heading}>
 				{t.title}
 			</SectionTitle>
 			<div className={styles.timeline}>
@@ -22,10 +22,12 @@ export function Experience({ t }: { t: Dictionary['experience'] }) {
 					{items.map((item, index) => (
 						<li
 							key={item.id}
-							className={`${styles.card} reveal reveal-card`}
+							className={`${styles.card} corners reveal reveal-card`}
 							data-current={index === 0 || undefined}
 						>
-							<span aria-hidden="true" className={styles.ball} />
+							<span aria-hidden="true" className={styles.ball}>
+								{index === 0 && <span className={styles.orbit} />}
+							</span>
 							<p className={styles.badge}>{item.position}</p>
 							<h3 className={styles.company}>{item.title}</h3>
 							<ul className={styles.tasks}>

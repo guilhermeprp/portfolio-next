@@ -29,6 +29,7 @@
 		"scrollDown": "Ver mais"
 	},
 	"about": {
+		"chapter": "Cap. I",
 		"title": "Sobre",
 		"lead": "Sou Guilherme Pimenta, engenheiro front-end sênior com mais de 7 anos criando aplicações web rápidas, acessíveis e seguras.",
 		"pillars": [
@@ -51,6 +52,7 @@
 		]
 	},
 	"projects": {
+		"chapter": "Cap. II",
 		"title": "Projetos",
 		"moreWork": "Mais projetos no GitHub",
 		"newTab": "(abre em nova aba)",
@@ -97,6 +99,7 @@
 		}
 	},
 	"experience": {
+		"chapter": "Cap. III",
 		"title": "Experiência",
 		"items": [
 			{

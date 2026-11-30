@@ -101,6 +101,14 @@
 	border-radius: 50%;
 }
 
+/* Anel tracejado da bolinha do emprego atual. */
+.orbit {
+	position: absolute;
+	inset: -7px;
+	border: 1px dashed rgb(255 255 255 / 0.6);
+	border-radius: 50%;
+}
+
 .badge {
 	width: fit-content;
 	margin: 0;
@@ -157,6 +165,10 @@
 		animation: pulse 1.5s ease infinite;
 	}
 
+	.orbit {
+		animation: orbit-turn 24s linear infinite;
+	}
+
 	@supports (animation-timeline: view()) {
 		/* A ponta do fio acompanha a leitura: fica a 65% da altura da tela (inset de 35% embaixo).
 		   entry-crossing percorre a altura inteira da trilha mesmo quando ela é maior que a tela. */
@@ -194,6 +206,12 @@
 	from {
 		opacity: 0;
 		transform: scale(0.6);
+	}
+}
+
+@keyframes orbit-turn {
+	to {
+		transform: rotate(360deg);
 	}
 }
 

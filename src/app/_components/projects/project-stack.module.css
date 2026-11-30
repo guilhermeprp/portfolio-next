@@ -57,6 +57,10 @@
 	flex: none;
 	border-radius: 16px;
 
+	/* Cantoneiras (globais) só no card fechado: somem conforme ele abre. */
+	--corner-opacity: calc(1 - var(--p));
+	--corner-inset: 8px;
+
 	background-color: color-mix(in srgb, var(--open-bg) calc(var(--p) * 100%), var(--closed-bg));
 	color: color-mix(in srgb, var(--open-fg) calc(var(--p) * 100%), var(--closed-fg));
 }

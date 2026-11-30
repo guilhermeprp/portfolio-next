@@ -6,19 +6,11 @@
 	overflow-wrap: anywhere;
 }
 
-.caret {
-	margin-left: 0.1em;
-	color: var(--red);
+/* "Cap. I ·" no mesmo tamanho do título, mais apagado, para o nome da seção continuar sendo o destaque. */
+.chapter {
+	opacity: 0.4;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-	.caret {
-		animation: blink-caret 1.1s steps(1, end) infinite;
-	}
-}
-
-@keyframes blink-caret {
-	50% {
-		opacity: 0;
-	}
+.dot {
+	white-space: pre;
 }

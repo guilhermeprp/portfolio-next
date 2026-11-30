@@ -29,6 +29,7 @@
 		"scrollDown": "See more"
 	},
 	"about": {
+		"chapter": "Ch. I",
 		"title": "About",
 		"lead": "I'm Guilherme Pimenta, a Senior Front End Engineer with 7+ years building fast, accessible and secure web apps.",
 		"pillars": [
@@ -51,6 +52,7 @@
 		]
 	},
 	"projects": {
+		"chapter": "Ch. II",
 		"title": "Projects",
 		"moreWork": "More work on GitHub",
 		"newTab": "(opens in a new tab)",
@@ -97,6 +99,7 @@
 		}
 	},
 	"experience": {
+		"chapter": "Ch. III",
 		"title": "Experience",
 		"items": [
 			{

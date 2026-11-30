@@ -1,0 +1,49 @@
+.divider {
+	display: flex;
+	align-items: center;
+	gap: 1rem;
+
+	align-self: center;
+	width: 100%;
+	max-width: 34rem;
+	margin-top: clamp(3rem, 8vw, 5rem);
+	padding-inline: 1rem;
+}
+
+/* As duas linhas são os spans sem classe, um de cada lado da estrela. */
+.divider > span:first-child,
+.divider > span:last-child {
+	flex: 1;
+	height: 1px;
+	background: linear-gradient(to right, transparent, rgb(255 255 255 / 0.3));
+}
+
+.divider > span:last-child {
+	background: linear-gradient(to left, transparent, rgb(255 255 255 / 0.3));
+}
+
+.star {
+	flex: none;
+	width: 14px;
+	height: 14px;
+	background: var(--white);
+	clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+}
+
+/* A estrela gira 45° ao entrar na tela. Estado padrão: parada e visível. */
+@media (prefers-reduced-motion: no-preference) {
+	@supports (animation-timeline: view()) {
+		.star {
+			animation: star-turn linear both;
+			animation-timeline: view();
+			animation-range: entry 0% entry 100%;
+		}
+	}
+}
+
+@keyframes star-turn {
+	from {
+		transform: rotate(-45deg) scale(0.6);
+		opacity: 0;
+	}
+}

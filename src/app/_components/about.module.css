@@ -12,6 +12,24 @@
 	line-height: 1.5;
 }
 
+/* Capitular: Lora 700 em branco. Sem initial-letter, flutua. */
+.lead::first-letter {
+	color: var(--white);
+	font-family: var(--font-lora), serif;
+	font-weight: 700;
+	initial-letter: 2;
+	margin-right: 0.08em;
+}
+
+@supports not (initial-letter: 2) {
+	.lead::first-letter {
+		float: left;
+		font-size: 2.6em;
+		line-height: 0.8;
+		padding-top: 0.06em;
+	}
+}
+
 /* 1 coluna no celular, 2 no tablet, 4 no desktop. Mesmo visual dos cards da experiência. */
 .pillars {
 	display: grid;

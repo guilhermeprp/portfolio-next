@@ -275,3 +275,52 @@
 	outline: 2px solid var(--red);
 	outline-offset: -2px;
 }
+
+/* Chaves de código dos dois lados do nome (só com mouse). Herdam a cor do texto, então a inversão da linha as acompanha. */
+@media (hover: hover) and (pointer: fine) {
+	.project .name {
+		position: relative;
+	}
+
+	.project .name::before,
+	.project .name::after {
+		position: absolute;
+		top: 50%;
+		font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+		font-weight: 400;
+		line-height: 1;
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	.project .name::before {
+		content: '{';
+		right: 100%;
+		margin-right: 0.15em;
+		transform: translate(-0.4em, -50%);
+	}
+
+	.project .name::after {
+		content: '}';
+		left: 100%;
+		margin-left: 0.15em;
+		transform: translate(0.4em, -50%);
+	}
+
+	.project:hover .name::before,
+	.project:hover .name::after,
+	.project:has(.link:focus-visible) .name::before,
+	.project:has(.link:focus-visible) .name::after {
+		opacity: 1;
+		transform: translate(0, -50%);
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+	.project .name::before,
+	.project .name::after {
+		transition:
+			transform 0.4s,
+			opacity 0.4s;
+	}
+}

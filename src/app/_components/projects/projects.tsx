@@ -71,7 +71,7 @@ export default function Projects({ t }: { t: Dictionary['projects'] }) {
 			data-pointer={fine ? 'fine' : 'touch'}
 			className={styles.projects}
 		>
-			<SectionTitle id="projects-title" className={styles.title}>
+			<SectionTitle id="projects-title" chapter={t.chapter} className={styles.title}>
 				{t.title}
 			</SectionTitle>
 			<div className={styles.body}>

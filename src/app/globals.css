@@ -51,6 +51,63 @@ body {
 	scroll-margin-top: 6rem;
 }
 
+/* ---------- Cantoneiras (Códex): duas pontas opostas de 14 px com um ponto branco, só com pseudo-elementos ----------
+   Usadas em cards. --corner-opacity deixa o dono do card apagar as cantoneiras (ex.: pilha de projetos do toque). */
+.corners {
+	--dot: rgb(255 255 255 / 0.45);
+	--corner-inset: 6px;
+
+	position: relative;
+}
+
+.corners::before,
+.corners::after {
+	content: '';
+	position: absolute;
+	width: 14px;
+	height: 14px;
+	border: 0 solid rgb(255 255 255 / 0.35);
+	pointer-events: none;
+	opacity: var(--corner-opacity, 1);
+}
+
+.corners::before {
+	top: var(--corner-inset);
+	left: var(--corner-inset);
+	border-top-width: 1px;
+	border-left-width: 1px;
+	background: radial-gradient(circle at 3px 3px, var(--dot) 1.5px, transparent 2px) border-box;
+}
+
+.corners::after {
+	right: var(--corner-inset);
+	bottom: var(--corner-inset);
+	border-right-width: 1px;
+	border-bottom-width: 1px;
+	background: radial-gradient(circle at calc(100% - 3px) calc(100% - 3px), var(--dot) 1.5px, transparent 2px)
+		border-box;
+}
+
+/* Foco ou hover: o ponto acende e as pontas se afastam 3 px. */
+.corners:is(:hover, :focus-within) {
+	--dot: var(--white);
+}
+
+.corners:is(:hover, :focus-within)::before {
+	transform: translate(-3px, -3px);
+}
+
+.corners:is(:hover, :focus-within)::after {
+	transform: translate(3px, 3px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.corners::before,
+	.corners::after {
+		transition: transform 0.3s cubic-bezier(0.76, 0, 0.24, 1);
+	}
+}
+
 /* ---------- Entradas atreladas à rolagem (CSS puro, 0 JS) ----------
    Estado padrão: tudo visível. A animação só existe com suporte a scroll-driven animations
    e sem reduced-motion. O hero e o H1 não usam .reveal. */
