@@ -23,13 +23,10 @@
 					"error",
 					{ "maxNumericValue": 160000, "aggregationMethod": "median-run" }
 				],
-				"resource-summary:media:size": [
-					"error",
-					{ "maxNumericValue": 512000, "aggregationMethod": "median-run" }
-				],
+				"resource-summary:media:size": ["error", { "maxNumericValue": 0, "aggregationMethod": "median-run" }],
 				"resource-summary:total:size": [
 					"error",
-					{ "maxNumericValue": 921600, "aggregationMethod": "median-run" }
+					{ "maxNumericValue": 358400, "aggregationMethod": "median-run" }
 				]
 			}
 		},

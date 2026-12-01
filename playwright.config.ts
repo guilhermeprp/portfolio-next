@@ -13,6 +13,8 @@ export default defineConfig({
 		baseURL: BASE_URL,
 		// Chrome do sistema (no GitHub Actions já vem instalado): não baixamos navegadores.
 		channel: 'chrome',
+		// WebGL por software para a névoa do hero: sem GPU (CI, headless), o Chrome só o oferece com a SwiftShader liberada.
+		launchOptions: { args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] },
 		reducedMotion: 'reduce',
 		locale: 'en-US',
 		trace: 'retain-on-failure',

@@ -1,10 +1,10 @@
-import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
-import { ImageResponse } from 'next/og'
-import { notFound } from 'next/navigation'
+import { SITE_URL } from '@/config/site'
 import { hasLocale, localeParams } from '@/language/config'
 import { getDictionary } from '@/language/dictionaries'
-import { SITE_URL } from '@/config/site'
+import { notFound } from 'next/navigation'
+import { ImageResponse } from 'next/og'
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 
 export const alt = 'Guilherme Pimenta'
 export const size = { width: 1200, height: 630 }

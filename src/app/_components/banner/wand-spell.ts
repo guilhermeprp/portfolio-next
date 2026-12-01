@@ -1,12 +1,12 @@
 // O feitiço da varinha no título do hero: a faísca percorre o título, acende cada letra quando passa por ela,
-// pousa no pingo do "i" e vira uma estrela; meio segundo depois entra o subtítulo.
+// pousa no pingo do "i" e vira uma estrela. O subtítulo não participa: já vem visível.
 // O CSS (hero-title.module.css) deixa as letras apagadas e tem uma reserva que acende tudo sozinha se este JS não vier.
+import { publishWandLight } from '@/shared/lib/wand-light'
 import { measureTitle, offsetWithin, passTimes, wandPath, type MeasuredTitle, type Sample } from './wand-path'
 import { playRibbon } from './wand-ribbon'
 
 // Mesmo atraso da reserva em CSS (animation-delay das letras): passou dele, as letras já estão acendendo sozinhas.
 const FALLBACK_MS = 2600
-const SUBTITLE_AFTER_LANDING = 500
 
 const GLOW = 'hsl(220 30% 96%)'
 const GLOW_SOFT = 'hsl(220 30% 96% / 0.75)'
@@ -52,18 +52,6 @@ function igniteLetters(title: MeasuredTitle, samples: Sample[], delay: number): 
 	return [...letters, ...ghosts]
 }
 
-// Subtítulo: invisível de verdade até entrar (opacidade 0, sem blur) e depois só opacidade e um leve translate.
-function revealSubtitle(subtitle: HTMLElement, delay: number): Animation {
-	subtitle.style.animation = 'none'
-	return subtitle.animate(
-		[
-			{ opacity: 0, transform: 'translateY(0.35em)' },
-			{ opacity: 0.9, transform: 'none' },
-		],
-		{ duration: 700, delay, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'both' },
-	)
-}
-
 // Roda quando o pre-loader abre a tela (ou logo, sem ele) e as fontes carregaram (as posições das letras dependem delas).
 function whenHeroReady(run: (delay: number) => void): () => void {
 	const html = document.documentElement
@@ -94,8 +82,7 @@ export function castWandSpell(heading: HTMLElement): () => void {
 	const html = document.documentElement
 	const title = heading.querySelector<HTMLElement>('[data-wand-title]')
 	const dot = heading.querySelector<HTMLElement>('[data-wand-pip]')
-	const subtitle = heading.querySelector<HTMLElement>('[data-wand-sub]')
-	if (!title || !dot || !subtitle) return () => {}
+	if (!title || !dot) return () => {}
 	if (!html.hasAttribute('data-hero') || matchMedia('(prefers-reduced-motion: reduce)').matches)
 		return () => {}
 
@@ -113,6 +100,7 @@ export function castWandSpell(heading: HTMLElement): () => void {
 	const land = () => {
 		window.removeEventListener('resize', onResize)
 		title.setAttribute('data-landed', '')
+		publishWandLight({ kind: 'star', el: dot })
 	}
 
 	const cast = (delay: number) => {
@@ -127,12 +115,8 @@ export function castWandSpell(heading: HTMLElement): () => void {
 			return
 		}
 		const samples = wandPath(measured, offsetWithin(dot, title))
-		const total = samples[samples.length - 1].t
-		// Letras, subtítulo e o relógio da fita nascem na mesma tarefa, então começam no mesmo quadro.
-		animations = [
-			...igniteLetters(measured, samples, delay),
-			revealSubtitle(subtitle, delay + total + SUBTITLE_AFTER_LANDING),
-		]
+		// As letras e o relógio da fita nascem na mesma tarefa, então começam no mesmo quadro.
+		animations = igniteLetters(measured, samples, delay)
 		stopRibbon = playRibbon({ parent: title, samples, em: measured.em, delay, onDone: land })
 		gestureWidth = window.innerWidth
 		window.addEventListener('resize', onResize, { passive: true })
@@ -145,7 +129,7 @@ export function castWandSpell(heading: HTMLElement): () => void {
 		window.removeEventListener('resize', onResize)
 		animations.forEach((a) => a.cancel())
 		title.querySelectorAll<HTMLElement>('[data-c]').forEach((l) => l.style.removeProperty('animation'))
-		subtitle.style.removeProperty('animation')
 		title.removeAttribute('data-landed')
+		publishWandLight({ kind: 'off' })
 	}
 }

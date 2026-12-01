@@ -113,7 +113,7 @@
 }
 
 /* Saída do hero com a rolagem, só depois de rolar (em scroll 0 tudo está no quadro natural, sem custo para o LCP).
-   O conteúdo fica para trás e se deita como a capa do livro fechando; o fundo (vídeo) dá um zoom; o indicador some.
+   O conteúdo fica para trás e se deita como a capa do livro fechando; o fundo (névoa) dá um zoom; o indicador some.
    Anima-se o wrapper, nunca as letras do título (o feitiço do h1 continua intacto). */
 @media (prefers-reduced-motion: no-preference) {
 	@supports (animation-timeline: view()) {
