@@ -22,8 +22,8 @@ Medidas com Lighthouse em modo mobile, sobre o build de produção. A Fase 0 reg
 | CLS (deslocamento de layout) | ≤ 0,1 |
 | INP (resposta a interação) | ≤ 200 ms |
 | JavaScript inicial (gzip) | ≤ 150 KB |
-| Peso da primeira carga no celular, até o site abrir | ≤ 400 KB (o vídeo vem depois e não conta) |
-| Vídeo do hero | ≤ 3 MB no desktop e ≤ 500 KB no celular, baixado depois da saída do pre-loader e não baixado com economia de dados, rede lenta ou reduced-motion |
+| Peso da primeira carga no celular, até o site abrir | ≤ 400 KB |
+| Névoa do hero | Motor lazy ≤ 7 KB gzip, mesmas condições de disparo (nada com economia de dados, rede lenta ou reduced-motion), pausa fora da tela |
 | `npm audit` | Zero vulnerabilidades altas ou críticas |
 | Idiomas | 100% dos textos visíveis, metadata e 404 em PT e EN |
 | Lighthouse SEO | 100 nas duas rotas |
@@ -380,6 +380,7 @@ Depois da base pronta e medida, deixar o site mais atrativo, sem sair das metas 
 | Fase 4.4 (`/en` e `/pt`) | 100 | 100 | 0,9 s | 0 | — (TBT 20–30 ms) | 193 KB | ≈ 290 KB até abrir |
 | Fase 5 (LHCI, `/en` e `/pt`) | 100 | 100 | 0,9 s | 0 | — (TBT 23–24 ms) | 204 KB | ≈ 310 KB até abrir + 491 KB de vídeo |
 | Fase 6 (LHCI, `/en` e `/pt`) | 100 | 100 | 1,1 s | 0 | — | ≈ 149 KB | — |
+| Fase 7, névoa (LHCI, `/en` e `/pt`) | 99 | 100 | 1,09 s | 0 | — (TBT 52 ms) | ≈ 145 KB | ≈ 293 KB (celular), sem vídeo |
 
 Na Fase 5, o JS subiu 11 KB por causa da pilha de projetos no toque (scroll do `motion`). Na Fase 6, a saída do `motion` trouxe o JS para cerca de 149 KB, e o CI passou a travar em 160 KB. O LCP subiu de 0,9 para 1,1 s com a seção Sobre e continua dentro da meta; a linha da Fase 6 foi medida antes do feitiço do hero e da Códex, e o LHCI do PR confirma os números finais.
 
