@@ -1,5 +1,6 @@
 // A faísca do gesto: ponta brilhante, fita e poeira num canvas que só existe enquanto o gesto dura.
 // A fita é o trecho percorrido nos últimos RIBBON_MS: larga e intensa na ponta, fina e apagada na cauda.
+import { hasWandLightListeners, publishWandLight } from '@/shared/lib/wand-light'
 import type { Point, Sample } from './wand-path'
 
 const RIBBON_MS = 300
@@ -72,12 +73,29 @@ export function playRibbon({
 		ctx.fill()
 	}
 
+	// 1 durante o gesto; depois do pouso, cai a 0 enquanto a fita apaga.
+	const fadeOutAt = (t: number) => (t > total ? Math.max(0, 1 - (t - total) / RIBBON_MS) : 1)
+
+	// Publica a ponta em pixels da viewport. O canvas acompanha os transforms do título (zoom do pre-loader), então a
+	// caixa dele converte as coordenadas locais. Só mede quando alguém escuta.
+	const shareLight = (tip: Point, power: number) => {
+		if (!hasWandLightListeners()) return
+		const box = canvas.getBoundingClientRect()
+		const scale = box.width / width
+		publishWandLight({
+			kind: 'spark',
+			x: box.left + (tip.x - ox) * scale,
+			y: box.top + (tip.y - oy) * scale,
+			power,
+		})
+	}
+
 	const draw = (t: number) => {
 		if (!ctx) return
 		ctx.setTransform(dpr, 0, 0, dpr, -ox * dpr, -oy * dpr)
 		ctx.clearRect(ox, oy, width, height)
 		ctx.lineCap = 'round'
-		const fadeOut = t > total ? Math.max(0, 1 - (t - total) / RIBBON_MS) : 1
+		const fadeOut = fadeOutAt(t)
 		let from = head
 		while (from > 0 && samples[from - 1].t >= t - RIBBON_MS) from--
 		for (let i = from + 1; i <= head; i++) {
@@ -116,7 +134,10 @@ export function playRibbon({
 			m.life -= 0.025
 		}
 		while (motes.length && (motes[0].life <= 0 || motes.length > MAX_MOTES)) motes.shift()
-		if (t >= 0) draw(t)
+		if (t >= 0) {
+			draw(t)
+			shareLight(samples[head], fadeOutAt(t))
+		}
 		if (t < total + RIBBON_MS || motes.length) {
 			frame = requestAnimationFrame(tick)
 			return

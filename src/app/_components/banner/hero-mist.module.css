@@ -1,0 +1,46 @@
+/* Palco da névoa: ocupa a célula do fundo do hero. O fundo estático (antes do primeiro quadro, com reduced-motion,
+   economia de dados, rede lenta ou sem WebGL) segue a média do shader, medida nas capturas, para a névoa entrar por
+   cima sem salto de cor. */
+.stage {
+	position: relative;
+	width: 100%;
+	min-height: 100svh;
+	overflow: hidden;
+}
+
+/* Retrato: faixas acima e (mais forte) abaixo do título. */
+.stage::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(
+		to bottom,
+		rgb(30 3 9) 0%,
+		rgb(24 1 6) 22%,
+		rgb(4 1 2) 40%,
+		rgb(4 1 2) 58%,
+		rgb(32 1 8) 68%,
+		rgb(62 1 14) 82%,
+		rgb(48 2 12) 100%
+	);
+}
+
+/* Paisagem larga (título à esquerda): a energia cresce para a direita, com uma faixa no pé. */
+@media (min-width: 1024px) and (min-aspect-ratio: 1/1) {
+	.stage::before {
+		background:
+			linear-gradient(to top, rgb(24 2 7), transparent 30%),
+			linear-gradient(to right, transparent 48%, rgb(34 1 8) 72%, rgb(62 1 14)),
+			radial-gradient(ellipse 35% 35% at 0% 0%, rgb(13 3 5), transparent), #030102;
+	}
+}
+
+/* Tela cheia em meia resolução, ampliada pelo CSS. */
+.canvas {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+}

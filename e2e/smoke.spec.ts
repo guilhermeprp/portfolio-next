@@ -3,6 +3,8 @@ import { PROJECTS } from '../src/app/_components/projects/projects-data'
 
 const PT_HEADERS = { 'accept-language': 'pt-BR,pt;q=0.9,en;q=0.8' }
 
+const SUBTITLE_PT = 'Conjurando layouts incríveis'
+
 const skipPreLoader = (page: Page) => page.addInitScript(() => sessionStorage.setItem('pl', '1'))
 
 // Erros de console e de página (inclui violações de CSP).
@@ -90,12 +92,67 @@ test('com reduced-motion, o título vem pronto: subtítulo visível, texto uma v
 	await page.waitForFunction(() => (window as typeof window & { __plH?: number }).__plH === 1)
 
 	const title = page.locator('#hero-title')
-	await expect(title.locator('[data-wand-sub]')).toHaveCSS('opacity', '0.9')
+	await expect(title.getByText(SUBTITLE_PT, { exact: true })).toHaveCSS('opacity', '0.9')
 	const text = await title.evaluate((h1) => h1.textContent ?? '')
 	expect(text.match(/Desenvolvimento/g)).toHaveLength(1)
 	await expect(title.locator('[data-wand-title]')).not.toHaveAttribute('data-landed')
 	await expect(page.locator('canvas')).toHaveCount(0)
 })
+
+test('com animação, o subtítulo já vem visível antes da faísca pousar', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'no-preference' })
+	await skipPreLoader(page)
+	await page.goto('/pt')
+
+	const title = page.locator('#hero-title')
+	await expect(title.locator('[data-wand-title]')).not.toHaveAttribute('data-landed')
+	await expect(title.getByText(SUBTITLE_PT, { exact: true })).toHaveCSS('opacity', '0.9')
+})
+
+test('com reduced-motion, o hero fica com o fundo estático e sem a névoa', async ({ page }) => {
+	await skipPreLoader(page)
+	await page.goto('/pt')
+	await page.waitForFunction(() => (window as typeof window & { __plH?: number }).__plH === 1)
+
+	const mist = page.locator('#home [data-hero-mist]')
+	await expect(mist).toBeVisible()
+	const staticBackground = await mist.evaluate((el) => getComputedStyle(el, '::before').backgroundImage)
+	expect(staticBackground).toContain('gradient')
+	await expect(mist.locator('canvas')).toHaveCount(0)
+})
+
+test('com animação, o canvas da névoa aparece sem erros', async ({ page }) => {
+	const errors = collectErrors(page)
+	await page.emulateMedia({ reducedMotion: 'no-preference' })
+	await skipPreLoader(page)
+	await page.goto('/pt')
+
+	// Mesma exigência do motor: sem WebGL com desempenho de GPU, a névoa não roda de propósito.
+	const hasWebGL = await page.evaluate(
+		() => !!document.createElement('canvas').getContext('webgl', { failIfMajorPerformanceCaveat: true }),
+	)
+	test.skip(!hasWebGL, 'WebGL com GPU indisponível neste navegador')
+
+	const canvas = page.locator('#home [data-hero-mist] canvas')
+	await expect(canvas).toHaveCount(1)
+	// Se o worker falhar (shader, contexto), o motor remove o canvas: ele precisa continuar lá depois da compilação.
+	await page.waitForTimeout(1500)
+	await expect(canvas).toHaveCount(1)
+	expect(errors).toEqual([])
+})
+
+for (const width of [360, 412, 1440]) {
+	test(`em ${width} px, a página não rola na horizontal`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 900 })
+		await page.emulateMedia({ reducedMotion: 'no-preference' })
+		await skipPreLoader(page)
+		await page.goto('/pt')
+		await page.waitForFunction(() => (window as typeof window & { __plH?: number }).__plH === 1)
+
+		const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+		expect(overflow).toBeLessThanOrEqual(0)
+	})
+}
 
 test('no desktop, cada linha de projeto é um link para o site', async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 900 })

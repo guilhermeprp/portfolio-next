@@ -51,10 +51,7 @@ export default function HeroTitle({ t }: { t: Dictionary['banner'] }): React.JSX
 						))}
 					</span>
 				</b>
-				<span
-					data-wand-sub=""
-					className={`${styles.subtitle} mt-4 block text-[0.45em] font-normal leading-tight tracking-wide opacity-90`}
-				>
+				<span className="mt-4 block text-[0.45em] font-normal leading-tight tracking-wide opacity-90">
 					{t.subtitle}
 				</span>
 			</h1>
