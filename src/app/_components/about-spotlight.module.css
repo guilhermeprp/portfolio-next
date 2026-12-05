@@ -1,0 +1,23 @@
+/* Camada própria que recorta o brilho no tamanho da grade: não gera rolagem horizontal
+   e não corta os cards (que se movem no parallax). */
+.layer {
+	position: absolute;
+	inset: 0;
+	overflow: clip;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.4s ease;
+}
+
+.glow {
+	position: absolute;
+	top: 0;
+	left: 0;
+	border-radius: 50%;
+	background: radial-gradient(
+		circle,
+		hsl(220 30% 96% / 0.1),
+		color-mix(in srgb, var(--red) 4%, transparent) 40%,
+		transparent 70%
+	);
+}
