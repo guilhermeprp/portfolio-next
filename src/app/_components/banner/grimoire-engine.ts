@@ -38,10 +38,13 @@ function pixelSize(canvas: HTMLCanvasElement): [number, number] {
 }
 
 // Monta o canvas do livro dentro de `root` (a caixa do botão). Sem OffscreenCanvas, avisa `failed` e fica o pôster.
+// `still` (reduced-motion): o livro não segue o ponteiro nem abre no hover; cada troca é um quadro parado, e o
+// primeiro quadro já sai no estado `open` pedido.
 export function mountGrimoire(
 	root: HTMLElement,
 	canvasClass: string,
 	callbacks: GrimoireCallbacks,
+	{ still = false, open: initialOpen = false } = {},
 ): GrimoireEngine {
 	const canvas = document.createElement('canvas')
 	if (!('transferControlToOffscreen' in canvas)) {
@@ -61,11 +64,13 @@ export function mountGrimoire(
 			canvas: offscreen,
 			size: pixelSize(canvas),
 			textureSize: isDesktop() ? DESKTOP_TEXTURE : MOBILE_TEXTURE,
+			still,
+			open: initialOpen,
 		},
 		[offscreen],
 	)
 
-	let open = false
+	let open = initialOpen
 	let drawn = false
 	let over = false
 	const pointer: GrimoireFrame['pointer'] = [0, 0]
@@ -79,7 +84,7 @@ export function mountGrimoire(
 	}
 
 	const onMove = (event: PointerEvent) => {
-		if (event.pointerType !== 'mouse') return
+		if (still || event.pointerType !== 'mouse') return
 		const box = root.getBoundingClientRect()
 		const nx = (event.clientX - box.left) / Math.max(box.width, 1)
 		const ny = (event.clientY - box.top) / Math.max(box.height, 1)
@@ -92,7 +97,7 @@ export function mountGrimoire(
 		}
 	}
 	const onLeave = (event: PointerEvent) => {
-		if (event.pointerType !== 'mouse') return
+		if (still || event.pointerType !== 'mouse') return
 		pointer[0] = 0
 		pointer[1] = 0
 		wake()

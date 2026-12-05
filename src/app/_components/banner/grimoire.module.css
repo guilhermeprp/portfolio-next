@@ -69,3 +69,16 @@
 			transform 300ms ease-out;
 	}
 }
+
+/* O livro flutua devagar, só no compositor (transform da caixa). */
+@media (prefers-reduced-motion: no-preference) {
+	.box {
+		animation: float 6s ease-in-out infinite;
+	}
+}
+
+@keyframes float {
+	50% {
+		transform: translateY(-8px);
+	}
+}

@@ -576,12 +576,80 @@ function paintPages(): Texture {
 	return texture
 }
 
+// Páginas abertas: as duas páginas lado a lado num só canvas (esquerda em u 0 a 0,5, direita em 0,5 a 1), em marfim
+// envelhecido, com linhas de "texto" (traços de palavras), sombra da dobra no meio e uma capitular crimson no começo
+// da página da direita. `width`: largura do canvas; a altura segue a proporção de duas páginas.
+const SPREAD_ASPECT = 2.76 / 1.9
+
+function paintSpread(width: number): Texture {
+	const rows = Math.round(width / SPREAD_ASPECT)
+	const [canvas, ctx] = canvas2d(width, rows)
+	const random = seeded(31)
+	const page = width / 2
+	ctx.fillStyle = 'rgb(218 202 170)'
+	ctx.fillRect(0, 0, width, rows)
+	// Bordas e dobra mais escuras (papel velho e a curva da página que entra na lombada).
+	for (const x0 of [0, page]) {
+		const edge = ctx.createRadialGradient(
+			x0 + page / 2,
+			rows / 2,
+			rows * 0.25,
+			x0 + page / 2,
+			rows / 2,
+			rows * 0.75,
+		)
+		edge.addColorStop(0, 'rgb(120 80 40 / 0)')
+		edge.addColorStop(1, 'rgb(120 80 40 / 0.28)')
+		ctx.fillStyle = edge
+		ctx.fillRect(x0, 0, page, rows)
+	}
+	const fold = ctx.createLinearGradient(page - page * 0.12, 0, page + page * 0.12, 0)
+	fold.addColorStop(0, 'rgb(70 40 20 / 0)')
+	fold.addColorStop(0.5, 'rgb(70 40 20 / 0.45)')
+	fold.addColorStop(1, 'rgb(70 40 20 / 0)')
+	ctx.fillStyle = fold
+	ctx.fillRect(0, 0, width, rows)
+
+	// Linhas de texto: palavras como traços arredondados, com recuo no começo do parágrafo.
+	const line = rows * 0.034
+	const margin = page * 0.13
+	ctx.lineCap = 'round'
+	ctx.strokeStyle = 'rgb(60 38 30 / 0.6)'
+	ctx.lineWidth = line * 0.32
+	const capSize = line * 3
+	for (const [side, x0] of [
+		[0, 0],
+		[1, page],
+	] as const) {
+		for (let y = rows * 0.12, n = 0; y < rows * 0.9; y += line, n++) {
+			const capIndent = side === 1 && n < 3 ? capSize + line * 0.4 : 0
+			let x = x0 + margin + capIndent + (n % 9 === 0 && !capIndent ? line : 0)
+			const end = x0 + page - margin - (n % 9 === 8 ? page * 0.3 * random() : 0)
+			while (x < end) {
+				const word = Math.min(line * (0.6 + random() * 2.2), end - x)
+				ctx.beginPath()
+				ctx.moveTo(x, y)
+				ctx.lineTo(x + word, y)
+				ctx.stroke()
+				x += word + line * 0.5
+			}
+		}
+	}
+	// Capitular crimson: uma letra de serifa grande, desenhada com a fonte genérica do canvas.
+	ctx.fillStyle = 'rgb(176 0 36)'
+	ctx.font = `700 ${capSize * 1.1}px serif`
+	ctx.textBaseline = 'top'
+	ctx.fillText('G', page + margin, rows * 0.12 - line * 0.55)
+	return colorTexture(canvas)
+}
+
 export type GrimoireTextures = {
 	cover: Painted
 	leather: Painted
 	strap: Painted
 	metal: { color: Texture; roughness: Texture }
 	pages: Texture
+	spread: Texture
 }
 
 // `size`: altura da textura da capa (1024 no desktop, 512 no celular).
@@ -592,5 +660,6 @@ export function createGrimoireTextures(size: number): GrimoireTextures {
 		strap: paintStrap(),
 		metal: paintMetal(),
 		pages: paintPages(),
+		spread: paintSpread(size),
 	}
 }

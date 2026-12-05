@@ -6,7 +6,7 @@ import type { GrimoireEngine, GrimoireStatus } from './grimoire-engine'
 import styles from './grimoire.module.css'
 
 // full: 3D depois do primeiro gesto. light: economia de dados, rede lenta ou sem OffscreenCanvas/WebGL2 com GPU, só
-// o pôster. still: reduced-motion, nada baixa na carga e o livro não se move.
+// o pôster. still: reduced-motion, nada baixa na carga; ao acionar, o 3D desenha um quadro aberto parado.
 type Mode = 'pending' | 'full' | 'light' | 'still'
 
 const POSTER = '/assets/image/grimoire/grimoire-closed'
@@ -65,18 +65,31 @@ export default function Grimoire({ label }: { label: string }): React.JSX.Elemen
 		if (status === 'failed') setFailed(true)
 	}, [])
 
-	const load = useCallback(() => {
-		if (!button) return
-		setBusy(true)
-		import('./grimoire-engine')
-			.then(({ mountGrimoire }) => {
-				engine.current = mountGrimoire(button, styles.canvas, { onStatus, onHover: setOpen })
-			})
-			// Se o chunk não chegar, fica o pôster.
-			.catch(() => onStatus('failed'))
-	}, [button, onStatus])
+	const loading = useRef(false)
+	const load = useCallback(
+		(options: { still?: boolean; open?: boolean } = {}) => {
+			if (!button || loading.current) return
+			loading.current = true
+			setBusy(true)
+			import('./grimoire-engine')
+				.then(({ mountGrimoire }) => {
+					engine.current = mountGrimoire(button, styles.canvas, { onStatus, onHover: setOpen }, options)
+				})
+				// Se o chunk não chegar, fica o pôster.
+				.catch(() => onStatus('failed'))
+		},
+		[button, onStatus],
+	)
+	const loadOnGesture = useCallback(() => load(), [load])
 
-	useFirstGesture(button, mode === 'full', load)
+	useFirstGesture(button, mode === 'full', loadOnGesture)
+
+	const toggle = () => {
+		const next = !open
+		setOpen(next)
+		// Reduced-motion: o 3D só baixa quando o visitante pede o livro aberto (e não em economia de dados).
+		if (mode === 'still' && next && !isLightNetwork()) load({ still: true, open: true })
+	}
 	useEffect(() => engine.current?.setOpen(open), [open, drawn])
 	useEffect(() => () => engine.current?.destroy(), [])
 
@@ -94,7 +107,7 @@ export default function Grimoire({ label }: { label: string }): React.JSX.Elemen
 				data-cursor-plain=""
 				data-drawn={drawn ? '' : undefined}
 				className={styles.book}
-				onClick={() => setOpen((value) => !value)}
+				onClick={toggle}
 			>
 				<picture>
 					<img

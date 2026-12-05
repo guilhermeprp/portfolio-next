@@ -198,6 +198,34 @@ test.describe('grimório do hero', () => {
 		await page.keyboard.press('Enter')
 		await expect(book).toHaveAttribute('aria-pressed', 'false')
 	})
+
+	test('com reduced-motion, acionar o livro dá um quadro aberto parado, sem erros', async ({ page }) => {
+		const errors = collectErrors(page)
+		await gotoHero(page, 'reduce')
+		await page.getByRole('button', { name: 'Open the grimoire' }).click()
+		await expect(page.locator('[data-grimoire]')).toHaveAttribute('data-grimoire-state', 'open-static')
+		// O 3D (ou o pôster, sem WebGL2 com GPU) termina de carregar antes de conferir o console.
+		await expect(page.locator('[data-grimoire] button')).not.toHaveAttribute('aria-busy', 'true', {
+			timeout: 15_000,
+		})
+		expect(errors).toEqual([])
+	})
+})
+
+test.describe('grimório no toque', () => {
+	test.use({ hasTouch: true, viewport: { width: 412, height: 900 } })
+
+	test('em 412 px, tocar no livro abre e fecha', async ({ page }) => {
+		const errors = collectErrors(page)
+		await skipPreLoader(page)
+		await page.goto('/en')
+		const book = page.getByRole('button', { name: 'Open the grimoire' })
+		await book.tap()
+		await expect(book).toHaveAttribute('aria-pressed', 'true')
+		await book.tap()
+		await expect(book).toHaveAttribute('aria-pressed', 'false')
+		expect(errors).toEqual([])
+	})
 })
 
 for (const width of [360, 412, 1440]) {

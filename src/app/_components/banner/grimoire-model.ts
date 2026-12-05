@@ -321,7 +321,10 @@ const CORNER: Point[] = [
 	[0, 0.19],
 ]
 
-type Materials = Record<'cover' | 'leather' | 'pages' | 'metal' | 'strap' | 'strapBody' | 'gem', Material>
+type Materials = Record<
+	'cover' | 'leather' | 'pages' | 'paper' | 'metal' | 'strap' | 'strapBody' | 'gem',
+	Material
+>
 
 function createMaterials(textures: GrimoireTextures): Materials {
 	// A aspereza vem do mapa (canal verde) multiplicado por `roughness: 1`.
@@ -339,6 +342,7 @@ function createMaterials(textures: GrimoireTextures): Materials {
 		cover: new MeshStandardMaterial({ ...painted(textures.cover), vertexColors: true }),
 		leather: new MeshStandardMaterial(painted(textures.leather)),
 		pages: new MeshStandardMaterial({ map: textures.pages, roughness: 0.9 }),
+		paper: new MeshStandardMaterial({ map: textures.spread, roughness: 0.85 }),
 		// Metal polido e gasto: off-white sujo, aspereza variando, reflexos da sala e o desgaste por vértice
 		// (cúpulas com gradiente, aresta clara, encaixe escuro).
 		metal: new MeshStandardMaterial({
@@ -359,6 +363,18 @@ function createMaterials(textures: GrimoireTextures): Materials {
 			roughness: 0.15,
 		}),
 	}
+}
+
+// Tamanho de cada página do livro aberto: um pouco menor que a capa, para a borda de couro aparecer em volta.
+const PAGE_WIDTH = CW - 0.06
+const PAGE_HEIGHT = H - 0.12
+
+// Uma das páginas abertas: `half` 0 pega a metade esquerda da textura das páginas, 1 a direita.
+function spreadPage(half: number, pose: Pose): BufferGeometry {
+	const geometry = place(new PlaneGeometry(PAGE_WIDTH, PAGE_HEIGHT), pose)
+	const uv = geometry.getAttribute('uv')
+	for (let i = 0; i < uv.count; i++) uv.setX(i, (half + uv.getX(i)) / 2)
+	return geometry
 }
 
 // Capa da frente, em coordenadas do Group da dobradiça: x de 0 (lombada) a CW, z = 0 no meio da espessura.
@@ -423,12 +439,14 @@ function buildCover(m: Materials): Group {
 	].map(planar)
 	cover.add(new Mesh(merge(leather), m.cover))
 
-	// Forro do lado de dentro: couro liso (aparece quando o livro abre).
+	// Forro do lado de dentro: couro liso (aparece quando o livro abre), com a folha de guarda por cima, que é a
+	// página da esquerda do livro aberto.
 	cover.add(
 		new Mesh(
 			place(new PlaneGeometry(CW - 0.03, H - 0.03), { x: CW / 2, z: -T / 2 - 0.002, ry: Math.PI }),
 			m.leather,
 		),
+		new Mesh(spreadPage(0, { x: CW / 2 + 0.01, z: -T / 2 - 0.004, ry: Math.PI }), m.paper),
 	)
 
 	// Metal off-white: aro e símbolo do medalhão, ornamentos, cravos e argolas.
@@ -549,6 +567,10 @@ function buildBody(m: Materials): Group {
 	const uv = pages.getAttribute('uv')
 	for (let i = 0; i < position.count; i++) uv.setXY(i, (position.getZ(i) + pagesDepth / 2) / pagesDepth, 0.5)
 	body.add(new Mesh(place(pages, { x: HINGE_X + pagesWidth / 2 }), m.pages))
+	// Página da direita do livro aberto, sobre o miolo (fica escondida sob a capa fechada).
+	body.add(
+		new Mesh(spreadPage(1, { x: HINGE_X + 0.01 + PAGE_WIDTH / 2, z: pagesDepth / 2 + 0.002 }), m.paper),
+	)
 
 	// Placa oval: UV esticado no retângulo dela, para pegar a borda clara e o centro escuro da textura da tira.
 	const oval = new ExtrudeGeometry(

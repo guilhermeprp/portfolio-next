@@ -1,16 +1,18 @@
 // Desenha o grimório num OffscreenCanvas, fora da thread principal, como a névoa (mist-worker.ts): criar o contexto e
 // compilar os shaders do three esperam a GPU, e aqui essa espera não trava a página. A thread principal manda o tamanho
 // e, a cada quadro, o `dt`, se o livro está aberto e o ponteiro; molas, estado e render ficam aqui.
-// O livro ainda não abre (a dobradiça entra depois): fechado, ele só se inclina seguindo o ponteiro.
+// O livro abre e fecha por uma mola de progresso (0 fechado, 1 aberto): a capa gira na dobradiça até -π, o livro
+// desliza para a página aberta ficar no centro e a câmera recua para ela caber na caixa. Com `still` (reduced-motion),
+// tudo pula direto para o fim, sem inclinação: um quadro parado.
 import { PerspectiveCamera, Scene, WebGLRenderer } from 'three'
 import { createSpring } from '@/shared/lib/spring'
-import { GRIMOIRE_CAMERA, GRIMOIRE_YAW } from './grimoire-frame'
+import { GRIMOIRE_BOOK, GRIMOIRE_CAMERA, GRIMOIRE_SPINE_BULGE, GRIMOIRE_YAW } from './grimoire-frame'
 import { buildGrimoire, type GrimoireModel, lightGrimoire } from './grimoire-model'
 import { createGrimoireTextures } from './grimoire-textures'
 
 export type GrimoireFrame = { dt: number; open: boolean; pointer: [number, number]; seq: number }
 export type ToGrimoireWorker =
-	| { canvas: OffscreenCanvas; size: [number, number]; textureSize: number }
+	| { canvas: OffscreenCanvas; size: [number, number]; textureSize: number; still: boolean; open: boolean }
 	| { size: [number, number] }
 	| { frame: GrimoireFrame }
 // `drawn`: o primeiro quadro está no canvas (de novo depois de `lost`). `idle`: tudo parou no quadro `seq`.
@@ -25,14 +27,26 @@ const scope = self as unknown as {
 // Inclinação máxima seguindo o ponteiro, em radianos (cerca de 8°).
 const TILT = 0.14
 const TILT_SPRING = { stiffness: 90, damping: 20, mass: 1 }
+// Abrir leva cerca de 1 s, sem passar do ponto (a capa não atravessa a mesa).
+const OPEN_SPRING = { stiffness: 40, damping: 13, mass: 1 }
+// Aberto: o livro desliza até a dobradiça ficar no centro, gira menos e a câmera recua até as duas páginas caberem.
+const OPEN_SLIDE = GRIMOIRE_BOOK.width / 2 - GRIMOIRE_SPINE_BULGE
+const OPEN_YAW = 0.06
+const OPEN_PITCH = -0.18
+const OPEN_DISTANCE = 7.2
+
+type Phase = 'closed' | 'opening' | 'open' | 'closing'
 
 let renderer: WebGLRenderer | null = null
 let model: GrimoireModel | null = null
 let lost = false
+let still = false
+let phase: Phase = 'closed'
 const scene = new Scene()
 const camera = new PerspectiveCamera(GRIMOIRE_CAMERA.fov, 1, 0.1, 50)
 const tiltX = createSpring(TILT_SPRING)
 const tiltY = createSpring(TILT_SPRING)
+const progress = createSpring(OPEN_SPRING)
 
 const reply = (message: FromGrimoireWorker) => scope.postMessage(message)
 
@@ -57,7 +71,10 @@ function resize([width, height]: [number, number]): void {
 	render()
 }
 
-function init(canvas: OffscreenCanvas, size: [number, number], textureSize: number): void {
+type Init = Extract<ToGrimoireWorker, { canvas: OffscreenCanvas }>
+
+function init({ canvas, size, textureSize, still: reduced, open }: Init): void {
+	still = reduced
 	// Sonda antes do three: sem WebGL2 com GPU de verdade, o three logaria erro no console. Assim fica o pôster, em silêncio.
 	const context = canvas.getContext('webgl2', {
 		alpha: true,
@@ -71,6 +88,8 @@ function init(canvas: OffscreenCanvas, size: [number, number], textureSize: numb
 	renderer.setPixelRatio(1)
 	renderer.setClearColor(0x000000, 0)
 	buildScene(renderer, textureSize)
+	if (still && open) progress.jump(1)
+	if (model) pose(model)
 	// Contexto perdido (GPU reiniciada, muitas abas): para de desenhar e volta ao pôster até o navegador devolver o
 	// contexto. O three recria os próprios recursos no `restored`; aqui só redesenhamos.
 	canvas.addEventListener('webglcontextlost', (event) => {
@@ -87,21 +106,46 @@ function init(canvas: OffscreenCanvas, size: [number, number], textureSize: numb
 	reply('drawn')
 }
 
+const mix = (a: number, b: number, t: number) => a + (b - a) * t
+
+// Fase do livro a partir do alvo e da mola: a folheação (próximo passo) só roda em 'open'.
+function nextPhase(open: boolean, turning: boolean): Phase {
+	if (turning) return open ? 'opening' : 'closing'
+	return open ? 'open' : 'closed'
+}
+
+function pose(model: GrimoireModel): void {
+	// A mola pode passar um fio do alvo; a capa não.
+	const p = Math.min(Math.max(progress.value, 0), 1)
+	model.cover.rotation.y = -Math.PI * p
+	model.root.position.x = OPEN_SLIDE * p
+	model.root.rotation.x = OPEN_PITCH * p + tiltX.value
+	model.root.rotation.y = mix(GRIMOIRE_YAW, OPEN_YAW, p) + tiltY.value
+	camera.position.z = mix(GRIMOIRE_CAMERA.distance, OPEN_DISTANCE, p)
+}
+
 // O quadro desenhado aqui é apresentado quando esta tarefa termina (commit implícito do OffscreenCanvas).
-function step({ dt, pointer, seq }: GrimoireFrame): void {
+function step({ dt, open, pointer, seq }: GrimoireFrame): void {
 	if (!renderer || !model || lost) return
 	const ms = dt * 1000
-	tiltX.set(pointer[1] * TILT)
-	tiltY.set(pointer[0] * TILT)
-	const moving = [tiltX.step(ms), tiltY.step(ms)].some(Boolean)
-	model.root.rotation.x = tiltX.value
-	model.root.rotation.y = GRIMOIRE_YAW + tiltY.value
+	let tilting = false
+	if (still) progress.jump(open ? 1 : 0)
+	else {
+		tiltX.set(pointer[1] * TILT)
+		tiltY.set(pointer[0] * TILT)
+		progress.set(open ? 1 : 0)
+		tilting = [tiltX.step(ms), tiltY.step(ms)].some(Boolean)
+		progress.step(ms)
+	}
+	phase = nextPhase(open, progress.value !== (open ? 1 : 0))
+	pose(model)
 	render()
-	if (!moving) reply({ idle: seq })
+	const settled = phase === 'open' || phase === 'closed'
+	if (settled && !tilting) reply({ idle: seq })
 }
 
 scope.onmessage = ({ data }) => {
-	if ('canvas' in data) init(data.canvas, data.size, data.textureSize)
+	if ('canvas' in data) init(data)
 	else if ('size' in data) resize(data.size)
 	else step(data.frame)
 }
