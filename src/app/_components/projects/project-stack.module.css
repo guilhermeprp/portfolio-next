@@ -80,7 +80,7 @@
 	color: color-mix(in srgb, var(--open-fg) calc(var(--p) * 100%), var(--closed-fg));
 }
 
-/* Detalhe vermelho do site: 4,04:1 sobre o branco (elemento gráfico, mínimo 3:1). */
+/* Detalhe vermelho do site: 3,95:1 sobre o branco (elemento gráfico, mínimo 3:1). */
 .bar {
 	position: absolute;
 	inset: 0 0 auto;

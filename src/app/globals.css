@@ -5,7 +5,8 @@
 	--bg-color-cards-light: hsl(240, 22%, 50%);
 	--bg-color-cards: hsl(240, 22%, 20%);
 	--white: hsl(266, 100%, 95%);
-	--red: hsl(345, 97%, 50%);
+	--red: #ff003c;
+	--ember: #ff6b4a;
 	--dark-red: hsl(345, 97%, 40%);
 }
 
@@ -306,7 +307,7 @@ body {
 			z-index: 30;
 
 			height: 2px;
-			background: linear-gradient(90deg, var(--dark-red), var(--red) 70%, hsl(20 100% 70%));
+			background: linear-gradient(90deg, var(--dark-red), var(--red) 70%, var(--ember));
 			transform-origin: left;
 			pointer-events: none;
 

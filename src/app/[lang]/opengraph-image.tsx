@@ -14,7 +14,7 @@ export const dynamicParams = false
 export const generateStaticParams = localeParams
 
 // Mesmas cores de globals.css e do fundo do banner, em hex (o Satori não lê hsl de forma confiável).
-const COLORS = { black: '#050505', red: '#FB0442', white: '#F1E6FF', glow: '#37101A' }
+const COLORS = { black: '#050505', red: '#FF003C', white: '#F1E6FF', glow: '#37101A' }
 
 export default async function OpengraphImage({ params }: { params: Promise<{ lang: string }> }) {
 	const { lang } = await params

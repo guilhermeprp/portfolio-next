@@ -45,7 +45,7 @@
 	inset: 0;
 	border-radius: 1px;
 	background: linear-gradient(to bottom, var(--dark-red), var(--red));
-	box-shadow: 0 0 10px hsl(345 97% 50% / 0.6);
+	box-shadow: 0 0 10px rgb(255 0 60 / 0.6);
 	transform-origin: top;
 }
 
@@ -90,7 +90,7 @@
 	inset: 0;
 	border-radius: 50%;
 	background-color: var(--red);
-	box-shadow: 0 0 12px hsl(345 97% 50% / 0.8);
+	box-shadow: 0 0 12px rgb(255 0 60 / 0.8);
 }
 
 .card[data-current] .ball {
