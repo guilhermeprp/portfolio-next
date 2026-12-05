@@ -7,6 +7,9 @@ import type { FromGrimoireWorker, GrimoireFrame, ToGrimoireWorker } from './grim
 
 const DESKTOP_DPR = 2
 const MOBILE_DPR = 1.5
+// Lado das texturas de couro: o celular gera e guarda um quarto dos pixels.
+const DESKTOP_TEXTURE = 1024
+const MOBILE_TEXTURE = 512
 
 export type GrimoireStatus = 'drawn' | 'failed' | 'lost'
 
@@ -23,8 +26,10 @@ export type GrimoireEngine = {
 
 const NOOP_ENGINE: GrimoireEngine = { setOpen: () => {}, destroy: () => {} }
 
+const isDesktop = () => window.matchMedia('(min-width: 1024px)').matches
+
 function pixelSize(canvas: HTMLCanvasElement): [number, number] {
-	const max = window.matchMedia('(min-width: 1024px)').matches ? DESKTOP_DPR : MOBILE_DPR
+	const max = isDesktop() ? DESKTOP_DPR : MOBILE_DPR
 	const ratio = Math.min(window.devicePixelRatio || 1, max)
 	return [
 		Math.max(1, Math.round(canvas.clientWidth * ratio)),
@@ -51,7 +56,14 @@ export function mountGrimoire(
 	const send = (message: ToGrimoireWorker, transfer: Transferable[] = []) =>
 		worker.postMessage(message, transfer)
 	const offscreen = canvas.transferControlToOffscreen()
-	send({ canvas: offscreen, size: pixelSize(canvas) }, [offscreen])
+	send(
+		{
+			canvas: offscreen,
+			size: pixelSize(canvas),
+			textureSize: isDesktop() ? DESKTOP_TEXTURE : MOBILE_TEXTURE,
+		},
+		[offscreen],
+	)
 
 	let open = false
 	let drawn = false

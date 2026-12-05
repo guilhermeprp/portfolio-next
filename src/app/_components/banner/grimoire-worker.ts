@@ -1,70 +1,70 @@
-// Desenha o grimório num OffscreenCanvas, fora da thread principal, como a névoa (mist-worker.ts): criar o contexto e
-// compilar os shaders do three esperam a GPU, e aqui essa espera não trava a página. A thread principal manda o tamanho
-// e, a cada quadro, o `dt`, se o livro está aberto e o ponteiro; molas, estado e render ficam aqui.
-// Esqueleto: um cubo provisório que gira enquanto está aberto (o modelo do livro vem depois).
+// Desenha o grimÃ³rio num OffscreenCanvas, fora da thread principal, como a nÃ©voa (mist-worker.ts): criar o contexto e
+// compilar os shaders do three esperam a GPU, e aqui essa espera nÃ£o trava a pÃ¡gina. A thread principal manda o tamanho
+// e, a cada quadro, o `dt`, se o livro estÃ¡ aberto e o ponteiro; molas, estado e render ficam aqui.
+// O livro ainda nÃ£o abre (a dobradiÃ§a entra depois): fechado, ele sÃ³ se inclina seguindo o ponteiro.
 import {
-	AmbientLight,
-	BoxGeometry,
-	Color,
+	ACESFilmicToneMapping,
 	DirectionalLight,
-	Mesh,
-	MeshStandardMaterial,
+	HemisphereLight,
 	PerspectiveCamera,
+	PMREMGenerator,
 	Scene,
 	WebGLRenderer,
 } from 'three'
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { createSpring } from '@/shared/lib/spring'
-import { GRIMOIRE_BOOK, GRIMOIRE_CAMERA } from './grimoire-frame'
+import { GRIMOIRE_CAMERA, GRIMOIRE_YAW } from './grimoire-frame'
+import { buildGrimoire, type GrimoireModel } from './grimoire-model'
+import { createGrimoireTextures } from './grimoire-textures'
 
 export type GrimoireFrame = { dt: number; open: boolean; pointer: [number, number]; seq: number }
 export type ToGrimoireWorker =
-	{ canvas: OffscreenCanvas; size: [number, number] } | { size: [number, number] } | { frame: GrimoireFrame }
-// `drawn`: o primeiro quadro está no canvas (de novo depois de `lost`). `idle`: tudo parou no quadro `seq`.
+	| { canvas: OffscreenCanvas; size: [number, number]; textureSize: number }
+	| { size: [number, number] }
+	| { frame: GrimoireFrame }
+// `drawn`: o primeiro quadro estÃ¡ no canvas (de novo depois de `lost`). `idle`: tudo parou no quadro `seq`.
 export type FromGrimoireWorker = 'drawn' | 'failed' | 'lost' | { idle: number }
 
-// O tsconfig usa os tipos do DOM; do escopo do worker só precisamos destes dois.
+// O tsconfig usa os tipos do DOM; do escopo do worker sÃ³ precisamos destes dois.
 const scope = self as unknown as {
 	postMessage: (message: FromGrimoireWorker) => void
 	onmessage: ((event: MessageEvent<ToGrimoireWorker>) => void) | null
 }
 
-// Inclinação máxima seguindo o ponteiro, em radianos (cerca de 8°).
+// InclinaÃ§Ã£o mÃ¡xima seguindo o ponteiro, em radianos (cerca de 8Â°).
 const TILT = 0.14
-// Voltas por segundo do cubo aberto.
-const SPIN = 0.35
-const SPIN_SPRING = { stiffness: 60, damping: 18, mass: 1 }
 const TILT_SPRING = { stiffness: 90, damping: 20, mass: 1 }
+const CRIMSON = '#ff003c'
+const OFF_WHITE = '#f3f5f9'
 
 let renderer: WebGLRenderer | null = null
+let model: GrimoireModel | null = null
 let lost = false
 const scene = new Scene()
 const camera = new PerspectiveCamera(GRIMOIRE_CAMERA.fov, 1, 0.1, 50)
-const cube = new Mesh(
-	new BoxGeometry(GRIMOIRE_BOOK.width, GRIMOIRE_BOOK.height, GRIMOIRE_BOOK.depth),
-	new MeshStandardMaterial({
-		color: new Color('#1a0a0e'),
-		roughness: 0.7,
-		emissive: '#ff003c',
-		emissiveIntensity: 0.08,
-	}),
-)
-const spin = createSpring(SPIN_SPRING)
 const tiltX = createSpring(TILT_SPRING)
 const tiltY = createSpring(TILT_SPRING)
 
 const reply = (message: FromGrimoireWorker) => scope.postMessage(message)
 
-function buildScene(): void {
+// Luz do alto Ã  esquerda em off-white, contorno crimson atrÃ¡s Ã  direita e reflexos de uma sala neutra nos metais.
+function buildScene(webgl: WebGLRenderer, textureSize: number): void {
 	camera.position.set(0, 0, GRIMOIRE_CAMERA.distance)
 	camera.lookAt(0, 0, 0)
-	scene.add(cube)
-	scene.add(new AmbientLight('#ffffff', 0.6))
-	const key = new DirectionalLight('#f3f5f9', 2.2)
+	model = buildGrimoire(createGrimoireTextures(textureSize))
+	model.root.rotation.y = GRIMOIRE_YAW
+	scene.add(model.root)
+	scene.add(new HemisphereLight(OFF_WHITE, '#2a0008', 0.4))
+	const key = new DirectionalLight(OFF_WHITE, 2.4)
 	key.position.set(-3, 4, 5)
 	scene.add(key)
-	const rim = new DirectionalLight('#ff003c', 1.2)
-	rim.position.set(3, -1, -4)
+	const rim = new DirectionalLight(CRIMSON, 3)
+	rim.position.set(3, 1, -4)
 	scene.add(rim)
+	const pmrem = new PMREMGenerator(webgl)
+	scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+	scene.environmentIntensity = 0.5
+	pmrem.dispose()
 }
 
 function render(): void {
@@ -79,8 +79,8 @@ function resize([width, height]: [number, number]): void {
 	render()
 }
 
-function init(canvas: OffscreenCanvas, size: [number, number]): void {
-	// Sonda antes do three: sem WebGL2 com GPU de verdade, o three logaria erro no console. Assim fica o pôster, em silêncio.
+function init(canvas: OffscreenCanvas, size: [number, number], textureSize: number): void {
+	// Sonda antes do three: sem WebGL2 com GPU de verdade, o three logaria erro no console. Assim fica o pÃ´ster, em silÃªncio.
 	const context = canvas.getContext('webgl2', {
 		alpha: true,
 		antialias: true,
@@ -92,9 +92,10 @@ function init(canvas: OffscreenCanvas, size: [number, number]): void {
 	renderer = new WebGLRenderer({ canvas, context })
 	renderer.setPixelRatio(1)
 	renderer.setClearColor(0x000000, 0)
-	buildScene()
-	// Contexto perdido (GPU reiniciada, muitas abas): para de desenhar e volta ao pôster até o navegador devolver o
-	// contexto. O three recria os próprios recursos no `restored`; aqui só redesenhamos.
+	renderer.toneMapping = ACESFilmicToneMapping
+	buildScene(renderer, textureSize)
+	// Contexto perdido (GPU reiniciada, muitas abas): para de desenhar e volta ao pÃ´ster atÃ© o navegador devolver o
+	// contexto. O three recria os prÃ³prios recursos no `restored`; aqui sÃ³ redesenhamos.
 	canvas.addEventListener('webglcontextlost', (event) => {
 		event.preventDefault()
 		lost = true
@@ -109,23 +110,21 @@ function init(canvas: OffscreenCanvas, size: [number, number]): void {
 	reply('drawn')
 }
 
-// O quadro desenhado aqui é apresentado quando esta tarefa termina (commit implícito do OffscreenCanvas).
-function step({ dt, open, pointer, seq }: GrimoireFrame): void {
-	if (!renderer || lost) return
+// O quadro desenhado aqui Ã© apresentado quando esta tarefa termina (commit implÃ­cito do OffscreenCanvas).
+function step({ dt, pointer, seq }: GrimoireFrame): void {
+	if (!renderer || !model || lost) return
 	const ms = dt * 1000
-	spin.set(open ? 1 : 0)
 	tiltX.set(pointer[1] * TILT)
 	tiltY.set(pointer[0] * TILT)
-	const moving = [spin.step(ms), tiltX.step(ms), tiltY.step(ms)].some(Boolean)
-	cube.rotation.y += spin.value * SPIN * Math.PI * 2 * dt
-	cube.rotation.x = tiltX.value
-	cube.rotation.z = -tiltY.value * 0.3
+	const moving = [tiltX.step(ms), tiltY.step(ms)].some(Boolean)
+	model.root.rotation.x = tiltX.value
+	model.root.rotation.y = GRIMOIRE_YAW + tiltY.value
 	render()
-	if (!moving && spin.value === 0) reply({ idle: seq })
+	if (!moving) reply({ idle: seq })
 }
 
 scope.onmessage = ({ data }) => {
-	if ('canvas' in data) init(data.canvas, data.size)
+	if ('canvas' in data) init(data.canvas, data.size, data.textureSize)
 	else if ('size' in data) resize(data.size)
 	else step(data.frame)
 }

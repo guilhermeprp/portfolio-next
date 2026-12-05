@@ -4,8 +4,21 @@
 // Câmera em perspectiva olhando a origem pelo eixo Z.
 export const GRIMOIRE_CAMERA = { fov: 30, distance: 6 } as const
 
-// Livro fechado, de frente, em unidades da cena.
-export const GRIMOIRE_BOOK = { width: 1.5, height: 2, depth: 0.4 } as const
+// Livro fechado, de frente, em unidades da cena (proporções da referência: capa 0,8 × altura, lombada grossa).
+export const GRIMOIRE_BOOK = { width: 1.6, height: 2, depth: 0.5 } as const
+
+// Quanto a lombada arredondada avança para fora das capas.
+export const GRIMOIRE_SPINE_BULGE = 0.09
+
+// Largura das capas (o resto da largura do livro é a lombada).
+export const GRIMOIRE_COVER_WIDTH = GRIMOIRE_BOOK.width - GRIMOIRE_SPINE_BULGE
+
+// Medalhão da capa: centro um pouco acima do meio e raio externo do anel rúnico, em unidades da cena. A textura da
+// capa usa os mesmos números para o encaixe rebaixado ficar sob o anel.
+export const GRIMOIRE_MEDALLION = { y: 0.06, radius: 0.46 } as const
+
+// Pose de repouso: um leve giro mostra a lombada, como na referência.
+export const GRIMOIRE_YAW = 0.22
 
 // Altura visível no plano do livro (a caixa é quadrada, então a largura visível é a mesma).
 const VISIBLE = 2 * GRIMOIRE_CAMERA.distance * Math.tan((GRIMOIRE_CAMERA.fov * Math.PI) / 360)
