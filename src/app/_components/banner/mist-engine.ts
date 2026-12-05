@@ -1,6 +1,7 @@
 // Motor da névoa arcana do hero, na thread principal. Vai num chunk à parte (import dinâmico em hero-mist.tsx), fora
 // do JS inicial. Aqui fica o que depende da página: ponteiro, luz da varinha, posição do título, tamanho, rolagem e aba.
 // O WebGL fica num worker (mist-worker.ts), porque criar o contexto e compilar o shader esperam a GPU.
+import { createFrameLoop } from '@/shared/lib/frame-loop'
 import { publishMist } from '@/shared/lib/mist-ready'
 import { createMistPointer } from './mist-pointer'
 import { createMistWandLight, MIST_LIGHTS } from './mist-wand-light'
@@ -10,8 +11,6 @@ const APPEAR_SECONDS = 0.6
 const MAX_DPR = 1.5
 // Meia resolução: a fumaça é macia e o CSS amplia sem perda visível.
 const RESOLUTION = 0.5
-// Um quadro longo (aba voltando, aparelho lento) não pode dar um salto na animação.
-const MAX_DT = 0.05
 
 const easeOut = (t: number) => 1 - (1 - Math.min(t, 1)) ** 3
 
@@ -31,52 +30,6 @@ function measureVeil(
 		(rect.right - box.left) * k,
 		(box.bottom - rect.top) * k,
 	]
-}
-
-// Laço de quadros que só corre com o elemento na tela, a aba visível e `enabled` ligado. `frame` recebe o `dt` em
-// segundos, já limitado.
-function createFrameLoop(target: Element, frame: (dt: number) => void) {
-	let frameId = 0
-	let last = 0
-	let enabled = false
-	let visible = true
-
-	const tick = (now: number) => {
-		frameId = requestAnimationFrame(tick)
-		const dt = last ? Math.min((now - last) / 1000, MAX_DT) : 0
-		last = now
-		frame(dt)
-	}
-	const play = () => {
-		if (frameId || !enabled || !visible || document.hidden) return
-		last = 0
-		frameId = requestAnimationFrame(tick)
-	}
-	const pause = () => {
-		cancelAnimationFrame(frameId)
-		frameId = 0
-	}
-	const onVisibility = () => (document.hidden ? pause() : play())
-	const viewObserver = new IntersectionObserver(([entry]) => {
-		visible = entry.isIntersecting
-		if (visible) play()
-		else pause()
-	})
-	viewObserver.observe(target)
-	document.addEventListener('visibilitychange', onVisibility)
-
-	return {
-		setEnabled(value: boolean): void {
-			enabled = value
-			if (enabled) play()
-			else pause()
-		},
-		destroy(): void {
-			pause()
-			viewObserver.disconnect()
-			document.removeEventListener('visibilitychange', onVisibility)
-		},
-	}
 }
 
 // Monta a névoa dentro de `root` e devolve a limpeza. Sem OffscreenCanvas ou sem WebGL com GPU, fica o fundo estático.
