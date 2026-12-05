@@ -3,7 +3,13 @@ import HeroMist from './hero-mist'
 import HeroTitle from './hero-title'
 import styles from './banner.module.css'
 
-export default function Banner({ t }: { t: Dictionary['banner'] }): React.JSX.Element {
+export default function Banner({
+	t,
+	cursorLabel,
+}: {
+	t: Dictionary['banner']
+	cursorLabel: string
+}): React.JSX.Element {
 	return (
 		<section id="home" aria-labelledby="hero-title" className={styles.hero}>
 			{/* Mesma célula da grade do fundo (o menu fixo fica acima, em z-20). O respiro de cima (maior que o menu fixo) e o de baixo (indicador de rolagem) fazem a seção crescer em telas baixas, em vez de o título passar por baixo deles. No desktop, o título vai para a esquerda e deixa a direita para a névoa. */}
@@ -20,7 +26,7 @@ export default function Banner({ t }: { t: Dictionary['banner'] }): React.JSX.El
 				<HeroMist />
 			</div>
 
-			<a href="#about" className={styles.scroll}>
+			<a href="#about" data-cursor-label={cursorLabel} className={styles.scroll}>
 				<span className="sr-only">{t.scrollDown}</span>
 				<span aria-hidden="true" className={styles.shape}>
 					<span className={styles.dot} />

@@ -206,6 +206,16 @@ test.describe('cursor de ponto', () => {
 		await expect(pill).toHaveAttribute('data-active', 'true')
 	})
 
+	test('sobre o link do menu, a bola mostra a mensagem do link', async ({ page }) => {
+		await gotoDesktop(page, 'en', 'no-preference')
+		const box = (await page.getByRole('link', { name: 'About' }).boundingBox())!
+		await page.mouse.move(box.x + box.width / 2 - 10, box.y + box.height / 2)
+		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+		const pill = page.locator('[data-cursor-label-pill]')
+		await expect(pill).toHaveText('See ↓')
+		await expect(pill).toHaveAttribute('data-active', 'true')
+	})
+
 	test('com reduced-motion o ponto não existe e a seta do sistema fica', async ({ page }) => {
 		await gotoDesktop(page, 'en', 'reduce')
 		// Os hooks começam em false: dá tempo de os efeitos rodarem antes de afirmar que o ponto não veio.

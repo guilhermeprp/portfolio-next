@@ -4,6 +4,15 @@
 		"description": "Engenheiro Front-end Sênior com 7+ anos criando apps web rápidos e acessíveis com Angular, React e Next.js, e Design Systems para o setor financeiro.",
 		"jobTitle": "Engenheiro Front-end Sênior"
 	},
+	"cursor": {
+		"top": "Topo ↑",
+		"see": "Ver ↓",
+		"language": "Idioma",
+		"switch": "Trocar",
+		"scroll": "Rolar ↓",
+		"code": "Código ↗",
+		"profile": "Perfil ↗"
+	},
 	"footer": {
 		"label": "Redes e contatos",
 		"github": "GitHub",
