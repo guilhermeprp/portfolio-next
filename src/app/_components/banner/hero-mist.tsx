@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { publishMist } from '@/shared/lib/mist-ready'
 import styles from './hero-mist.module.css'
 
 type NetworkInformation = { saveData?: boolean; effectiveType?: string }
@@ -22,7 +23,12 @@ export default function HeroMist(): React.JSX.Element {
 
 	useEffect(() => {
 		const root = rootRef.current
-		if (!root || !mayAnimate()) return
+		if (!root) return
+		// Sem névoa, a faísca não espera nada.
+		if (!mayAnimate()) {
+			publishMist('none')
+			return
+		}
 		let cancelled = false
 		let unmount: (() => void) | undefined
 		import('./mist-engine')
@@ -30,7 +36,7 @@ export default function HeroMist(): React.JSX.Element {
 				if (!cancelled) unmount = mountMist(root, styles.canvas)
 			})
 			// Se o chunk não chegar, fica o fundo estático.
-			.catch(() => {})
+			.catch(() => publishMist('none'))
 		return () => {
 			cancelled = true
 			unmount?.()

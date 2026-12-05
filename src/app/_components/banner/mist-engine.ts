@@ -1,6 +1,7 @@
 // Motor da névoa arcana do hero, na thread principal. Vai num chunk à parte (import dinâmico em hero-mist.tsx), fora
 // do JS inicial. Aqui fica o que depende da página: ponteiro, luz da varinha, posição do título, tamanho, rolagem e aba.
 // O WebGL fica num worker (mist-worker.ts), porque criar o contexto e compilar o shader esperam a GPU.
+import { publishMist } from '@/shared/lib/mist-ready'
 import { createMistPointer } from './mist-pointer'
 import { createMistWandLight, MIST_LIGHTS } from './mist-wand-light'
 import type { FromMistWorker, MistFrame, ToMistWorker } from './mist-worker'
@@ -81,7 +82,10 @@ function createFrameLoop(target: Element, frame: (dt: number) => void) {
 // Monta a névoa dentro de `root` e devolve a limpeza. Sem OffscreenCanvas ou sem WebGL com GPU, fica o fundo estático.
 export function mountMist(root: HTMLElement, canvasClass: string): () => void {
 	const canvas = document.createElement('canvas')
-	if (!('transferControlToOffscreen' in canvas)) return () => {}
+	if (!('transferControlToOffscreen' in canvas)) {
+		publishMist('none')
+		return () => {}
+	}
 	canvas.className = canvasClass
 	root.append(canvas)
 
@@ -124,7 +128,15 @@ export function mountMist(root: HTMLElement, canvasClass: string): () => void {
 			uLightR: [wand.radius() * k],
 		}
 	}
-	const loop = createFrameLoop(canvas, (dt) => send({ frame: nextFrame(dt) }))
+	// "Pronta" é o primeiro quadro enviado ao worker, não o 'ready' dele: o 'ready' só diz que o shader compilou, e
+	// o canvas ainda está vazio. A entrada (APPEAR_SECONDS) começa nesse quadro, então a faísca parte junto com ela.
+	let firstFrameSent = false
+	const loop = createFrameLoop(canvas, (dt) => {
+		send({ frame: nextFrame(dt) })
+		if (firstFrameSent) return
+		firstFrameSent = true
+		publishMist('ready')
+	})
 
 	const resize = () => {
 		const ratio = Math.min(window.devicePixelRatio || 1, MAX_DPR) * RESOLUTION
@@ -153,12 +165,20 @@ export function mountMist(root: HTMLElement, canvasClass: string): () => void {
 	}
 
 	worker.onmessage = ({ data }: MessageEvent<FromMistWorker>) => {
-		if (data === 'failed') return destroy()
+		if (data === 'failed') {
+			publishMist('none')
+			return destroy()
+		}
 		if (data === 'ready') bornAt = performance.now()
+		// Contexto perdido antes de desenhar: a faísca não espera a volta dele.
+		if (data === 'lost' && !firstFrameSent) publishMist('none')
 		loop.setEnabled(data === 'ready')
 	}
 	// O script do worker não carregou: fica o fundo estático.
-	worker.onerror = destroy
+	worker.onerror = () => {
+		publishMist('none')
+		destroy()
+	}
 
 	return destroy
 }
