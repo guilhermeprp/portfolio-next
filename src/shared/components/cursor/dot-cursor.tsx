@@ -8,11 +8,12 @@ import styles from './dot-cursor.module.css'
 
 const TEXT_FIELDS = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])'
 const INTERACTIVE = 'a, button, [role="button"], label, summary'
-const LABEL_HOLDER = '[data-cursor-label]'
 
-// Cursor único do site: um ponto que substitui a seta. Só com mouse, sem reduced-motion e fora do alto contraste (lá o
-// navegador pintaria o ponto com a cor do fundo); no resto, o cursor do sistema.
-// O servidor e a hidratação não renderizam nada (os hooks começam em false).
+type CursorState = '' | 'link' | 'text'
+
+// Cursor único do site: um ponto que substitui a seta e, sobre links, vira uma lente que inverte as cores.
+// Só com mouse, sem reduced-motion e fora do alto contraste (lá o navegador pintaria o ponto com a cor do fundo);
+// no resto, o cursor do sistema. O servidor e a hidratação não renderizam nada (os hooks começam em false).
 export function DotCursor() {
 	const fine = useFinePointer()
 	const reduced = usePrefersReducedMotion()
@@ -22,14 +23,12 @@ export function DotCursor() {
 
 function Dot() {
 	const dot = useRef<HTMLDivElement>(null)
-	const pill = useRef<HTMLDivElement>(null)
-	const pillText = useRef<HTMLSpanElement>(null)
+	const lens = useRef<HTMLDivElement>(null)
 
 	useEffect(() => {
 		const dotEl = dot.current
-		const pillEl = pill.current
-		const textEl = pillText.current
-		if (!dotEl || !pillEl || !textEl) return
+		const lensEl = lens.current
+		if (!dotEl || !lensEl) return
 		const html = document.documentElement
 		let x = 0
 		let y = 0
@@ -40,12 +39,17 @@ function Dot() {
 			frame = 0
 			const move = `translate3d(${x}px, ${y}px, 0)`
 			dotEl.style.transform = move
-			pillEl.style.transform = move
+			lensEl.style.transform = move
 		}
 
 		const show = (visible: boolean) => {
 			dotEl.dataset.visible = String(visible)
-			pillEl.dataset.visible = String(visible)
+			lensEl.dataset.visible = String(visible)
+		}
+
+		const setState = (state: CursorState) => {
+			dotEl.dataset.state = state
+			lensEl.dataset.state = state
 		}
 
 		// Toque não tem cursor. Caneta pairando conta como mouse: a seta já está escondida e ela precisa ver o ponto.
@@ -59,23 +63,9 @@ function Dot() {
 			if (!frame) frame = requestAnimationFrame(paint)
 		}
 
-		// Estado do alvo: rótulo (linha de projeto), campo de texto (o ponto some), link/botão (o ponto cresce).
-		const classify = (target: Element) => {
-			const label = target.closest<HTMLElement>(LABEL_HOLDER)?.dataset.cursorLabel
-			if (label) {
-				if (textEl.textContent !== label) textEl.textContent = label
-				pillEl.dataset.active = 'true'
-			} else {
-				pillEl.dataset.active = 'false'
-			}
-			dotEl.dataset.state = target.closest(TEXT_FIELDS)
-				? 'text'
-				: label
-					? 'label'
-					: target.closest(INTERACTIVE)
-						? 'link'
-						: ''
-		}
+		// Campo de texto: o ponto some e volta o cursor do sistema. Link ou botão: a lente abre.
+		const classify = (target: Element) =>
+			setState(target.closest(TEXT_FIELDS) ? 'text' : target.closest(INTERACTIVE) ? 'link' : '')
 		const onOver = (e: PointerEvent) => {
 			if (e.pointerType !== 'touch' && e.target instanceof Element) classify(e.target)
 		}
@@ -110,21 +100,15 @@ function Dot() {
 		}
 	}, [])
 
-	// O elemento de fora leva a posição; o de dentro cresce e encolhe por scale, sem disputar o mesmo transform.
+	// Dois elementos soltos no body: a lente precisa do próprio mix-blend-mode para misturar com a página (dentro de
+	// um pai com transform ela só misturaria com o pai). Em cada um, o de fora leva a posição e o de dentro o scale.
 	return (
 		<>
-			<div ref={dot} aria-hidden="true" data-cursor-dot data-visible="false" className={styles.dot}>
+			<div ref={lens} aria-hidden="true" data-cursor-lens data-visible="false" className={styles.lens}>
 				<span />
 			</div>
-			<div
-				ref={pill}
-				aria-hidden="true"
-				data-cursor-label-pill
-				data-visible="false"
-				data-active="false"
-				className={styles.pill}
-			>
-				<span ref={pillText} className={styles.bubble} />
+			<div ref={dot} aria-hidden="true" data-cursor-dot data-visible="false" className={styles.dot}>
+				<span />
 			</div>
 		</>
 	)

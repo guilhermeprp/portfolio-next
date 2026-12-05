@@ -191,19 +191,16 @@ test.describe('cursor de ponto', () => {
 		expect(await page.evaluate(() => getComputedStyle(document.body).cursor)).toBe('none')
 	})
 
-	test('sobre a linha de projeto, o rótulo aparece no idioma da página', async ({ page }) => {
-		await gotoDesktop(page, 'pt', 'no-preference')
-		const row = page.locator('#projects li').first()
-		// No meio da tela a entrada da linha (.turn-plate, ligada à rolagem) já terminou e ela tem o tamanho final.
-		await row.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
-		await expect.poll(async () => (await row.boundingBox())?.height ?? 0).toBeGreaterThan(40)
-		const box = (await row.boundingBox())!
-		await page.mouse.move(box.x + 40, box.y + box.height / 2)
-		await page.mouse.move(box.x + 60, box.y + box.height / 2)
-		// O primeiro projeto não tem linkNote, então o rótulo é o de visitar.
-		const pill = page.locator('[data-cursor-label-pill]')
-		await expect(pill).toHaveText('Visitar ↗')
-		await expect(pill).toHaveAttribute('data-active', 'true')
+	test('sobre um link a lente abre, e fora dele volta o ponto', async ({ page }) => {
+		await gotoDesktop(page, 'en', 'no-preference')
+		const lens = page.locator('[data-cursor-lens]')
+		const link = page.getByRole('link', { name: 'About' })
+		const box = (await link.boundingBox())!
+		await page.mouse.move(box.x + box.width / 2 - 4, box.y + box.height / 2)
+		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+		await expect(lens).toHaveAttribute('data-state', 'link')
+		await page.mouse.move(700, 600)
+		await expect(lens).toHaveAttribute('data-state', '')
 	})
 
 	test('com reduced-motion o ponto não existe e a seta do sistema fica', async ({ page }) => {

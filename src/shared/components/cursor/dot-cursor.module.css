@@ -1,7 +1,7 @@
 /* Acima de tudo, até do pre-loader (100): quando a tela abre (data-pl='3') a seta já sumiu e as metades pretas ainda
-   saem por 0,8 s. Antes disso o ponto fica em display: none (abaixo), então não aparece sobre o pre-loader. */
+   saem por 0,8 s. Antes disso o cursor fica em display: none (abaixo), então não aparece sobre o pre-loader. */
 .dot,
-.pill {
+.lens {
 	position: fixed;
 	top: 0;
 	left: 0;
@@ -14,109 +14,53 @@
 	will-change: transform;
 }
 
-/* Crimson: aparece tanto no fundo preto quanto no branco da linha de projeto invertida (3,95:1, acima dos 3:1 de gráficos). */
-.dot span {
+.dot span,
+.lens span {
 	position: absolute;
 	top: 0;
 	left: 0;
-
-	width: 12px;
-	height: 12px;
 	border-radius: 50%;
-	background-color: var(--red);
-
-	transform: translate(-50%, -50%) scale(1);
 	transition:
-		transform 0.25s cubic-bezier(0.33, 1, 0.68, 1),
+		transform 0.3s cubic-bezier(0.33, 1, 0.68, 1),
 		opacity 0.2s;
 }
 
-/* Anel do link: vazado, para não cobrir o texto do link. Escondido em repouso, abre por scale e opacidade. */
-.dot::after {
-	content: '';
-	position: absolute;
-	top: 0;
-	left: 0;
+/* Ponto crimson: aparece no fundo preto e no branco da linha de projeto invertida (3,95:1, acima dos 3:1 de gráficos). */
+.dot span {
+	width: 12px;
+	height: 12px;
+	background-color: var(--red);
+	transform: translate(-50%, -50%) scale(1);
+}
 
-	width: 36px;
-	height: 36px;
-	border: 1.5px solid var(--red);
-	border-radius: 50%;
+/* Lente: disco branco em difference, que inverte o que está embaixo (texto branco fica preto, fundo preto fica
+   branco). Em repouso fica do tamanho do ponto e invisível; sobre um link, cresce e o ponto some dentro dela. */
+.lens {
+	mix-blend-mode: difference;
+}
 
+.lens span {
+	width: 56px;
+	height: 56px;
+	background-color: #fff;
 	opacity: 0;
-	transform: translate(-50%, -50%) scale(0.3);
-	transition:
-		transform 0.25s cubic-bezier(0.33, 1, 0.68, 1),
-		opacity 0.2s;
+	transform: translate(-50%, -50%) scale(0.2);
+}
+
+.lens[data-visible='true'][data-state='link'] span {
+	opacity: 1;
+	transform: translate(-50%, -50%) scale(1);
 }
 
 .dot[data-visible='false'] span,
-.dot[data-visible='false']::after {
-	opacity: 0;
-}
-
-.dot[data-state='link'] span {
-	transform: translate(-50%, -50%) scale(0.5);
-}
-
-.dot[data-visible='true'][data-state='link']::after {
-	opacity: 1;
-	transform: translate(-50%, -50%) scale(1);
-}
-
-.dot[data-state='label'] span,
+.dot[data-state='link'] span,
 .dot[data-state='text'] span {
+	opacity: 0;
 	transform: translate(-50%, -50%) scale(0);
 }
 
-/* Durante o pre-loader o ponto fica oculto e vale o cursor dele. */
+/* Durante o pre-loader o cursor fica oculto e vale o dele. */
 :global(html[data-pl]:not([data-pl='3'])) .dot,
-:global(html[data-pl]:not([data-pl='3'])) .pill {
+:global(html[data-pl]:not([data-pl='3'])) .lens {
 	display: none;
-}
-
-/* Bola do rótulo, como no protótipo: vidro crimson translúcido com borda e texto miúdo em versalete.
-   Nasce do tamanho do ponto e cresce por scale; o fundo translúcido deixa ver o que está sob ela. */
-.bubble {
-	position: absolute;
-	top: 0;
-	left: 0;
-
-	display: flex;
-	align-items: center;
-	justify-content: center;
-
-	width: 64px;
-	height: 64px;
-	border: 1px solid color-mix(in srgb, var(--red) 80%, transparent);
-	border-radius: 50%;
-	/* Crimson a 15% sobre um vidro escuro: no fundo preto fica como no protótipo; sobre o print ou a linha branca
-	   de Projetos, o escuro por baixo mantém o texto legível. */
-	background:
-		linear-gradient(
-			color-mix(in srgb, var(--red) 15%, transparent),
-			color-mix(in srgb, var(--red) 15%, transparent)
-		),
-		rgb(8 2 4 / 0.6);
-	backdrop-filter: blur(4px);
-	padding: 0 8px;
-
-	font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
-	font-size: 10px;
-	line-height: 1.3;
-	letter-spacing: 0.1em;
-	text-align: center;
-	text-transform: uppercase;
-	color: hsl(220 30% 96%);
-
-	opacity: 0;
-	transform: translate(-50%, -50%) scale(0.2);
-	transition:
-		transform 0.25s cubic-bezier(0.33, 1, 0.68, 1),
-		opacity 0.2s;
-}
-
-.pill[data-active='true'][data-visible='true'] .bubble {
-	opacity: 1;
-	transform: translate(-50%, -50%) scale(1);
 }
