@@ -12,8 +12,6 @@ import { SectionTitle } from '../section-title'
 
 // Molas sem overshoot, suavizadas a partir do quickTo + power3 que existia antes (Fase 3).
 const MODAL_SPRING = { stiffness: 100, damping: 20, mass: 1 }
-const CURSOR_SPRING = { stiffness: 250, damping: 31.6, mass: 1 }
-const LABEL_SPRING = { stiffness: 300, damping: 34.6, mass: 1 }
 
 export default function Projects({ t }: { t: Dictionary['projects'] }) {
 	const [modal, setModal] = useState({ active: false, index: 0 })
@@ -25,28 +23,17 @@ export default function Projects({ t }: { t: Dictionary['projects'] }) {
 	const fine = useFinePointer()
 
 	const { attach: attachModal, moveTo: moveModal, jumpTo: jumpModal } = useSpringPoint(MODAL_SPRING)
-	const { attach: attachCursor, moveTo: moveCursor, jumpTo: jumpCursor } = useSpringPoint(CURSOR_SPRING)
-	const { attach: attachLabel, moveTo: moveLabel, jumpTo: jumpLabel } = useSpringPoint(LABEL_SPRING)
 
 	// Posição inicial: centro da viewport (igual ao top/left 50% de antes).
 	useEffect(() => {
 		const cx = window.innerWidth / 2
 		const cy = window.innerHeight / 2
 		jumpModal(cx, cy)
-		jumpCursor(cx, cy)
-		jumpLabel(cx, cy)
-	}, [jumpModal, jumpCursor, jumpLabel])
+	}, [jumpModal])
 
 	const moveItems = (x: number, y: number) => {
-		if (reduced) {
-			jumpModal(x, y)
-			jumpCursor(x, y)
-			jumpLabel(x, y)
-		} else {
-			moveModal(x, y)
-			moveCursor(x, y)
-			moveLabel(x, y)
-		}
+		if (reduced) jumpModal(x, y)
+		else moveModal(x, y)
 	}
 	// Arma as imagens no primeiro movimento sobre a seção, antes do hover num projeto, para já estarem baixadas.
 	const arm = () => {
@@ -81,6 +68,7 @@ export default function Projects({ t }: { t: Dictionary['projects'] }) {
 								index={index}
 								title={t.items[project.id].title}
 								kind={t.items[project.id].kind}
+								cursorLabel={project.linkNote ? t.viewCode : t.view}
 								url={project.url}
 								linkNote={project.linkNote}
 								newTab={t.newTab}
@@ -110,14 +98,6 @@ export default function Projects({ t }: { t: Dictionary['projects'] }) {
 							</div>
 						</div>
 					</div>
-					<div ref={attachCursor} className={styles.follow}>
-						<div aria-hidden="true" data-active={active} className={styles.cursor}></div>
-					</div>
-					<div ref={attachLabel} className={styles.follow}>
-						<div aria-hidden="true" data-active={active} className={styles.cursorLabel}>
-							{(PROJECTS[index] as ProjectData).linkNote ? t.viewCode : t.view}
-						</div>
-					</div>
 				</>
 			)}
 		</section>
@@ -128,6 +108,7 @@ function Project({
 	index,
 	title,
 	kind,
+	cursorLabel,
 	url,
 	linkNote,
 	newTab,
@@ -136,6 +117,7 @@ function Project({
 	index: number
 	title: string
 	kind: string
+	cursorLabel: string
 	url: string
 	linkNote?: string
 	newTab: string
@@ -159,6 +141,8 @@ function Project({
 	return (
 		<li
 			ref={row}
+			// O cursor global (DotCursor) lê este atributo e vira a pílula com o rótulo.
+			data-cursor-label={cursorLabel}
 			onMouseEnter={(e) => {
 				manageModal(true, index, e.clientX, e.clientY)
 			}}

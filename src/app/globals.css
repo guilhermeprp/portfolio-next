@@ -322,3 +322,16 @@ body {
 		transform: scaleX(0);
 	}
 }
+
+/* Cursor de ponto (DotCursor): só some a seta depois que o componente se ativa (html[data-cursor]) e fora do pre-loader. Campos de texto mantêm o cursor do sistema. */
+@media not (forced-colors: active) {
+	html[data-cursor]:is(:not([data-pl]), [data-pl='3']),
+	html[data-cursor]:is(:not([data-pl]), [data-pl='3']) * {
+		cursor: none !important;
+	}
+
+	html[data-cursor] :is(input, textarea, select, [contenteditable]:not([contenteditable='false'])),
+	html[data-cursor] :is(input, textarea, select, [contenteditable]:not([contenteditable='false'])) * {
+		cursor: auto !important;
+	}
+}

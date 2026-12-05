@@ -56,17 +56,13 @@
 	pointer-events: none;
 }
 
-/* Entrada e saída do modal, do cursor e do rótulo: o translate -50% centra no ponto que a mola move (o .follow). */
-.projects .modalContainer,
-.projects .cursor,
-.projects .cursorLabel {
+/* Entrada e saída do modal: o translate -50% centra no ponto que a mola move (o .follow). */
+.projects .modalContainer {
 	transform: translate(-50%, -50%) scale(0);
 	transition: transform 0.4s cubic-bezier(0.32, 0, 0.67, 0);
 }
 
-.projects .modalContainer[data-active='true'],
-.projects .cursor[data-active='true'],
-.projects .cursorLabel[data-active='true'] {
+.projects .modalContainer[data-active='true'] {
 	transform: translate(-50%, -50%) scale(1);
 	transition-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
 }
@@ -90,34 +86,6 @@
 
 .projects .modal img {
 	height: auto;
-}
-
-.projects .cursor,
-.projects .cursorLabel {
-	position: absolute;
-	top: 0;
-	left: 0;
-
-	display: flex;
-	align-items: center;
-	justify-content: center;
-
-	width: 80px;
-	height: 80px;
-	border-radius: 50%;
-	background-color: var(--dark-red);
-
-	font-family: var(--font-title), sans-serif;
-	font-size: 14px;
-	font-weight: 900;
-	letter-spacing: 0.02em;
-	color: var(--white);
-
-	pointer-events: none;
-}
-
-.projects .cursorLabel {
-	background-color: transparent;
 }
 
 /* Project Row */
@@ -217,8 +185,6 @@
 
 @media (prefers-reduced-motion: reduce) {
 	.projects .modalContainer,
-	.projects .cursor,
-	.projects .cursorLabel,
 	.projects .modalSlider,
 	.project::before,
 	.project .name,

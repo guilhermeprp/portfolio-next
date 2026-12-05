@@ -1,0 +1,102 @@
+/* Acima de tudo, até do pre-loader (100): quando a tela abre (data-pl='3') a seta já sumiu e as metades pretas ainda
+   saem por 0,8 s. Antes disso o ponto fica em display: none (abaixo), então não aparece sobre o pre-loader. */
+.dot,
+.pill {
+	position: fixed;
+	top: 0;
+	left: 0;
+	z-index: 101;
+
+	width: 0;
+	height: 0;
+
+	pointer-events: none;
+	will-change: transform;
+}
+
+/* Crimson: aparece tanto no fundo preto quanto no branco da linha de projeto invertida (3,95:1, acima dos 3:1 de gráficos). */
+.dot span {
+	position: absolute;
+	top: 0;
+	left: 0;
+
+	width: 12px;
+	height: 12px;
+	border-radius: 50%;
+	background-color: var(--red);
+
+	transform: translate(-50%, -50%) scale(1);
+	transition:
+		transform 0.25s cubic-bezier(0.33, 1, 0.68, 1),
+		opacity 0.2s;
+}
+
+/* Anel do link: vazado, para não cobrir o texto do link. Escondido em repouso, abre por scale e opacidade. */
+.dot::after {
+	content: '';
+	position: absolute;
+	top: 0;
+	left: 0;
+
+	width: 36px;
+	height: 36px;
+	border: 1.5px solid var(--red);
+	border-radius: 50%;
+
+	opacity: 0;
+	transform: translate(-50%, -50%) scale(0.3);
+	transition:
+		transform 0.25s cubic-bezier(0.33, 1, 0.68, 1),
+		opacity 0.2s;
+}
+
+.dot[data-visible='false'] span,
+.dot[data-visible='false']::after {
+	opacity: 0;
+}
+
+.dot[data-state='link'] span {
+	transform: translate(-50%, -50%) scale(0.5);
+}
+
+.dot[data-visible='true'][data-state='link']::after {
+	opacity: 1;
+	transform: translate(-50%, -50%) scale(1);
+}
+
+.dot[data-state='label'] span,
+.dot[data-state='text'] span {
+	transform: translate(-50%, -50%) scale(0);
+}
+
+/* Durante o pre-loader o ponto fica oculto e vale o cursor dele. */
+:global(html[data-pl]:not([data-pl='3'])) .dot,
+:global(html[data-pl]:not([data-pl='3'])) .pill {
+	display: none;
+}
+
+/* Pílula do rótulo (visual do antigo cursor de Projetos). O translate -50% centra no ponto. */
+.pill {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+
+	width: 80px;
+	height: 80px;
+	margin: -40px 0 0 -40px;
+	border-radius: 50%;
+	background-color: var(--dark-red);
+
+	font-family: var(--font-title), sans-serif;
+	font-size: 14px;
+	font-weight: 900;
+	letter-spacing: 0.02em;
+	color: var(--white);
+
+	opacity: 0;
+	transition: opacity 0.2s;
+}
+
+.pill[data-active='true'][data-visible='true'] {
+	opacity: 1;
+}

@@ -170,6 +170,54 @@ test('no desktop, cada linha de projeto é um link para o site', async ({ page }
 	}
 })
 
+test.describe('cursor de ponto', () => {
+	const gotoDesktop = async (page: Page, lang: 'pt' | 'en', reducedMotion: 'reduce' | 'no-preference') => {
+		await page.setViewportSize({ width: 1440, height: 900 })
+		await page.emulateMedia({ reducedMotion })
+		await skipPreLoader(page)
+		await page.goto(`/${lang}`)
+		await page.waitForFunction(() => (window as typeof window & { __plH?: number }).__plH === 1)
+	}
+
+	test('com mouse e animação, depois de mover o mouse existe o ponto e o html é marcado', async ({
+		page,
+	}) => {
+		await gotoDesktop(page, 'en', 'no-preference')
+		await page.mouse.move(300, 300)
+		await page.mouse.move(320, 320)
+		await expect(page.locator('html')).toHaveAttribute('data-cursor', '')
+		await expect(page.locator('[data-cursor-dot]')).toHaveCount(1)
+		await expect(page.locator('[data-cursor-dot]')).toHaveAttribute('data-visible', 'true')
+		expect(await page.evaluate(() => getComputedStyle(document.body).cursor)).toBe('none')
+	})
+
+	test('sobre a linha de projeto, o rótulo aparece no idioma da página', async ({ page }) => {
+		await gotoDesktop(page, 'pt', 'no-preference')
+		const row = page.locator('#projects li').first()
+		// No meio da tela a entrada da linha (.turn-plate, ligada à rolagem) já terminou e ela tem o tamanho final.
+		await row.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+		await expect.poll(async () => (await row.boundingBox())?.height ?? 0).toBeGreaterThan(40)
+		const box = (await row.boundingBox())!
+		await page.mouse.move(box.x + 40, box.y + box.height / 2)
+		await page.mouse.move(box.x + 60, box.y + box.height / 2)
+		// O primeiro projeto não tem linkNote, então o rótulo é o de visitar.
+		const pill = page.locator('[data-cursor-label-pill]')
+		await expect(pill).toHaveText('Visitar ↗')
+		await expect(pill).toHaveAttribute('data-active', 'true')
+	})
+
+	test('com reduced-motion o ponto não existe e a seta do sistema fica', async ({ page }) => {
+		await gotoDesktop(page, 'en', 'reduce')
+		// Os hooks começam em false: dá tempo de os efeitos rodarem antes de afirmar que o ponto não veio.
+		await page.waitForTimeout(500)
+		await page.mouse.move(300, 300)
+		await page.mouse.move(320, 320)
+		await expect(page.locator('[data-cursor-dot]')).toHaveCount(0)
+		await expect(page.locator('html')).not.toHaveAttribute('data-cursor')
+		expect(await page.evaluate(() => getComputedStyle(document.body).cursor)).not.toBe('none')
+	})
+})
+
 test.describe('404 no idioma do visitante', () => {
 	const MESSAGES = {
 		pt: { title: 'Página não encontrada', back: 'Ir para a página inicial' },
