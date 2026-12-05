@@ -1,57 +1,76 @@
-// Grimório procedural, sem arquivo de modelo: capas, lombada, miolo, ferragens, tiras e medalhão saem de geometrias do
+// Grimório procedural, fiel à referência (couro vermelho gasto, relevo gótico, tiras com fivela), com os metais em
+// off-white no lugar do dourado e o símbolo próprio no medalhão. Sem arquivo de modelo: tudo sai de geometrias do
 // three, mescladas por material para caber em poucas chamadas de desenho. A capa fica num Group com o pivô na
 // dobradiça (borda da lombada), pronta para abrir.
 import {
-	type BufferGeometry,
+	ACESFilmicToneMapping,
 	BoxGeometry,
+	type BufferGeometry,
 	Color,
 	CylinderGeometry,
+	DirectionalLight,
 	ExtrudeGeometry,
+	Float32BufferAttribute,
 	Group,
-	InstancedMesh,
+	HemisphereLight,
 	type Material,
 	Mesh,
 	MeshStandardMaterial,
 	Object3D,
 	Path,
+	PlaneGeometry,
+	PMREMGenerator,
+	type Scene,
 	Shape,
 	SphereGeometry,
 	TorusGeometry,
 	Vector2,
+	type WebGLRenderer,
 } from 'three'
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import {
-	GRIMOIRE_BOOK,
-	GRIMOIRE_COVER_WIDTH,
-	GRIMOIRE_MEDALLION,
-	GRIMOIRE_SPINE_BULGE,
-} from './grimoire-frame'
+	ARROWS,
+	arrowOutline,
+	BUTTONS,
+	COVER,
+	KNOBS,
+	LEAVES,
+	leafOutline,
+	MEDALLION,
+	type Point,
+	RIDGES,
+	ridgeOutline,
+	STRAP,
+} from './grimoire-cover'
+import { GRIMOIRE_BOOK, GRIMOIRE_SPINE_BULGE } from './grimoire-frame'
 import type { GrimoireTextures } from './grimoire-textures'
 
-const W = GRIMOIRE_BOOK.width
-const H = GRIMOIRE_BOOK.height
+const CW = COVER.width
+const H = COVER.height
+const T = COVER.thickness
 const D = GRIMOIRE_BOOK.depth
-const CW = GRIMOIRE_COVER_WIDTH
-// Espessura de cada capa.
-const T = 0.07
+const W = GRIMOIRE_BOOK.width
 // Borda das capas junto à lombada: é a dobradiça.
 const HINGE_X = -W / 2 + GRIMOIRE_SPINE_BULGE
 // A lombada é meio cilindro achatado em x: só avança GRIMOIRE_SPINE_BULGE para fora.
 const SPINE_SCALE = GRIMOIRE_SPINE_BULGE / (D / 2)
-// Altura das tiras, de cima e de baixo.
-const STRAP_Y = 0.64
-const STRAP_HEIGHT = 0.17
-// Medalhão: anel rúnico (toro achatado) e símbolo dentro dele.
-const RING_TUBE = 0.07
-const RING_RADIUS = GRIMOIRE_MEDALLION.radius - RING_TUBE
-// Raio interno do triângulo (e raio do círculo inscrito), na linha de centro do traço.
-const SYMBOL_INRADIUS = 0.13
-const SYMBOL_STROKE = 0.022
+// Face da frente da capa, em z do Group da dobradiça.
+const FRONT = T / 2
+const STRAP_TOP = FRONT + 0.03 + STRAP.thickness
 
 const OFF_WHITE = new Color().setHSL(220 / 360, 0.3, 0.96)
+// Tom do desgaste: `top` multiplica a face de cima e `glint`, a aresta. No couro, a aresta fica mais clara e
+// avermelhada. No metal, a face de cima é atenuada (o off-white não estoura sob a luz principal) e a aresta brilha.
+type Tone = { top: number; glint: [number, number, number] }
+const LEATHER_TONE: Tone = { top: 1, glint: [1.4, 0.85, 0.8] }
+const METAL_TONE: Tone = { top: 0.68, glint: [0.95, 0.95, 0.95] }
+const RING_TONE: Tone = { top: 0.4, glint: [0.75, 0.75, 0.75] }
+const CRIMSON = '#ff003c'
+
 // Estrela de 4 pontas do divisor do site (mesmo polígono do CSS, em frações de 0 a 1 com y para baixo).
-const STAR = [
+const STAR: Point[] = [
 	[0.5, 0],
 	[0.61, 0.39],
 	[1, 0.5],
@@ -60,7 +79,7 @@ const STAR = [
 	[0.39, 0.61],
 	[0, 0.5],
 	[0.39, 0.39],
-] as const
+]
 
 type Pose = {
 	x?: number
@@ -96,307 +115,485 @@ function merge(parts: BufferGeometry[]): BufferGeometry {
 	return merged
 }
 
-const relief = (depth: number, bevel = 0.005) => ({
+// UV plano na capa (coordenadas do Group da dobradiça: x de 0 a CW): o relevo pega a cor pintada sob ele.
+function planar(geometry: BufferGeometry): BufferGeometry {
+	const position = geometry.getAttribute('position')
+	const uv = geometry.getAttribute('uv')
+	for (let i = 0; i < position.count; i++) uv.setXY(i, position.getX(i) / CW, (position.getY(i) + H / 2) / H)
+	return geometry
+}
+
+// Desgaste que segue a geometria, em cor por vértice (multiplica a textura): o chanfro entre a frente e o lado fica
+// mais claro e avermelhado, como couro gasto na aresta; o lado reto perto do fundo escurece (AO falso); a face de cima
+// fica como está. `floor` é a altura do fundo (z da face onde a peça está apoiada).
+function wear(geometry: BufferGeometry, floor = FRONT, { top, glint }: Tone = LEATHER_TONE): BufferGeometry {
+	const normal = geometry.getAttribute('normal')
+	const position = geometry.getAttribute('position')
+	const colors = new Float32Array(position.count * 3)
+	for (let i = 0; i < position.count; i++) {
+		const nz = normal.getZ(i)
+		let color: [number, number, number] = [top, top, top]
+		if (nz < 0.95 && nz > 0.25) color = glint
+		else if (nz <= 0.25) {
+			const lift = Math.min(Math.max((position.getZ(i) - floor) / 0.03, 0), 1)
+			const shade = (0.45 + 0.4 * lift) * top
+			color = [shade, shade, shade]
+		}
+		colors.set(color, i * 3)
+	}
+	geometry.setAttribute('color', new Float32BufferAttribute(colors, 3))
+	return geometry
+}
+
+const relief = (depth: number, bevel = 0.006, curveSegments = 12, bevelSegments = 2) => ({
 	depth,
 	bevelEnabled: true,
 	bevelThickness: bevel,
 	bevelSize: bevel * 0.8,
-	bevelSegments: 2,
-	curveSegments: 24,
+	bevelSegments,
+	curveSegments,
 })
 
-function polygon(points: readonly (readonly [number, number])[]): Shape {
-	return new Shape(points.map(([x, y]) => new Vector2(x, y)))
+const polygon = (points: readonly Point[]) => new Shape(points.map(([x, y]) => new Vector2(x, y)))
+const hole = (points: readonly Point[]) => new Path(points.map(([x, y]) => new Vector2(x, y)))
+
+function rectRing(hw: number, hh: number, outer: number, inner: number): Shape {
+	const shape = polygon([
+		[-hw + outer, -hh + outer],
+		[hw - outer, -hh + outer],
+		[hw - outer, hh - outer],
+		[-hw + outer, hh - outer],
+	])
+	shape.holes.push(
+		hole([
+			[-hw + inner, -hh + inner],
+			[-hw + inner, hh - inner],
+			[hw - inner, hh - inner],
+			[hw - inner, -hh + inner],
+		]),
+	)
+	return shape
 }
 
-// Triângulo equilátero de ponta para cima com raio circunscrito `r`, centrado na origem.
-function triangle(r: number): [number, number][] {
-	return [90, 210, 330].map((deg) => {
-		const a = (deg * Math.PI) / 180
-		return [Math.cos(a) * r, Math.sin(a) * r]
-	})
-}
-
-// Anel achatado entre dois raios.
 function annulus(outer: number, inner: number): Shape {
 	const shape = new Shape().absarc(0, 0, outer, 0, Math.PI * 2, false)
 	shape.holes.push(new Path().absarc(0, 0, inner, 0, Math.PI * 2, true))
 	return shape
 }
 
-// Estrela do site com `size` de largura, centrada em (x, y).
-function star(size: number, x: number, y: number): Shape {
-	return polygon(STAR.map(([px, py]) => [x + (px - 0.5) * size, y + (0.5 - py) * size]))
+function roundedRect(w: number, h: number, r: number, path: Path): Path {
+	path.moveTo(-w / 2 + r, -h / 2)
+	path.lineTo(w / 2 - r, -h / 2)
+	path.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r)
+	path.lineTo(w / 2, h / 2 - r)
+	path.quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2)
+	path.lineTo(-w / 2 + r, h / 2)
+	path.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r)
+	path.lineTo(-w / 2, -h / 2 + r)
+	path.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2)
+	return path
 }
+
+// Moldura de cantos arredondados (fivelas, blocos do aro).
+function frameShape(w: number, h: number, bar: number, r: number): Shape {
+	const shape = roundedRect(w, h, r, new Shape()) as Shape
+	shape.holes.push(roundedRect(w - 2 * bar, h - 2 * bar, Math.max(r - bar, 0.004), new Path()))
+	return shape
+}
+
+// Meia esfera com a cúpula para +z.
+const dome = (segments = 8) =>
+	new SphereGeometry(1, segments, Math.ceil(segments / 2), 0, Math.PI * 2, 0, Math.PI / 2).rotateX(
+		Math.PI / 2,
+	)
+
+function triangle(r: number): Point[] {
+	return [90, 210, 330].map((deg) => [
+		Math.cos((deg * Math.PI) / 180) * r,
+		Math.sin((deg * Math.PI) / 180) * r,
+	])
+}
+
+const star = (size: number, x: number, y: number) =>
+	polygon(STAR.map(([px, py]) => [x + (px - 0.5) * size, y + (0.5 - py) * size]))
 
 // Símbolo próprio do medalhão: triângulo de traço, círculo inscrito e, no lugar da linha vertical, uma varinha que
 // sobe do meio da base até pouco acima do centro, com a estrela do site na ponta.
 function symbolGeometry(): BufferGeometry {
-	const half = SYMBOL_STROKE / 2
-	const frame = polygon(triangle(2 * (SYMBOL_INRADIUS + half)))
-	frame.holes.push(new Path(triangle(2 * (SYMBOL_INRADIUS - half)).map(([x, y]) => new Vector2(x, y))))
-	const base = -SYMBOL_INRADIUS
-	const tip = 0.035
+	const { inradius, stroke } = MEDALLION
+	const half = stroke / 2
+	const frame = polygon(triangle(2 * (inradius + half)))
+	frame.holes.push(hole(triangle(2 * (inradius - half))))
+	const base = -inradius
+	const tip = 0.04
 	const wand = polygon([
-		[-0.011, base],
-		[0.011, base],
-		[0.004, tip],
-		[-0.004, tip],
+		[-0.012, base],
+		[0.012, base],
+		[0.0045, tip],
+		[-0.0045, tip],
 	])
 	return merge([
-		place(new ExtrudeGeometry(frame, relief(0.012))),
-		place(new ExtrudeGeometry(annulus(SYMBOL_INRADIUS + half, SYMBOL_INRADIUS - half), relief(0.012))),
-		place(new ExtrudeGeometry(wand, relief(0.016, 0.004))),
-		place(new ExtrudeGeometry(star(0.14, 0, tip + 0.035), relief(0.022, 0.005))),
+		place(new ExtrudeGeometry(frame, relief(0.014))),
+		place(new ExtrudeGeometry(annulus(inradius + half, inradius - half), relief(0.014, 0.006, 24))),
+		place(new ExtrudeGeometry(wand, relief(0.018, 0.004))),
+		place(new ExtrudeGeometry(star(0.16, 0, tip + 0.04), relief(0.024, 0.005))),
 	])
 }
 
-// Cantoneira em "L" com chanfro. A quina fica na origem e os braços seguem +x e +y.
-function cornerGeometry(): BufferGeometry {
-	const arm = 0.24
-	const width = 0.075
-	const shape = polygon([
-		[0, 0],
-		[arm, 0],
-		[arm, width * 0.6],
-		[width, width],
-		[width * 0.6, arm],
-		[0, arm],
+// Aro largo do medalhão com blocos em relevo alto, alternando "O" e "I" como na referência. O fundo do aro fica mais
+// escuro que o topo dos blocos, como o canal da referência, para os blocos lerem mesmo de frente.
+function ringGeometry(origin: Pose): BufferGeometry {
+	const [inner, outer] = MEDALLION.ring
+	const base = wear(
+		place(new ExtrudeGeometry(annulus(outer, inner), relief(0.035, 0.012, 48)), origin),
+		FRONT,
+		RING_TONE,
+	)
+	const count = 24
+	const r = (outer + inner) / 2
+	const bar = polygon([
+		[-0.009, -0.026],
+		[0.009, -0.026],
+		[0.009, 0.026],
+		[-0.009, 0.026],
 	])
-	return new ExtrudeGeometry(shape, relief(0.012, 0.007))
-}
-
-// Fivela: moldura retangular arredondada.
-function buckleGeometry(): BufferGeometry {
-	const rounded = (w: number, h: number, r: number, path: Path) => {
-		path.moveTo(-w / 2 + r, -h / 2)
-		path.lineTo(w / 2 - r, -h / 2)
-		path.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r)
-		path.lineTo(w / 2, h / 2 - r)
-		path.quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2)
-		path.lineTo(-w / 2 + r, h / 2)
-		path.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r)
-		path.lineTo(-w / 2, -h / 2 + r)
-		path.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2)
-		return path
-	}
-	const shape = rounded(0.15, 0.25, 0.04, new Shape()) as Shape
-	shape.holes.push(rounded(0.1, 0.19, 0.025, new Path()))
-	return new ExtrudeGeometry(shape, relief(0.014, 0.006))
-}
-
-// Meia esfera com a cúpula para +z.
-const dome = () => new SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2)
-
-// Faixa em volta da lombada (meio cilindro aberto, achatado como ela).
-function spineBand(y: number, height: number, lift: number): BufferGeometry {
-	const r = D / 2 + lift
-	return place(new CylinderGeometry(r, r, height, 24, 1, true, Math.PI, Math.PI), {
-		x: HINGE_X,
-		y,
-		sx: (GRIMOIRE_SPINE_BULGE + lift) / r,
+	const blocks = Array.from({ length: count }, (_, i) => {
+		const a = (i / count) * Math.PI * 2 + Math.PI / 2
+		const shape = i % 2 ? bar : frameShape(0.075, 0.052, 0.014, 0.014)
+		const block = place(new ExtrudeGeometry(shape, relief(0.014, 0.004, 3, 1)), {
+			x: Math.cos(a) * r,
+			y: Math.sin(a) * r,
+			z: 0.047,
+			rz: a - Math.PI / 2,
+		})
+		return wear(place(block, origin), FRONT + 0.047, METAL_TONE)
 	})
+	return merge([base, ...blocks])
 }
 
-// Nervura da lombada: meio toro achatado como ela.
-function spineRib(y: number): BufferGeometry {
-	const rib = new TorusGeometry(D / 2, 0.022, 6, 24, Math.PI).rotateX(Math.PI / 2).rotateY(-Math.PI / 2)
-	return place(rib, { x: HINGE_X, y, sx: SPINE_SCALE })
-}
-
-// Corte das páginas: u acompanha a espessura do miolo, então as listras da textura ficam paralelas às capas.
-function pagesGeometry(): BufferGeometry {
-	const width = CW - 0.035
-	const depth = D - 2 * T
-	const pages = new BoxGeometry(width, H - 0.08, depth)
-	const position = pages.getAttribute('position')
-	const uv = pages.getAttribute('uv')
-	for (let i = 0; i < position.count; i++) {
-		uv.setXY(i, (position.getZ(i) + depth / 2) / depth, (position.getX(i) + position.getY(i) + 2) / 4)
+// Lua crescente aberta para `dir` (1 = direita): o círculo menos um círculo deslocado.
+function crescent(r: number, dir: number): Shape {
+	const d = r * 0.55
+	const ri = r * 0.85
+	const ix = (r * r - ri * ri + d * d) / (2 * d)
+	const iy = Math.sqrt(Math.max(r * r - ix * ix, 0))
+	const outerStart = Math.atan2(iy, ix)
+	const innerStart = Math.atan2(iy, ix - d)
+	const n = 16
+	const points: Point[] = []
+	for (let i = 0; i <= n; i++) {
+		const a = outerStart + ((Math.PI * 2 - 2 * outerStart) * i) / n
+		points.push([Math.cos(a) * r * dir, Math.sin(a) * r])
 	}
-	return place(pages, { x: HINGE_X + width / 2 })
+	for (let i = 0; i <= n; i++) {
+		const a = Math.PI * 2 - innerStart - ((Math.PI * 2 - 2 * innerStart) * i) / n
+		points.push([(d + Math.cos(a) * ri) * dir, Math.sin(a) * ri])
+	}
+	return polygon(points)
 }
 
-type Materials = Record<'coverLeather' | 'leather' | 'pages' | 'metal' | 'runes' | 'crimson', Material>
+// Bolinhas e luas acima (side 1) e abaixo (side -1) do medalhão, em coordenadas centradas na capa.
+function ornament(side: number): BufferGeometry[] {
+	const y = 0.79 * side
+	return [
+		place(dome(12), { y: y + 0.03 * side, sx: 0.03, sy: 0.03, sz: 0.026 }),
+		place(dome(12), { y: y - 0.03 * side, sx: 0.024, sy: 0.024, sz: 0.02 }),
+		place(new ExtrudeGeometry(crescent(0.03, -1), relief(0.012, 0.005, 4)), { x: -0.055, y }),
+		place(new ExtrudeGeometry(crescent(0.03, 1), relief(0.012, 0.005, 4)), { x: 0.055, y }),
+	]
+}
+
+// Cantoneira em "L" com degrau. Quina na origem, braços em +x e +y.
+const CORNER: Point[] = [
+	[0, 0],
+	[0.19, 0],
+	[0.19, 0.045],
+	[0.095, 0.045],
+	[0.095, 0.07],
+	[0.07, 0.07],
+	[0.07, 0.095],
+	[0.045, 0.095],
+	[0.045, 0.19],
+	[0, 0.19],
+]
+
+type Materials = Record<
+	'cover' | 'leather' | 'pages' | 'metal' | 'metalBody' | 'strap' | 'strapBody' | 'gem',
+	Material
+>
 
 function createMaterials(textures: GrimoireTextures): Materials {
-	const metal = { color: OFF_WHITE, metalness: 1, roughness: 0.35 }
+	const strap = { map: textures.strap.color, normalMap: textures.strap.normal, roughness: 0.6 }
+	const metal = { color: OFF_WHITE, metalness: 0.5, roughness: 0.5, envMapIntensity: 0.3 }
 	return {
-		coverLeather: new MeshStandardMaterial({
-			map: textures.cover,
-			normalMap: textures.coverNormal,
-			roughness: 0.75,
+		cover: new MeshStandardMaterial({
+			map: textures.cover.color,
+			normalMap: textures.cover.normal,
+			roughness: 0.68,
+			vertexColors: true,
 		}),
 		leather: new MeshStandardMaterial({
-			map: textures.leather,
-			normalMap: textures.leatherNormal,
-			roughness: 0.75,
+			map: textures.leather.color,
+			normalMap: textures.leather.normal,
+			roughness: 0.7,
 		}),
 		pages: new MeshStandardMaterial({ map: textures.pages, roughness: 0.9 }),
-		metal: new MeshStandardMaterial(metal),
-		runes: new MeshStandardMaterial({ ...metal, map: textures.runes }),
-		crimson: new MeshStandardMaterial({
-			color: '#4a0613',
-			roughness: 0.6,
-			emissive: '#ff003c',
-			emissiveIntensity: 0.1,
+		// Acetinado: o off-white não estoura e os blocos do aro e o símbolo leem de frente.
+		metal: new MeshStandardMaterial({ ...metal, vertexColors: true }),
+		metalBody: new MeshStandardMaterial(metal),
+		strap: new MeshStandardMaterial({ ...strap, vertexColors: true }),
+		strapBody: new MeshStandardMaterial(strap),
+		gem: new MeshStandardMaterial({
+			color: CRIMSON,
+			emissive: CRIMSON,
+			emissiveIntensity: 0.6,
+			roughness: 0.15,
 		}),
 	}
 }
 
-// Capa da frente, em coordenadas do Group da dobradiça: x a partir da lombada, z = 0 no meio da espessura.
-function buildCover(materials: Materials): Group {
+// Capa da frente, em coordenadas do Group da dobradiça: x de 0 (lombada) a CW, z = 0 no meio da espessura.
+function buildCover(m: Materials): Group {
 	const cover = new Group()
 	cover.position.set(HINGE_X, 0, D / 2 - T / 2)
-	const front = T / 2
-	const medallion = { x: CW / 2, y: GRIMOIRE_MEDALLION.y }
+	// Do desenho da capa (centrado) para o Group.
+	const at = (x: number, y: number, z = FRONT): Pose => ({ x: x + CW / 2, y, z })
+	const raised = (outline: Point[], depth: number) =>
+		wear(place(new ExtrudeGeometry(polygon(outline), relief(depth, 0.009, 1)), at(0, 0)))
 
-	cover.add(
-		new Mesh(place(new RoundedBoxGeometry(CW, H, T, 2, 0.025), { x: CW / 2 }), materials.coverLeather),
-	)
-
+	// Couro: placa, aro externo, faixa interna, cantoneiras, aro do medalhão, ornamentos góticos, botões e calombos.
 	const corners = [
-		{ x: 0.02, y: -H / 2 + 0.02, rz: 0 },
-		{ x: CW - 0.02, y: -H / 2 + 0.02, rz: Math.PI / 2 },
-		{ x: CW - 0.02, y: H / 2 - 0.02, rz: Math.PI },
-		{ x: 0.02, y: H / 2 - 0.02, rz: -Math.PI / 2 },
+		[-1, -1, 0],
+		[1, -1, Math.PI / 2],
+		[1, 1, Math.PI],
+		[-1, 1, -Math.PI / 2],
+	].map(([sx, sy, rz]) =>
+		wear(
+			place(new ExtrudeGeometry(polygon(CORNER), relief(0.03, 0.01, 1)), {
+				...at(sx * (CW / 2 - 0.005), sy * (H / 2 - 0.005), FRONT + 0.005),
+				rz,
+			}),
+			FRONT + 0.005,
+		),
+	)
+	const leather = [
+		wear(place(new RoundedBoxGeometry(CW, H, T, 2, 0.03), { x: CW / 2 }), -Infinity),
+		wear(
+			place(new ExtrudeGeometry(rectRing(CW / 2, H / 2, 0.004, COVER.rim), relief(0.03, 0.012, 1)), at(0, 0)),
+		),
+		wear(
+			place(
+				new ExtrudeGeometry(rectRing(CW / 2, H / 2, COVER.track, COVER.inner), relief(0.022, 0.009, 1)),
+				at(0, 0),
+			),
+		),
+		...corners,
+		wear(
+			place(
+				new ExtrudeGeometry(
+					annulus(MEDALLION.surround[1], MEDALLION.surround[0]),
+					relief(0.02, 0.008, 40, 1),
+				),
+				at(0, MEDALLION.y),
+			),
+		),
+		...RIDGES.map((r) => raised(ridgeOutline(r), 0.02)),
+		...ARROWS.map((a) => raised(arrowOutline(a), 0.018)),
+		...LEAVES.map((l) => raised(leafOutline(l), 0.012)),
+		...BUTTONS.flatMap(([x, y]) => [
+			wear(place(new TorusGeometry(0.036, 0.009, 6, 20), at(x, y, FRONT + 0.004))),
+			wear(place(dome(), { ...at(x, y), sx: 0.02, sy: 0.02, sz: 0.018 })),
+		]),
+		...KNOBS.map(([x, y]) => wear(place(dome(), { ...at(x, y), sx: 0.03, sy: 0.03, sz: 0.024 }))),
+	].map(planar)
+	cover.add(new Mesh(merge(leather), m.cover))
+
+	// Forro do lado de dentro: couro liso (aparece quando o livro abre).
+	cover.add(
+		new Mesh(
+			place(new PlaneGeometry(CW - 0.03, H - 0.03), { x: CW / 2, z: -T / 2 - 0.002, ry: Math.PI }),
+			m.leather,
+		),
+	)
+
+	// Metal off-white: aro e símbolo do medalhão, ornamentos, cravos e argolas.
+	const rivet = (x: number, y: number, r: number, z = FRONT) =>
+		place(dome(), { ...at(x, y, z), sx: r, sy: r, sz: r * 0.8 })
+	const discRivets: Point[] = [
+		[-0.13, 0.22],
+		[0.13, 0.22],
+		[0, -0.25],
+		[-0.24, -0.17],
+		[0.24, -0.17],
 	]
-	// Argolas na borda da frente, onde as tiras da direita se prendem.
-	const rings = [STRAP_Y, -STRAP_Y].map((y) =>
-		place(new TorusGeometry(0.085, 0.014, 8, 20, Math.PI), { x: CW + 0.025, y, rz: -Math.PI / 2 }),
-	)
+	const metal = [
+		place(symbolGeometry(), at(0, MEDALLION.y)),
+		...[1, -1].flatMap(ornament).map((g) => place(g, at(0, 0))),
+		...discRivets.map(([x, y]) => rivet(x, y + MEDALLION.y, 0.017)),
+		// Cravos pequenos ao longo da moldura.
+		...[-0.45, -0.2, 0.2, 0.45].flatMap((x) => [
+			rivet(x, H / 2 - 0.088, 0.014),
+			rivet(x, -H / 2 + 0.088, 0.014),
+		]),
+		...[0.12, 0.78, -0.12, -0.78].flatMap((y) => [rivet(-0.6225, y, 0.014), rivet(0.6225, y, 0.014)]),
+		// Cravos grandes das tiras.
+		rivet(-0.53, STRAP.y, 0.048, STRAP_TOP),
+		rivet(-0.53, -STRAP.y, 0.048, STRAP_TOP),
+		rivet(0.52, STRAP.y, 0.046, STRAP_TOP),
+		rivet(0.47, -STRAP.y, 0.044, STRAP_TOP),
+		rivet(0.6, -STRAP.y, 0.044, STRAP_TOP),
+		// Rebite em cada cantoneira.
+		...[
+			[-1, -1],
+			[1, -1],
+			[1, 1],
+			[-1, 1],
+		].map(([sx, sy]) => rivet(sx * (CW / 2 - 0.135), sy * (H / 2 - 0.028), 0.018, FRONT + 0.045)),
+		// Argolas grossas na borda da frente, onde as tiras da direita se prendem.
+		...[STRAP.y, -STRAP.y].map((y) =>
+			place(new TorusGeometry(0.11, 0.02, 10, 24, Math.PI), { x: CW + 0.05, y, rz: -Math.PI / 2 }),
+		),
+	]
 	cover.add(
 		new Mesh(
-			merge([
-				...corners.map((pose) => place(cornerGeometry(), { ...pose, z: front })),
-				place(symbolGeometry(), { ...medallion, z: front }),
-				...rings,
-			]),
-			materials.metal,
+			merge([ringGeometry(at(0, MEDALLION.y)), ...metal.map((g) => wear(g, FRONT, METAL_TONE))]),
+			m.metal,
 		),
 	)
 
-	cover.add(
-		new Mesh(
-			place(new TorusGeometry(RING_RADIUS, RING_TUBE, 12, 96), { ...medallion, z: front + 0.01, sz: 0.45 }),
-			materials.runes,
+	// Tiras de couro vermelho: as da esquerda vêm da lombada; as da direita passam por um passador até a argola.
+	const strapFloor = FRONT + 0.03
+	const strap = (length: number, x: number, y: number) =>
+		wear(
+			place(
+				new RoundedBoxGeometry(length, STRAP.height, STRAP.thickness, 2, 0.012),
+				at(x, y, strapFloor + STRAP.thickness / 2),
+			),
+			strapFloor,
+		)
+	const straps = [STRAP.y, -STRAP.y].flatMap((y) => [
+		strap(0.32, -CW / 2 + 0.16, y),
+		strap(0.36, CW / 2 - 0.14, y),
+		wear(
+			place(new RoundedBoxGeometry(0.04, STRAP.height, T + 0.1, 2, 0.012), { x: CW + 0.01, y }),
+			-Infinity,
 		),
-	)
-
-	const strap = (length: number) => new RoundedBoxGeometry(length, STRAP_HEIGHT, 0.025, 1, 0.008)
-	const straps = [STRAP_Y, -STRAP_Y].flatMap((y) => [
-		// Esquerda: vem da lombada e passa por um passador.
-		place(strap(0.44), { x: 0.22, y, z: front + 0.0125 }),
-		place(new RoundedBoxGeometry(0.05, STRAP_HEIGHT + 0.04, 0.04, 1, 0.01), { x: 0.34, y, z: front + 0.02 }),
-		// Direita: aba presa à argola da borda da frente.
-		place(strap(0.36), { x: CW - 0.16, y, z: front + 0.0125 }),
-		place(new RoundedBoxGeometry(0.03, STRAP_HEIGHT - 0.02, T + 0.05, 1, 0.01), { x: CW + 0.005, y }),
+		wear(
+			place(new RoundedBoxGeometry(0.045, STRAP.height + 0.05, 0.05, 2, 0.012), at(0.66, y, FRONT + 0.05)),
+			strapFloor,
+		),
 	])
-	cover.add(new Mesh(merge(straps), materials.crimson))
+	cover.add(new Mesh(merge(straps), m.strap))
 
-	cover.add(buildRivets(materials.metal, front))
+	// Gema crimson abaixo do medalhão.
+	const gem = polygon([
+		[0, 0.075],
+		[0.032, 0],
+		[0, -0.075],
+		[-0.032, 0],
+	])
+	cover.add(
+		new Mesh(place(new ExtrudeGeometry(gem, relief(0.012, 0.012, 1)), at(0, -0.63, FRONT + 0.01)), m.gem),
+	)
 	return cover
 }
 
-// Rebites da capa num InstancedMesh: borda da moldura, cravos das tiras e um em cada cantoneira.
-function buildRivets(material: Material, front: number): InstancedMesh {
-	const rivets: [number, number, number, number][] = []
-	const inset = 0.11
-	for (let i = 0; i <= 4; i++) {
-		const x = inset + 0.05 + ((CW - 2 * inset - 0.1) * i) / 4
-		rivets.push([x, H / 2 - inset, front, 0.014], [x, -H / 2 + inset, front, 0.014])
-	}
-	for (let i = 1; i <= 5; i++) {
-		const y = -H / 2 + inset + ((H - 2 * inset) * i) / 6
-		if (Math.abs(Math.abs(y) - STRAP_Y) < 0.12) continue
-		rivets.push([inset, y, front, 0.014], [CW - inset, y, front, 0.014])
-	}
-	for (const [x, y] of [
-		[0.07, -H / 2 + 0.07],
-		[CW - 0.07, -H / 2 + 0.07],
-		[CW - 0.07, H / 2 - 0.07],
-		[0.07, H / 2 - 0.07],
-	]) {
-		rivets.push([x, y, front + 0.018, 0.016])
-	}
-	const strapFront = front + 0.025
-	rivets.push(
-		[0.16, STRAP_Y, strapFront, 0.042],
-		[0.16, -STRAP_Y, strapFront, 0.042],
-		[CW - 0.17, STRAP_Y, strapFront, 0.04],
-		[CW - 0.25, -STRAP_Y, strapFront, 0.038],
-		[CW - 0.11, -STRAP_Y, strapFront, 0.038],
-	)
-	// Quatro cravos pequenos dentro do medalhão, entre o anel e o símbolo.
-	for (const angle of [45, 135, 225, 315]) {
-		const a = (angle * Math.PI) / 180
-		rivets.push([CW / 2 + Math.cos(a) * 0.24, GRIMOIRE_MEDALLION.y + Math.sin(a) * 0.24, front, 0.012])
-	}
-
-	const mesh = new InstancedMesh(dome(), material, rivets.length)
-	rivets.forEach(([x, y, z, r], i) => {
-		dummy.position.set(x, y, z)
-		dummy.rotation.set(0, 0, 0)
-		dummy.scale.set(r, r, r * 0.75)
-		dummy.updateMatrix()
-		mesh.setMatrixAt(i, dummy.matrix)
-	})
-	return mesh
-}
-
-// Corpo: contracapa, lombada com nervuras, miolo, fivelas e a parte das tiras que dá a volta na lombada.
-function buildBody(materials: Materials): Group {
+// Corpo: contracapa, lombada com placa oval, faixas das pontas, tiras, fivelas, cravos e o miolo.
+function buildBody(m: Materials): Group {
 	const body = new Group()
-	const backZ = -D / 2 + T / 2
+	const spineX = -W / 2
+	// Superfície da lombada na profundidade z.
+	const spineAt = (z: number) =>
+		HINGE_X - GRIMOIRE_SPINE_BULGE * Math.sqrt(Math.max(1 - (z / (D / 2)) ** 2, 0))
+	const band = (y: number, height: number, lift: number) => {
+		const r = D / 2 + lift
+		return place(new CylinderGeometry(r, r, height, 20, 1, true, Math.PI, Math.PI), {
+			x: HINGE_X,
+			y,
+			sx: (GRIMOIRE_SPINE_BULGE + lift) / r,
+		})
+	}
 
 	body.add(
 		new Mesh(
 			merge([
-				place(new RoundedBoxGeometry(CW, H, T, 2, 0.025), { x: HINGE_X + CW / 2, z: backZ }),
-				place(new CylinderGeometry(D / 2, D / 2, H - 0.01, 24, 1, false, Math.PI, Math.PI), {
+				place(new RoundedBoxGeometry(CW, H, T, 2, 0.03), { x: HINGE_X + CW / 2, z: -D / 2 + T / 2 }),
+				place(new CylinderGeometry(D / 2, D / 2, H - 0.01, 20, 1, false, Math.PI, Math.PI), {
 					x: HINGE_X,
 					sx: SPINE_SCALE,
 				}),
-				...[0.9, 0.42, -0.42, -0.9].map(spineRib),
 			]),
-			materials.leather,
-		),
-	)
-	body.add(new Mesh(pagesGeometry(), materials.pages))
-
-	const spineX = -W / 2
-	const studs = [0.2, -0.2, 0.8, -0.8].map((y) =>
-		place(dome(), { x: spineX - 0.004, y, sx: 0.028, sy: 0.028, sz: 0.022, ry: -Math.PI / 2 }),
-	)
-	body.add(
-		new Mesh(
-			merge([
-				...[STRAP_Y, -STRAP_Y].map((y) => place(buckleGeometry(), { x: spineX - 0.01, y, ry: -Math.PI / 2 })),
-				...studs,
-				place(new ExtrudeGeometry(star(0.09, 0, 0), relief(0.012, 0.004)), {
-					x: spineX - 0.012,
-					ry: -Math.PI / 2,
-				}),
-			]),
-			materials.metal,
+			m.leather,
 		),
 	)
 
-	const oval = new Shape().absellipse(0, 0, 0.1, 0.3, 0, Math.PI * 2, false, 0)
+	// Miolo: u acompanha a espessura, então as listras do corte ficam paralelas às capas.
+	const pagesWidth = CW - 0.04
+	const pagesDepth = D - 2 * T
+	const pages = new BoxGeometry(pagesWidth, H - 0.1, pagesDepth)
+	const position = pages.getAttribute('position')
+	const uv = pages.getAttribute('uv')
+	for (let i = 0; i < position.count; i++) uv.setXY(i, (position.getZ(i) + pagesDepth / 2) / pagesDepth, 0.5)
+	body.add(new Mesh(place(pages, { x: HINGE_X + pagesWidth / 2 }), m.pages))
+
+	// Placa oval: UV esticado no retângulo dela, para pegar a borda clara e o centro escuro da textura da tira.
+	const oval = new ExtrudeGeometry(
+		new Shape().absellipse(0, 0, 0.15, 0.34, 0, Math.PI * 2, false, 0),
+		relief(0.02, 0.012, 32),
+	)
+	const ovalPosition = oval.getAttribute('position')
+	const ovalUv = oval.getAttribute('uv')
+	for (let i = 0; i < ovalPosition.count; i++) {
+		ovalUv.setXY(i, ovalPosition.getX(i) / 0.3 + 0.5, ovalPosition.getY(i) / 0.68 + 0.5)
+	}
 	body.add(
 		new Mesh(
 			merge([
-				...[STRAP_Y, -STRAP_Y].map((y) => spineBand(y, STRAP_HEIGHT, 0.012)),
-				...[STRAP_Y, -STRAP_Y].map((y) =>
-					place(new RoundedBoxGeometry(0.44, STRAP_HEIGHT, 0.025, 1, 0.008), {
-						x: HINGE_X + 0.22,
+				band(H / 2 - 0.06, 0.1, 0.012),
+				band(-H / 2 + 0.06, 0.1, 0.012),
+				band(STRAP.y, STRAP.height, 0.035),
+				band(-STRAP.y, STRAP.height, 0.035),
+				...[STRAP.y, -STRAP.y].map((y) =>
+					place(new RoundedBoxGeometry(0.32, STRAP.height, STRAP.thickness, 2, 0.012), {
+						x: HINGE_X + 0.16,
 						y,
-						z: -D / 2 - 0.0125,
+						z: -D / 2 - STRAP.thickness / 2,
 					}),
 				),
-				place(new ExtrudeGeometry(oval, relief(0.012, 0.006)), { x: spineX - 0.002, ry: -Math.PI / 2 }),
+				place(oval, { x: spineX + 0.012, ry: -Math.PI / 2 }),
 			]),
-			materials.crimson,
+			m.strapBody,
+		),
+	)
+
+	const stud = (y: number, z: number, r: number, lift = 0) =>
+		place(dome(), { x: spineAt(z) - lift, y, z, sx: r, sy: r, sz: r * 0.8, ry: -Math.PI / 2 })
+	const small = [0.86, 0.75, 0.42, -0.42, -0.75, -0.86].flatMap((y) => [
+		stud(y, 0.1, 0.013),
+		stud(y, -0.1, 0.013),
+	])
+	body.add(
+		new Mesh(
+			merge([
+				...[STRAP.y, -STRAP.y].flatMap((y) => [
+					// Fivela grande por cima da tira, com o cravo no meio.
+					place(new ExtrudeGeometry(frameShape(0.24, 0.27, 0.032, 0.05), relief(0.02, 0.008, 6)), {
+						x: spineAt(0.04) - 0.04,
+						y,
+						z: 0.04,
+						ry: -Math.PI / 2,
+					}),
+					stud(y, 0.04, 0.05, 0.04),
+				]),
+				stud(0.2, 0, 0.045, 0.035),
+				stud(-0.2, 0, 0.045, 0.035),
+				place(new ExtrudeGeometry(star(0.1, 0, 0), relief(0.012, 0.004, 1)), {
+					x: spineX - 0.03,
+					ry: -Math.PI / 2,
+				}),
+				...small,
+			]),
+			m.metalBody,
 		),
 	)
 	return body
@@ -414,4 +611,23 @@ export function buildGrimoire(textures: GrimoireTextures): GrimoireModel {
 	const cover = buildCover(materials)
 	root.add(buildBody(materials), cover)
 	return { root, cover }
+}
+
+// Luz quente do alto à esquerda, rasante o bastante para o relevo ler; preenchimento de frente para o vermelho do
+// painel; contorno crimson atrás à direita; reflexos de uma sala neutra nos metais.
+export function lightGrimoire(scene: Scene, renderer: WebGLRenderer): void {
+	renderer.toneMapping = ACESFilmicToneMapping
+	renderer.toneMappingExposure = 0.9
+	scene.add(new HemisphereLight('#fff4ee', '#2a0008', 0.3))
+	const key = new DirectionalLight('#fff1e6', 2.2)
+	key.position.set(-4, 3, 3)
+	const fill = new DirectionalLight('#ffe9e4', 0.55)
+	fill.position.set(1, 0.5, 5)
+	const rim = new DirectionalLight(CRIMSON, 2.2)
+	rim.position.set(3, 1, -4)
+	scene.add(key, fill, rim)
+	const pmrem = new PMREMGenerator(renderer)
+	scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+	scene.environmentIntensity = 0.45
+	pmrem.dispose()
 }

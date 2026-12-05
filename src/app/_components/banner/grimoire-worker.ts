@@ -1,20 +1,11 @@
-// Desenha o grimÃ³rio num OffscreenCanvas, fora da thread principal, como a nÃ©voa (mist-worker.ts): criar o contexto e
-// compilar os shaders do three esperam a GPU, e aqui essa espera nÃ£o trava a pÃ¡gina. A thread principal manda o tamanho
-// e, a cada quadro, o `dt`, se o livro estÃ¡ aberto e o ponteiro; molas, estado e render ficam aqui.
-// O livro ainda nÃ£o abre (a dobradiÃ§a entra depois): fechado, ele sÃ³ se inclina seguindo o ponteiro.
-import {
-	ACESFilmicToneMapping,
-	DirectionalLight,
-	HemisphereLight,
-	PerspectiveCamera,
-	PMREMGenerator,
-	Scene,
-	WebGLRenderer,
-} from 'three'
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+// Desenha o grimório num OffscreenCanvas, fora da thread principal, como a névoa (mist-worker.ts): criar o contexto e
+// compilar os shaders do three esperam a GPU, e aqui essa espera não trava a página. A thread principal manda o tamanho
+// e, a cada quadro, o `dt`, se o livro está aberto e o ponteiro; molas, estado e render ficam aqui.
+// O livro ainda não abre (a dobradiça entra depois): fechado, ele só se inclina seguindo o ponteiro.
+import { PerspectiveCamera, Scene, WebGLRenderer } from 'three'
 import { createSpring } from '@/shared/lib/spring'
 import { GRIMOIRE_CAMERA, GRIMOIRE_YAW } from './grimoire-frame'
-import { buildGrimoire, type GrimoireModel } from './grimoire-model'
+import { buildGrimoire, type GrimoireModel, lightGrimoire } from './grimoire-model'
 import { createGrimoireTextures } from './grimoire-textures'
 
 export type GrimoireFrame = { dt: number; open: boolean; pointer: [number, number]; seq: number }
@@ -22,20 +13,18 @@ export type ToGrimoireWorker =
 	| { canvas: OffscreenCanvas; size: [number, number]; textureSize: number }
 	| { size: [number, number] }
 	| { frame: GrimoireFrame }
-// `drawn`: o primeiro quadro estÃ¡ no canvas (de novo depois de `lost`). `idle`: tudo parou no quadro `seq`.
+// `drawn`: o primeiro quadro está no canvas (de novo depois de `lost`). `idle`: tudo parou no quadro `seq`.
 export type FromGrimoireWorker = 'drawn' | 'failed' | 'lost' | { idle: number }
 
-// O tsconfig usa os tipos do DOM; do escopo do worker sÃ³ precisamos destes dois.
+// O tsconfig usa os tipos do DOM; do escopo do worker só precisamos destes dois.
 const scope = self as unknown as {
 	postMessage: (message: FromGrimoireWorker) => void
 	onmessage: ((event: MessageEvent<ToGrimoireWorker>) => void) | null
 }
 
-// InclinaÃ§Ã£o mÃ¡xima seguindo o ponteiro, em radianos (cerca de 8Â°).
+// Inclinação máxima seguindo o ponteiro, em radianos (cerca de 8°).
 const TILT = 0.14
 const TILT_SPRING = { stiffness: 90, damping: 20, mass: 1 }
-const CRIMSON = '#ff003c'
-const OFF_WHITE = '#f3f5f9'
 
 let renderer: WebGLRenderer | null = null
 let model: GrimoireModel | null = null
@@ -47,24 +36,13 @@ const tiltY = createSpring(TILT_SPRING)
 
 const reply = (message: FromGrimoireWorker) => scope.postMessage(message)
 
-// Luz do alto Ã  esquerda em off-white, contorno crimson atrÃ¡s Ã  direita e reflexos de uma sala neutra nos metais.
 function buildScene(webgl: WebGLRenderer, textureSize: number): void {
 	camera.position.set(0, 0, GRIMOIRE_CAMERA.distance)
 	camera.lookAt(0, 0, 0)
 	model = buildGrimoire(createGrimoireTextures(textureSize))
 	model.root.rotation.y = GRIMOIRE_YAW
 	scene.add(model.root)
-	scene.add(new HemisphereLight(OFF_WHITE, '#2a0008', 0.4))
-	const key = new DirectionalLight(OFF_WHITE, 2.4)
-	key.position.set(-3, 4, 5)
-	scene.add(key)
-	const rim = new DirectionalLight(CRIMSON, 3)
-	rim.position.set(3, 1, -4)
-	scene.add(rim)
-	const pmrem = new PMREMGenerator(webgl)
-	scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
-	scene.environmentIntensity = 0.5
-	pmrem.dispose()
+	lightGrimoire(scene, webgl)
 }
 
 function render(): void {
@@ -80,7 +58,7 @@ function resize([width, height]: [number, number]): void {
 }
 
 function init(canvas: OffscreenCanvas, size: [number, number], textureSize: number): void {
-	// Sonda antes do three: sem WebGL2 com GPU de verdade, o three logaria erro no console. Assim fica o pÃ´ster, em silÃªncio.
+	// Sonda antes do three: sem WebGL2 com GPU de verdade, o three logaria erro no console. Assim fica o pôster, em silêncio.
 	const context = canvas.getContext('webgl2', {
 		alpha: true,
 		antialias: true,
@@ -92,10 +70,9 @@ function init(canvas: OffscreenCanvas, size: [number, number], textureSize: numb
 	renderer = new WebGLRenderer({ canvas, context })
 	renderer.setPixelRatio(1)
 	renderer.setClearColor(0x000000, 0)
-	renderer.toneMapping = ACESFilmicToneMapping
 	buildScene(renderer, textureSize)
-	// Contexto perdido (GPU reiniciada, muitas abas): para de desenhar e volta ao pÃ´ster atÃ© o navegador devolver o
-	// contexto. O three recria os prÃ³prios recursos no `restored`; aqui sÃ³ redesenhamos.
+	// Contexto perdido (GPU reiniciada, muitas abas): para de desenhar e volta ao pôster até o navegador devolver o
+	// contexto. O three recria os próprios recursos no `restored`; aqui só redesenhamos.
 	canvas.addEventListener('webglcontextlost', (event) => {
 		event.preventDefault()
 		lost = true
@@ -110,7 +87,7 @@ function init(canvas: OffscreenCanvas, size: [number, number], textureSize: numb
 	reply('drawn')
 }
 
-// O quadro desenhado aqui Ã© apresentado quando esta tarefa termina (commit implÃ­cito do OffscreenCanvas).
+// O quadro desenhado aqui é apresentado quando esta tarefa termina (commit implícito do OffscreenCanvas).
 function step({ dt, pointer, seq }: GrimoireFrame): void {
 	if (!renderer || !model || lost) return
 	const ms = dt * 1000

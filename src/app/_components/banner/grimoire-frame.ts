@@ -2,34 +2,45 @@
 // O hover não usa raycast: basta saber onde o livro fechado cai dentro da caixa quadrada, e isso sai destas medidas.
 
 // Câmera em perspectiva olhando a origem pelo eixo Z.
-export const GRIMOIRE_CAMERA = { fov: 30, distance: 6 } as const
+export const GRIMOIRE_CAMERA = { fov: 30, distance: 5.6 } as const
 
-// Livro fechado, de frente, em unidades da cena (proporções da referência: capa 0,8 × altura, lombada grossa).
-export const GRIMOIRE_BOOK = { width: 1.6, height: 2, depth: 0.5 } as const
-
-// Quanto a lombada arredondada avança para fora das capas.
-export const GRIMOIRE_SPINE_BULGE = 0.09
-
-// Largura das capas (o resto da largura do livro é a lombada).
-export const GRIMOIRE_COVER_WIDTH = GRIMOIRE_BOOK.width - GRIMOIRE_SPINE_BULGE
-
-// Medalhão da capa: centro um pouco acima do meio e raio externo do anel rúnico, em unidades da cena. A textura da
-// capa usa os mesmos números para o encaixe rebaixado ficar sob o anel.
-export const GRIMOIRE_MEDALLION = { y: 0.06, radius: 0.46 } as const
+// Proporções da referência: capa 1,42 × 2, lombada grossa que avança um pouco para fora das capas.
+export const GRIMOIRE_COVER_WIDTH = 1.42
+export const GRIMOIRE_SPINE_BULGE = 0.07
+export const GRIMOIRE_BOOK = {
+	width: GRIMOIRE_COVER_WIDTH + GRIMOIRE_SPINE_BULGE,
+	height: 2,
+	depth: 0.55,
+} as const
 
 // Pose de repouso: um leve giro mostra a lombada, como na referência.
 export const GRIMOIRE_YAW = 0.22
 
-// Altura visível no plano do livro (a caixa é quadrada, então a largura visível é a mesma).
-const VISIBLE = 2 * GRIMOIRE_CAMERA.distance * Math.tan((GRIMOIRE_CAMERA.fov * Math.PI) / 360)
+// Quanto as argolas passam da borda da frente.
+const RINGS = 0.16
 
-// Retângulo do livro fechado em frações da caixa (0 a 1, origem no canto de cima à esquerda).
-export const GRIMOIRE_BOOK_RECT = {
-	left: 0.5 - GRIMOIRE_BOOK.width / VISIBLE / 2,
-	right: 0.5 + GRIMOIRE_BOOK.width / VISIBLE / 2,
-	top: 0.5 - GRIMOIRE_BOOK.height / VISIBLE / 2,
-	bottom: 0.5 + GRIMOIRE_BOOK.height / VISIBLE / 2,
-} as const
+// Projeta um ponto da cena (já girado) em frações da caixa (0 a 1, origem no canto de cima à esquerda).
+function project(x: number, y: number, z: number): [number, number] {
+	const scale = 1 / ((GRIMOIRE_CAMERA.distance - z) * Math.tan((GRIMOIRE_CAMERA.fov * Math.PI) / 360))
+	return [0.5 + 0.5 * x * scale, 0.5 - 0.5 * y * scale]
+}
+
+// Retângulo que contém o livro fechado na pose de repouso: os 8 cantos da caixa do livro, girados e projetados.
+export const GRIMOIRE_BOOK_RECT = (() => {
+	const { width, height, depth } = GRIMOIRE_BOOK
+	const cos = Math.cos(GRIMOIRE_YAW)
+	const sin = Math.sin(GRIMOIRE_YAW)
+	const xs: number[] = []
+	const ys: number[] = []
+	for (const x of [-width / 2, width / 2 + RINGS])
+		for (const y of [-height / 2, height / 2])
+			for (const z of [-depth / 2, depth / 2]) {
+				const [nx, ny] = project(x * cos + z * sin, y, -x * sin + z * cos)
+				xs.push(nx)
+				ys.push(ny)
+			}
+	return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) }
+})()
 
 // `nx` e `ny` em frações da caixa.
 export function isOverBook(nx: number, ny: number): boolean {
