@@ -26,7 +26,10 @@
 		"titleHighlight": "Development",
 		"titleAfter": "",
 		"subtitle": "Casting wonderful layouts",
-		"scrollDown": "See more"
+		"scrollDown": "See more",
+		"grimoire": {
+			"label": "Open the grimoire"
+		}
 	},
 	"about": {
 		"chapter": "Ch. I",

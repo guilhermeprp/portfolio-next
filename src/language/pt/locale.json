@@ -26,7 +26,10 @@
 		"titleHighlight": "Desenvolvimento",
 		"titleAfter": "",
 		"subtitle": "Conjurando layouts incríveis",
-		"scrollDown": "Ver mais"
+		"scrollDown": "Ver mais",
+		"grimoire": {
+			"label": "Abrir o grimório"
+		}
 	},
 	"about": {
 		"chapter": "Cap. I",

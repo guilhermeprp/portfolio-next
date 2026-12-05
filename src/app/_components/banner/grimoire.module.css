@@ -1,0 +1,71 @@
+/* Caixa quadrada reservada desde o servidor (sem CLS): menor e abaixo do título no celular, à direita no desktop. */
+.box {
+	position: relative;
+	flex: none;
+	width: clamp(200px, 60vw, 280px);
+	aspect-ratio: 1;
+}
+
+@media (min-width: 1024px) {
+	.box {
+		width: clamp(300px, 30vw, 440px);
+	}
+}
+
+.book {
+	position: relative;
+	display: block;
+	width: 100%;
+	height: 100%;
+	padding: 0;
+	border: 0;
+	border-radius: 1rem;
+	background: none;
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.book:focus-visible {
+	outline: 2px solid #fff;
+	outline-offset: 4px;
+}
+
+.poster {
+	display: block;
+	width: 100%;
+	height: 100%;
+	transition: opacity 150ms ease-out;
+}
+
+/* Provisório: sem 3D (modo leve ou reduced-motion), o livro aberto é uma troca de pôster. O pôster aberto vem depois. */
+.posterOpen {
+	transform: scale(1.04) rotate(-3deg);
+}
+
+/* O canvas entra transparente por cima do pôster e só aparece quando o worker avisa que o primeiro quadro está pronto. */
+.canvas {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 150ms ease-out;
+}
+
+.book[data-drawn] .canvas {
+	opacity: 1;
+}
+
+.book[data-drawn] .poster {
+	opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.poster {
+		transition:
+			opacity 150ms ease-out,
+			transform 300ms ease-out;
+	}
+}

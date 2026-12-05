@@ -141,6 +141,65 @@ test('com animação, o canvas da névoa aparece sem erros', async ({ page }) =>
 	expect(errors).toEqual([])
 })
 
+test.describe('grimório do hero', () => {
+	const gotoHero = async (page: Page, reducedMotion: 'reduce' | 'no-preference') => {
+		await page.setViewportSize({ width: 1440, height: 900 })
+		await page.emulateMedia({ reducedMotion })
+		await skipPreLoader(page)
+		await page.goto('/en')
+		await page.waitForFunction(() => (window as typeof window & { __plH?: number }).__plH === 1)
+	}
+
+	test('sem interação, o three não baixa: JS dentro do orçamento e nenhum canvas do grimório', async ({
+		page,
+	}) => {
+		await gotoHero(page, 'no-preference')
+		await page.waitForLoadState('load')
+		// Dá tempo a qualquer import dinâmico disparado na hidratação (a névoa) de chegar.
+		await page.waitForTimeout(1000)
+
+		const scriptBytes = await page.evaluate(() =>
+			(performance.getEntriesByType('resource') as PerformanceResourceTiming[])
+				.filter((entry) => entry.initiatorType === 'script')
+				.reduce((sum, entry) => sum + entry.encodedBodySize, 0),
+		)
+		expect(scriptBytes).toBeLessThanOrEqual(160_000)
+		await expect(page.locator('[data-grimoire] canvas')).toHaveCount(0)
+	})
+
+	test('com mouse e animação, mover o mouse no hero traz o canvas do grimório sem erros', async ({
+		page,
+	}) => {
+		const errors = collectErrors(page)
+		await gotoHero(page, 'no-preference')
+
+		// Mesma exigência do worker: sem WebGL2 com desempenho de GPU, o grimório fica no pôster de propósito.
+		const hasWebGL2 = await page.evaluate(
+			() => !!document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }),
+		)
+		test.skip(!hasWebGL2, 'WebGL2 com GPU indisponível neste navegador')
+
+		await page.mouse.move(300, 300)
+		await page.mouse.move(320, 320)
+		await expect(page.locator('[data-grimoire] canvas')).toHaveCount(1)
+		await expect(page.locator('[data-grimoire] button')).toHaveAttribute('data-drawn', '', {
+			timeout: 15_000,
+		})
+		expect(errors).toEqual([])
+	})
+
+	test('pelo teclado, Enter abre e fecha o grimório', async ({ page }) => {
+		await gotoHero(page, 'reduce')
+		const book = page.getByRole('button', { name: 'Open the grimoire' })
+		await book.focus()
+		await expect(book).toHaveAttribute('aria-pressed', 'false')
+		await page.keyboard.press('Enter')
+		await expect(book).toHaveAttribute('aria-pressed', 'true')
+		await page.keyboard.press('Enter')
+		await expect(book).toHaveAttribute('aria-pressed', 'false')
+	})
+})
+
 for (const width of [360, 412, 1440]) {
 	test(`em ${width} px, a página não rola na horizontal`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 900 })

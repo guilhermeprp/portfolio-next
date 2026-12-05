@@ -1,0 +1,131 @@
+// Motor do grimório na thread principal. Vai num chunk à parte (import dinâmico em grimoire.tsx), que só baixa depois
+// do primeiro gesto do visitante no hero; o three vai junto com o worker (grimoire-worker.ts), em outro chunk.
+// Aqui fica o que depende da página: tamanho, ponteiro, teste de acerto do hover, rolagem e aba.
+import { createFrameLoop } from '@/shared/lib/frame-loop'
+import { isOverBook } from './grimoire-frame'
+import type { FromGrimoireWorker, GrimoireFrame, ToGrimoireWorker } from './grimoire-worker'
+
+const DESKTOP_DPR = 2
+const MOBILE_DPR = 1.5
+
+export type GrimoireStatus = 'drawn' | 'failed' | 'lost'
+
+export type GrimoireCallbacks = {
+	onStatus: (status: GrimoireStatus) => void
+	// Mouse entrou no retângulo do livro (true) ou saiu da caixa (false).
+	onHover: (over: boolean) => void
+}
+
+export type GrimoireEngine = {
+	setOpen: (open: boolean) => void
+	destroy: () => void
+}
+
+const NOOP_ENGINE: GrimoireEngine = { setOpen: () => {}, destroy: () => {} }
+
+function pixelSize(canvas: HTMLCanvasElement): [number, number] {
+	const max = window.matchMedia('(min-width: 1024px)').matches ? DESKTOP_DPR : MOBILE_DPR
+	const ratio = Math.min(window.devicePixelRatio || 1, max)
+	return [
+		Math.max(1, Math.round(canvas.clientWidth * ratio)),
+		Math.max(1, Math.round(canvas.clientHeight * ratio)),
+	]
+}
+
+// Monta o canvas do livro dentro de `root` (a caixa do botão). Sem OffscreenCanvas, avisa `failed` e fica o pôster.
+export function mountGrimoire(
+	root: HTMLElement,
+	canvasClass: string,
+	callbacks: GrimoireCallbacks,
+): GrimoireEngine {
+	const canvas = document.createElement('canvas')
+	if (!('transferControlToOffscreen' in canvas)) {
+		callbacks.onStatus('failed')
+		return NOOP_ENGINE
+	}
+	canvas.className = canvasClass
+	canvas.setAttribute('aria-hidden', 'true')
+	root.append(canvas)
+
+	const worker = new Worker(new URL('./grimoire-worker.ts', import.meta.url))
+	const send = (message: ToGrimoireWorker, transfer: Transferable[] = []) =>
+		worker.postMessage(message, transfer)
+	const offscreen = canvas.transferControlToOffscreen()
+	send({ canvas: offscreen, size: pixelSize(canvas) }, [offscreen])
+
+	let open = false
+	let drawn = false
+	let over = false
+	const pointer: GrimoireFrame['pointer'] = [0, 0]
+	// Cada mudança vinda daqui ganha um número: um `idle` do worker só vale se nada mudou depois do quadro dele.
+	let seq = 0
+
+	const loop = createFrameLoop(canvas, (dt) => send({ frame: { dt, open, pointer, seq } }))
+	const wake = () => {
+		seq++
+		if (drawn) loop.setEnabled(true)
+	}
+
+	const onMove = (event: PointerEvent) => {
+		if (event.pointerType !== 'mouse') return
+		const box = root.getBoundingClientRect()
+		const nx = (event.clientX - box.left) / Math.max(box.width, 1)
+		const ny = (event.clientY - box.top) / Math.max(box.height, 1)
+		pointer[0] = nx * 2 - 1
+		pointer[1] = ny * 2 - 1
+		wake()
+		if (!over && isOverBook(nx, ny)) {
+			over = true
+			callbacks.onHover(true)
+		}
+	}
+	const onLeave = (event: PointerEvent) => {
+		if (event.pointerType !== 'mouse') return
+		pointer[0] = 0
+		pointer[1] = 0
+		wake()
+		if (!over) return
+		over = false
+		callbacks.onHover(false)
+	}
+	root.addEventListener('pointermove', onMove, { passive: true })
+	root.addEventListener('pointerleave', onLeave, { passive: true })
+
+	const resizeObserver = new ResizeObserver(() => send({ size: pixelSize(canvas) }))
+	resizeObserver.observe(canvas)
+
+	const destroy = () => {
+		loop.destroy()
+		worker.terminate()
+		resizeObserver.disconnect()
+		root.removeEventListener('pointermove', onMove)
+		root.removeEventListener('pointerleave', onLeave)
+		canvas.remove()
+	}
+
+	worker.onmessage = ({ data }: MessageEvent<FromGrimoireWorker>) => {
+		if (typeof data === 'object') {
+			if (data.idle === seq) loop.setEnabled(false)
+			return
+		}
+		if (data === 'failed') destroy()
+		drawn = data === 'drawn'
+		if (drawn) wake()
+		else loop.setEnabled(false)
+		callbacks.onStatus(data)
+	}
+	// O script do worker não carregou: fica o pôster.
+	worker.onerror = () => {
+		destroy()
+		callbacks.onStatus('failed')
+	}
+
+	return {
+		setOpen(value: boolean): void {
+			if (value === open) return
+			open = value
+			wake()
+		},
+		destroy,
+	}
+}

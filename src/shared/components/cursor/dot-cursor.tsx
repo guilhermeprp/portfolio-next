@@ -63,9 +63,18 @@ function Dot() {
 			if (!frame) frame = requestAnimationFrame(paint)
 		}
 
-		// Campo de texto: o ponto some e volta o cursor do sistema. Link ou botão: a lente abre.
+		// Campo de texto: o ponto some e volta o cursor do sistema. Link ou botão: a lente abre, exceto onde a própria
+		// peça reage ao mouse (data-cursor-plain, como o grimório): ali fica só o ponto, sem a lente por cima.
 		const classify = (target: Element) =>
-			setState(target.closest(TEXT_FIELDS) ? 'text' : target.closest(INTERACTIVE) ? 'link' : '')
+			setState(
+				target.closest(TEXT_FIELDS)
+					? 'text'
+					: target.closest('[data-cursor-plain]')
+						? ''
+						: target.closest(INTERACTIVE)
+							? 'link'
+							: '',
+			)
 		const onOver = (e: PointerEvent) => {
 			if (e.pointerType !== 'touch' && e.target instanceof Element) classify(e.target)
 		}
