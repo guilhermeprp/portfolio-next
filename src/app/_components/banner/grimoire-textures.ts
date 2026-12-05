@@ -149,8 +149,8 @@ function grain(height: Ctx, width: number, rows: number, seed: number, cell: num
 }
 
 // Desgaste que segue a curvatura do mapa de altura: onde a altura passa da média da vizinhança (aresta, topo de
-// relevo, seixo do grão) o couro clareia para `glint` e fica mais liso (brilha mais); onde fica abaixo (sulco, pé do
-// relevo) escurece e fica fosco, como sujeira e sombra de contato. `roughness` é um canvas em tons de cinza.
+// relevo) o couro clareia para `glint` e perde o verniz (fica fosco); onde fica abaixo (sulco, pé do relevo)
+// escurece e fica fosco, como sujeira e sombra de contato. `roughness` é um canvas em tons de cinza.
 function curvatureWear(
 	color: Ctx,
 	roughness: Ctx,
@@ -173,9 +173,9 @@ function curvatureWear(
 		if (d > 0) {
 			const t = Math.min(Math.max(d - 0.02, 0) * 5, 0.7)
 			for (let k = 0; k < 3; k++) c.data[i + k] += (glint[k] - c.data[i + k]) * t
-			r.data[i] = r.data[i + 1] = r.data[i + 2] = r.data[i] * (1 - t * 0.6)
+			r.data[i] = r.data[i + 1] = r.data[i + 2] = r.data[i] + (230 - r.data[i]) * t
 		} else {
-			const t = Math.min(Math.max(-d - 0.02, 0) * 5, 0.7)
+			const t = Math.min(Math.max(-d - 0.02, 0) * 4, 0.55)
 			for (let k = 0; k < 3; k++) c.data[i + k] *= 1 - t
 			r.data[i] = r.data[i + 1] = r.data[i + 2] = r.data[i] + (255 - r.data[i]) * t
 		}
@@ -222,6 +222,37 @@ function grunge(ctx: Ctx, width: number, rows: number, light: string, seed: numb
 }
 
 type Painted = { color: Texture; normal: Texture; roughness: Texture }
+
+// Desgaste largo pintado à mão, como na referência: manchas amplas de vermelho claro no miolo de cada área do painel
+// e ao longo das arestas internas, onde a mão mais esfrega.
+function broadWear(ctx: Ctx, width: number, rows: number, k: number): void {
+	const X = (x: number) => (x + COVER.width / 2) * k
+	const Y = (y: number) => (COVER.height / 2 - y) * k
+	const spots: [number, number, number][] = [
+		[-0.38, 0.6, 0.2],
+		[0.38, 0.6, 0.2],
+		[-0.38, -0.6, 0.2],
+		[0.38, -0.6, 0.2],
+		[-0.44, 0.05, 0.16],
+		[0.44, 0.05, 0.16],
+		[0, 0.74, 0.14],
+		[0, -0.7, 0.14],
+	]
+	ctx.save()
+	for (const [x, y, r] of spots) {
+		const spot = ctx.createRadialGradient(X(x), Y(y), 0, X(x), Y(y), r * k)
+		spot.addColorStop(0, 'rgb(225 52 62 / 0.45)')
+		spot.addColorStop(1, 'rgb(225 52 62 / 0)')
+		ctx.fillStyle = spot
+		ctx.fillRect(0, 0, width, rows)
+	}
+	ctx.filter = `blur(${rows * 0.012}px)`
+	ctx.strokeStyle = 'rgb(220 50 60 / 0.3)'
+	ctx.lineWidth = 0.035 * k
+	const d = (COVER.inner + 0.03) * k
+	ctx.strokeRect(d, d, width - 2 * d, rows - 2 * d)
+	ctx.restore()
+}
 
 // Capa com projeção plana (u = x / largura, v = y / altura): o relevo em geometria pega as cores pintadas sob ele.
 function paintCover(rows: number): Painted {
@@ -272,15 +303,16 @@ function paintCover(rows: number): Painted {
 
 	// AO falso em duas escalas: uma penumbra larga e uma sombra de contato curta e forte no pé de cada relevo.
 	ctx.save()
-	ctx.fillStyle = ctx.strokeStyle = 'rgb(24 4 7 / 0.5)'
+	ctx.fillStyle = ctx.strokeStyle = 'rgb(40 6 10 / 0.3)'
 	ctx.filter = `blur(${rows * 0.016}px)`
 	outlineRelief(ctx, 1)
-	ctx.strokeStyle = 'rgb(14 2 4 / 0.8)'
+	ctx.strokeStyle = 'rgb(30 4 8 / 0.7)'
 	ctx.filter = `blur(${rows * 0.004}px)`
 	outlineRelief(ctx, 0.45)
 	ctx.restore()
 
-	grunge(ctx, width, rows, PALETTE.glint, 11, 70)
+	broadWear(ctx, width, rows, k)
+	grunge(ctx, width, rows, PALETTE.glint, 11, 30)
 
 	// Gavinhas finas: vinho na cor, sulco no relevo.
 	ctx.lineCap = 'round'
@@ -337,15 +369,16 @@ function paintCover(rows: number): Painted {
 	ctx.strokeRect(...inset(COVER.track + 0.004))
 	ctx.strokeRect(...inset(COVER.inner - 0.004))
 
-	// Aspereza: couro acetinado no painel, mais fosco nos fundos vinho e bem fosco no disco do medalhão.
-	rough.fillStyle = 'rgb(200 200 200)'
+	// Aspereza: verniz no painel (brilho), um pouco menos nos fundos vinho, fosco no disco do medalhão. As arestas
+	// gastas perdem o verniz (curvatureWear deixa o convexo mais áspero).
+	rough.fillStyle = 'rgb(120 120 120)'
 	rough.fillRect(0, 0, width, rows)
-	rough.fillStyle = 'rgb(170 170 170)'
+	rough.fillStyle = 'rgb(85 85 85)'
 	rough.fillRect(...inset(COVER.inner))
 	circle(rough, MEDALLION.surround[0])
-	rough.fillStyle = 'rgb(225 225 225)'
+	rough.fillStyle = 'rgb(190 190 190)'
 	rough.fill()
-	grunge(rough, width, rows, 'rgb(120 120 120)', 13, 40)
+	grunge(rough, width, rows, 'rgb(150 150 150)', 13, 30)
 
 	// Relevo fino. Os relevos de geometria também entram aqui, com o topo arredondado (forma preenchida e borrada) e
 	// um sulco no pé: o normal map arredonda o topo chato da extrusão e afunda o contato com o couro.
@@ -366,7 +399,7 @@ function paintCover(rows: number): Painted {
 		height.fill()
 	}
 	height.restore()
-	grain(height, width, rows, 7, Math.max(rows / 170, 2.5), 24)
+	grain(height, width, rows, 7, Math.max(rows / 170, 2.5), 8)
 	height.lineCap = 'round'
 	height.strokeStyle = 'rgb(60 60 60)'
 	height.lineWidth = 0.008 * k
@@ -390,7 +423,7 @@ function paintCover(rows: number): Painted {
 	curvatureWear(ctx, rough, height, width, rows, rows * 0.006, rgb(PALETTE.glint))
 	return {
 		color: colorTexture(canvas),
-		normal: normalFromHeight(height, width, rows, 1.6),
+		normal: normalFromHeight(height, width, rows, 1.3),
 		roughness: grayTexture(roughCanvas),
 	}
 }
@@ -402,16 +435,16 @@ function paintLeather(size: number): Painted {
 	ctx.fillRect(0, 0, size, size)
 	grunge(ctx, size, size, PALETTE.bodyGlint, 5, 50)
 	const [roughCanvas, rough] = canvas2d(size, size, true)
-	rough.fillStyle = 'rgb(190 190 190)'
+	rough.fillStyle = 'rgb(115 115 115)'
 	rough.fillRect(0, 0, size, size)
 	const [, height] = canvas2d(size, size, true)
 	height.fillStyle = `rgb(${FLAT} ${FLAT} ${FLAT})`
 	height.fillRect(0, 0, size, size)
-	grain(height, size, size, 9, Math.max(size / 85, 2.5), 30)
+	grain(height, size, size, 9, Math.max(size / 85, 2.5), 10)
 	curvatureWear(ctx, rough, height, size, size, 3, rgb(PALETTE.bodyGlint))
 	return {
 		color: colorTexture(canvas),
-		normal: normalFromHeight(height, size, size, 1.6),
+		normal: normalFromHeight(height, size, size, 1.2),
 		roughness: grayTexture(roughCanvas),
 	}
 }
@@ -468,12 +501,12 @@ function paintStrap(): Painted {
 			c.stroke()
 		}
 	}
-	// Aspereza: a borda gasta brilha, o miolo fica fosco.
+	// Aspereza: o miolo tem verniz (brilha), a borda gasta fica fosca.
 	const [roughCanvas, rough] = canvas2d(width, rows, true)
-	rough.fillStyle = 'rgb(150 150 150)'
+	rough.fillStyle = 'rgb(175 175 175)'
 	rough.fillRect(0, 0, width, rows)
 	rough.filter = 'blur(8px)'
-	rough.fillStyle = 'rgb(205 205 205)'
+	rough.fillStyle = 'rgb(110 110 110)'
 	rough.fillRect(16, 16, width - 32, rows - 32)
 	rough.filter = 'none'
 	curvatureWear(ctx, rough, height, width, rows, 3, rgb(PALETTE.strapEdge))

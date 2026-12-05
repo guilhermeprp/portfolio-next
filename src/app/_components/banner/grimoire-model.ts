@@ -330,8 +330,11 @@ function createMaterials(textures: GrimoireTextures): Materials {
 		normalMap: normal,
 		roughnessMap: roughness,
 		roughness: 1,
+		// Verniz: reflexo da sala mais forte que o padrão, como uma camada de verniz sobre o couro.
+		envMapIntensity: 1.3,
 	})
-	const strap = painted(textures.strap)
+	// A tira é mais clara: com o mesmo reflexo do painel ela desbota para rosa.
+	const strap = { ...painted(textures.strap), envMapIntensity: 0.9 }
 	return {
 		cover: new MeshStandardMaterial({ ...painted(textures.cover), vertexColors: true }),
 		leather: new MeshStandardMaterial(painted(textures.leather)),
