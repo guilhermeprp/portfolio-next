@@ -28,7 +28,7 @@ import {
 const PALETTE = {
 	track: 'rgb(58 16 20)',
 	rim: 'rgb(66 18 22)',
-	panel: 'rgb(150 16 30)',
+	panel: 'rgb(166 18 32)',
 	ridge: 'rgb(60 16 20)',
 	glint: 'rgb(180 40 46)',
 	disc: 'rgb(40 13 16)',
@@ -111,30 +111,85 @@ function normalFromHeight(height: Ctx, width: number, rows: number, strength: nu
 	return texture
 }
 
-// Grão do couro no mapa de altura: ruído de valor numa grade de 3 px, macio, sem cintilar.
-function grain(height: Ctx, width: number, rows: number, seed: number): void {
-	const random = seeded(seed)
-	const image = height.getImageData(0, 0, width, rows)
-	const cell = 3
+// Ruído de valor suave numa grade de `cell` px, de 0 a 1.
+function valueNoise(width: number, rows: number, cell: number, random: () => number) {
 	const gw = Math.ceil(width / cell) + 2
 	const grid = Float32Array.from({ length: gw * (Math.ceil(rows / cell) + 2) }, () => random())
 	const g = (x: number, y: number) => grid[y * gw + x]
+	return (x: number, y: number) => {
+		const fx = x / cell
+		const fy = y / cell
+		const x0 = Math.floor(fx)
+		const y0 = Math.floor(fy)
+		const tx = fx - x0
+		const ty = fy - y0
+		return (
+			(g(x0, y0) * (1 - tx) + g(x0 + 1, y0) * tx) * (1 - ty) +
+			(g(x0, y0 + 1) * (1 - tx) + g(x0 + 1, y0 + 1) * tx) * ty
+		)
+	}
+}
+
+// Grão do couro no mapa de altura: poros largos (`cell` px) com uma oitava fina por cima, macio, sem cintilar. O
+// valor absoluto do ruído vira "seixos" separados por vincos, como couro curtido.
+function grain(height: Ctx, width: number, rows: number, seed: number, cell: number, amount: number): void {
+	const random = seeded(seed)
+	const image = height.getImageData(0, 0, width, rows)
+	const coarse = valueNoise(width, rows, cell, random)
+	const fine = valueNoise(width, rows, Math.max(cell / 2.6, 1.5), random)
 	for (let y = 0; y < rows; y++)
 		for (let x = 0; x < width; x++) {
-			const fx = x / cell
-			const fy = y / cell
-			const x0 = Math.floor(fx)
-			const y0 = Math.floor(fy)
-			const tx = fx - x0
-			const ty = fy - y0
-			const v =
-				(g(x0, y0) * (1 - tx) + g(x0 + 1, y0) * tx) * (1 - ty) +
-				(g(x0, y0 + 1) * (1 - tx) + g(x0 + 1, y0 + 1) * tx) * ty
+			const pebble = 1 - Math.abs(coarse(x, y) - 0.5) * 2
+			const v = pebble * 0.7 + fine(x, y) * 0.3
 			const i = (y * width + x) * 4
-			const value = image.data[i] + (v - 0.5) * 26
+			const value = image.data[i] + (v - 0.55) * amount
 			image.data[i] = image.data[i + 1] = image.data[i + 2] = value
 		}
 	height.putImageData(image, 0, 0)
+}
+
+// Desgaste que segue a curvatura do mapa de altura: onde a altura passa da média da vizinhança (aresta, topo de
+// relevo, seixo do grão) o couro clareia para `glint` e fica mais liso (brilha mais); onde fica abaixo (sulco, pé do
+// relevo) escurece e fica fosco, como sujeira e sombra de contato. `roughness` é um canvas em tons de cinza.
+function curvatureWear(
+	color: Ctx,
+	roughness: Ctx,
+	height: Ctx,
+	width: number,
+	rows: number,
+	radius: number,
+	glint: [number, number, number],
+): void {
+	const [, blurred] = canvas2d(width, rows, true)
+	blurred.filter = `blur(${radius}px)`
+	blurred.drawImage(height.canvas, 0, 0)
+	const h = height.getImageData(0, 0, width, rows).data
+	const b = blurred.getImageData(0, 0, width, rows).data
+	const c = color.getImageData(0, 0, width, rows)
+	const r = roughness.getImageData(0, 0, width, rows)
+	for (let i = 0; i < h.length; i += 4) {
+		// Zona morta: o grão fino só mexe de leve; a borda dos relevos, bem.
+		const d = (h[i] - b[i]) / 255
+		if (d > 0) {
+			const t = Math.min(Math.max(d - 0.02, 0) * 5, 0.7)
+			for (let k = 0; k < 3; k++) c.data[i + k] += (glint[k] - c.data[i + k]) * t
+			r.data[i] = r.data[i + 1] = r.data[i + 2] = r.data[i] * (1 - t * 0.6)
+		} else {
+			const t = Math.min(Math.max(-d - 0.02, 0) * 5, 0.7)
+			for (let k = 0; k < 3; k++) c.data[i + k] *= 1 - t
+			r.data[i] = r.data[i + 1] = r.data[i + 2] = r.data[i] + (255 - r.data[i]) * t
+		}
+	}
+	color.putImageData(c, 0, 0)
+	roughness.putImageData(r, 0, 0)
+}
+
+const rgb = (color: string) => (color.match(/\d+/g) ?? []).slice(0, 3).map(Number) as [number, number, number]
+
+function grayTexture(canvas: OffscreenCanvas): Texture {
+	const texture = new CanvasTexture(canvas)
+	texture.anisotropy = 4
+	return texture
 }
 
 // Manchas e riscos de desgaste, claros e escuros, em baixa opacidade.
@@ -166,10 +221,13 @@ function grunge(ctx: Ctx, width: number, rows: number, light: string, seed: numb
 	}
 }
 
+type Painted = { color: Texture; normal: Texture; roughness: Texture }
+
 // Capa com projeção plana (u = x / largura, v = y / altura): o relevo em geometria pega as cores pintadas sob ele.
-function paintCover(rows: number): { color: Texture; normal: Texture } {
+function paintCover(rows: number): Painted {
 	const width = Math.round((rows * COVER.width) / COVER.height)
-	const [canvas, ctx] = canvas2d(width, rows)
+	const [canvas, ctx] = canvas2d(width, rows, true)
+	const [roughCanvas, rough] = canvas2d(width, rows, true)
 	const [, height] = canvas2d(width, rows, true)
 	const k = rows / COVER.height
 	const X = (x: number) => (x + COVER.width / 2) * k
@@ -185,6 +243,24 @@ function paintCover(rows: number): { color: Texture; normal: Texture } {
 		c.arc(X(x), Y(y), r * k, 0, Math.PI * 2)
 	}
 	const shapes = [...RIDGES.map(ridgeOutline), ...ARROWS.map(arrowOutline), ...LEAVES.map(leafOutline)]
+	// Contorno de tudo que é relevo, para a sombra de contato (cor) e o sulco (altura).
+	const outlineRelief = (c: Ctx, scale: number) => {
+		c.lineJoin = 'round'
+		for (const shape of shapes) {
+			path(c, shape, true)
+			c.lineWidth = 0.05 * k * scale
+			c.stroke()
+		}
+		c.lineWidth = 0.1 * k * scale
+		c.strokeRect(...inset(COVER.inner))
+		c.strokeRect(...inset(COVER.rim))
+		circle(c, MEDALLION.surround[1] + 0.02)
+		c.stroke()
+		for (const [x, y] of KNOBS) {
+			circle(c, 0.034, y, x)
+			c.stroke()
+		}
+	}
 
 	// Fundo: aro e faixa em vinho, painel em vermelho.
 	ctx.fillStyle = PALETTE.rim
@@ -194,21 +270,14 @@ function paintCover(rows: number): { color: Texture; normal: Texture } {
 	ctx.fillStyle = PALETTE.panel
 	ctx.fillRect(...inset(COVER.inner))
 
-	// AO falso: o vermelho do painel escurece perto dos relevos e das bordas; o miolo de cada área fica claro.
+	// AO falso em duas escalas: uma penumbra larga e uma sombra de contato curta e forte no pé de cada relevo.
 	ctx.save()
-	ctx.filter = `blur(${rows * 0.014}px)`
-	ctx.fillStyle = 'rgb(30 6 9 / 0.6)'
-	ctx.strokeStyle = 'rgb(30 6 9 / 0.6)'
-	ctx.lineJoin = 'round'
-	for (const shape of shapes) {
-		path(ctx, shape, true)
-		ctx.lineWidth = 0.05 * k
-		ctx.stroke()
-	}
-	ctx.lineWidth = 0.1 * k
-	ctx.strokeRect(...inset(COVER.inner))
-	circle(ctx, MEDALLION.surround[1] + 0.02)
-	ctx.stroke()
+	ctx.fillStyle = ctx.strokeStyle = 'rgb(24 4 7 / 0.5)'
+	ctx.filter = `blur(${rows * 0.016}px)`
+	outlineRelief(ctx, 1)
+	ctx.strokeStyle = 'rgb(14 2 4 / 0.8)'
+	ctx.filter = `blur(${rows * 0.004}px)`
+	outlineRelief(ctx, 0.45)
 	ctx.restore()
 
 	grunge(ctx, width, rows, PALETTE.glint, 11, 70)
@@ -268,12 +337,38 @@ function paintCover(rows: number): { color: Texture; normal: Texture } {
 	ctx.strokeRect(...inset(COVER.track + 0.004))
 	ctx.strokeRect(...inset(COVER.inner - 0.004))
 
-	// Relevo fino: grão, gavinhas, costura ao longo da faixa e nervura das folhas.
+	// Aspereza: couro acetinado no painel, mais fosco nos fundos vinho e bem fosco no disco do medalhão.
+	rough.fillStyle = 'rgb(200 200 200)'
+	rough.fillRect(0, 0, width, rows)
+	rough.fillStyle = 'rgb(170 170 170)'
+	rough.fillRect(...inset(COVER.inner))
+	circle(rough, MEDALLION.surround[0])
+	rough.fillStyle = 'rgb(225 225 225)'
+	rough.fill()
+	grunge(rough, width, rows, 'rgb(120 120 120)', 13, 40)
+
+	// Relevo fino. Os relevos de geometria também entram aqui, com o topo arredondado (forma preenchida e borrada) e
+	// um sulco no pé: o normal map arredonda o topo chato da extrusão e afunda o contato com o couro.
 	height.fillStyle = `rgb(${FLAT} ${FLAT} ${FLAT})`
 	height.fillRect(0, 0, width, rows)
-	grain(height, width, rows, 7)
-	height.lineCap = 'round'
+	height.save()
 	height.strokeStyle = 'rgb(70 70 70)'
+	height.filter = `blur(${rows * 0.004}px)`
+	outlineRelief(height, 0.4)
+	height.filter = `blur(${rows * 0.006}px)`
+	height.fillStyle = 'rgb(200 200 200)'
+	for (const shape of shapes) {
+		path(height, shape, true)
+		height.fill()
+	}
+	for (const [x, y] of KNOBS) {
+		circle(height, 0.03, y, x)
+		height.fill()
+	}
+	height.restore()
+	grain(height, width, rows, 7, Math.max(rows / 170, 2.5), 24)
+	height.lineCap = 'round'
+	height.strokeStyle = 'rgb(60 60 60)'
 	height.lineWidth = 0.008 * k
 	for (const t of TENDRILS) {
 		path(height, t)
@@ -292,28 +387,41 @@ function paintCover(rows: number): { color: Texture; normal: Texture } {
 		path(height, rib)
 		height.stroke()
 	}
-	return { color: colorTexture(canvas), normal: normalFromHeight(height, width, rows, 1.4) }
+	curvatureWear(ctx, rough, height, width, rows, rows * 0.006, rgb(PALETTE.glint))
+	return {
+		color: colorTexture(canvas),
+		normal: normalFromHeight(height, width, rows, 1.6),
+		roughness: grayTexture(roughCanvas),
+	}
 }
 
 // Couro do corpo (contracapa, lombada, forro): vinho com manchas avermelhadas.
-function paintLeather(size: number): { color: Texture; normal: Texture } {
-	const [canvas, ctx] = canvas2d(size, size)
+function paintLeather(size: number): Painted {
+	const [canvas, ctx] = canvas2d(size, size, true)
 	ctx.fillStyle = PALETTE.body
 	ctx.fillRect(0, 0, size, size)
 	grunge(ctx, size, size, PALETTE.bodyGlint, 5, 50)
+	const [roughCanvas, rough] = canvas2d(size, size, true)
+	rough.fillStyle = 'rgb(190 190 190)'
+	rough.fillRect(0, 0, size, size)
 	const [, height] = canvas2d(size, size, true)
 	height.fillStyle = `rgb(${FLAT} ${FLAT} ${FLAT})`
 	height.fillRect(0, 0, size, size)
-	grain(height, size, size, 9)
-	return { color: colorTexture(canvas), normal: normalFromHeight(height, size, size, 1.4) }
+	grain(height, size, size, 9, Math.max(size / 85, 2.5), 30)
+	curvatureWear(ctx, rough, height, size, size, 3, rgb(PALETTE.bodyGlint))
+	return {
+		color: colorTexture(canvas),
+		normal: normalFromHeight(height, size, size, 1.6),
+		roughness: grayTexture(roughCanvas),
+	}
 }
 
 // Tira: vermelho com a borda gasta clara, miolo mais escuro, costura nas bordas e um enfeite gravado em cada ponta.
 // A placa oval da lombada usa a mesma textura (borda clara, centro escuro).
-function paintStrap(): { color: Texture; normal: Texture } {
+function paintStrap(): Painted {
 	const width = 512
 	const rows = 128
-	const [canvas, ctx] = canvas2d(width, rows)
+	const [canvas, ctx] = canvas2d(width, rows, true)
 	ctx.fillStyle = PALETTE.strapEdge
 	ctx.fillRect(0, 0, width, rows)
 	ctx.save()
@@ -328,7 +436,7 @@ function paintStrap(): { color: Texture; normal: Texture } {
 	const [, height] = canvas2d(width, rows, true)
 	height.fillStyle = `rgb(${FLAT} ${FLAT} ${FLAT})`
 	height.fillRect(0, 0, width, rows)
-	grain(height, width, rows, 4)
+	grain(height, width, rows, 4, 5, 40)
 	// Costura.
 	for (const c of [ctx, height]) {
 		c.strokeStyle = c === ctx ? 'rgb(60 10 16 / 0.6)' : 'rgb(80 80 80)'
@@ -360,7 +468,65 @@ function paintStrap(): { color: Texture; normal: Texture } {
 			c.stroke()
 		}
 	}
-	return { color: colorTexture(canvas), normal: normalFromHeight(height, width, rows, 1.2) }
+	// Aspereza: a borda gasta brilha, o miolo fica fosco.
+	const [roughCanvas, rough] = canvas2d(width, rows, true)
+	rough.fillStyle = 'rgb(150 150 150)'
+	rough.fillRect(0, 0, width, rows)
+	rough.filter = 'blur(8px)'
+	rough.fillStyle = 'rgb(205 205 205)'
+	rough.fillRect(16, 16, width - 32, rows - 32)
+	rough.filter = 'none'
+	curvatureWear(ctx, rough, height, width, rows, 3, rgb(PALETTE.strapEdge))
+	return {
+		color: colorTexture(canvas),
+		normal: normalFromHeight(height, width, rows, 1.3),
+		roughness: grayTexture(roughCanvas),
+	}
+}
+
+// Metal gasto: a cor é um off-white sujo (multiplica a cor do material), com manchas escuras e riscos claros; a
+// aspereza varia entre polido (riscos, partes altas) e fosco (manchas). Repete em mosaico.
+function paintMetal(): { color: Texture; roughness: Texture } {
+	const size = 256
+	const random = seeded(21)
+	const [colorCanvas, color] = canvas2d(size, size, true)
+	const [roughCanvas, rough] = canvas2d(size, size, true)
+	const blotch = valueNoise(size, size, 24, random)
+	const speck = valueNoise(size, size, 4, random)
+	const c = color.createImageData(size, size)
+	const r = rough.createImageData(size, size)
+	for (let y = 0; y < size; y++)
+		for (let x = 0; x < size; x++) {
+			const dirt = Math.max(blotch(x, y) - 0.5, 0) * 1.1 + Math.max(speck(x, y) - 0.72, 0) * 0.8
+			const i = (y * size + x) * 4
+			const shade = 255 * (1 - Math.min(dirt, 0.35))
+			c.data[i] = shade * 0.98
+			c.data[i + 1] = shade * 0.95
+			c.data[i + 2] = shade * 0.94
+			c.data[i + 3] = 255
+			r.data[i] = r.data[i + 1] = r.data[i + 2] = 60 + blotch(x, y) * 70 + dirt * 160
+			r.data[i + 3] = 255
+		}
+	color.putImageData(c, 0, 0)
+	rough.putImageData(r, 0, 0)
+	// Riscos: claros na cor e polidos (menos ásperos).
+	color.strokeStyle = 'rgb(255 255 255 / 0.5)'
+	rough.strokeStyle = 'rgb(50 50 50 / 0.6)'
+	for (let i = 0; i < 60; i++) {
+		const x = random() * size
+		const y = random() * size
+		const a = random() * Math.PI
+		const l = 6 + random() * 24
+		for (const ctx of [rough, color]) {
+			ctx.beginPath()
+			ctx.moveTo(x, y)
+			ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l)
+			ctx.stroke()
+		}
+	}
+	const textures = { color: colorTexture(colorCanvas), roughness: grayTexture(roughCanvas) }
+	for (const texture of Object.values(textures)) texture.wrapS = texture.wrapT = RepeatWrapping
+	return textures
 }
 
 // Corte das páginas: listras finas paralelas às capas (u acompanha a espessura do miolo).
@@ -378,9 +544,10 @@ function paintPages(): Texture {
 }
 
 export type GrimoireTextures = {
-	cover: { color: Texture; normal: Texture }
-	leather: { color: Texture; normal: Texture }
-	strap: { color: Texture; normal: Texture }
+	cover: Painted
+	leather: Painted
+	strap: Painted
+	metal: { color: Texture; roughness: Texture }
 	pages: Texture
 }
 
@@ -390,6 +557,7 @@ export function createGrimoireTextures(size: number): GrimoireTextures {
 		cover: paintCover(size),
 		leather: paintLeather(size / 2),
 		strap: paintStrap(),
+		metal: paintMetal(),
 		pages: paintPages(),
 	}
 }
