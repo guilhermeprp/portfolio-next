@@ -20,10 +20,10 @@ export default async function Landing({ params }: { params: Promise<{ lang: stri
 		<>
 			<ReadingBar />
 			<header>
-				<Navigation t={t.nav} cursor={t.cursor} lang={lang} languageLabel={t.languageSwitch.label} />
+				<Navigation t={t.nav} lang={lang} languageLabel={t.languageSwitch.label} />
 			</header>
 			<main className="relative flex flex-col">
-				<Banner t={t.banner} cursorLabel={t.cursor.scroll} />
+				<Banner t={t.banner} />
 				<About t={t.about} />
 				<Divider />
 				<Projects t={t.projects} />
@@ -31,7 +31,7 @@ export default async function Landing({ params }: { params: Promise<{ lang: stri
 				<Experience t={t.experience} />
 				<JsonLd data={buildJsonLd(lang, t.metadata, t.banner.name)} />
 			</main>
-			<Footer t={t.footer} cursor={t.cursor} name={t.banner.name} newTab={t.projects.newTab} />
+			<Footer t={t.footer} name={t.banner.name} newTab={t.projects.newTab} />
 		</>
 	)
 }

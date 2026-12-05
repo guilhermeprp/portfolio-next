@@ -19,17 +19,7 @@ const remember = (lang: Locale) => {
 }
 
 // Disclosure: os links ficam sempre no HTML (crawlable); fechado, o menu só fica invisível.
-export default function LanguageSwitch({
-	current,
-	label,
-	cursorLabel,
-	optionCursorLabel,
-}: {
-	current: Locale
-	label: string
-	cursorLabel: string
-	optionCursorLabel: string
-}) {
+export default function LanguageSwitch({ current, label }: { current: Locale; label: string }) {
 	const [open, setOpen] = useState(false)
 	const root = useRef<HTMLDivElement>(null)
 	const button = useRef<HTMLButtonElement>(null)
@@ -72,7 +62,6 @@ export default function LanguageSwitch({
 					<button
 						ref={button}
 						type="button"
-						data-cursor-label={cursorLabel}
 						aria-expanded={open}
 						aria-controls={menuId}
 						aria-label={`${label}: ${NATIVE_NAME[current]}`}
@@ -97,7 +86,6 @@ export default function LanguageSwitch({
 							<a
 								href={`/${lang}`}
 								hrefLang={HTML_LANG[lang]}
-								data-cursor-label={optionCursorLabel}
 								lang={HTML_LANG[lang]}
 								aria-current={active ? 'page' : undefined}
 								onClick={(e) => {

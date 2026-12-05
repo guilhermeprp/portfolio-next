@@ -4,15 +4,6 @@
 		"description": "Senior Front End Engineer with 7+ years building fast, accessible web apps with Angular, React and Next.js, and Design Systems for the financial sector.",
 		"jobTitle": "Senior Front End Engineer"
 	},
-	"cursor": {
-		"top": "Top ↑",
-		"see": "See ↓",
-		"language": "Language",
-		"switch": "Switch",
-		"scroll": "Scroll ↓",
-		"code": "Code ↗",
-		"profile": "Profile ↗"
-	},
 	"footer": {
 		"label": "Social links",
 		"github": "GitHub",

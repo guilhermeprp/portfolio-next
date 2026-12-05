@@ -7,33 +7,25 @@ const linkClass =
 
 export default function Footer({
 	t,
-	cursor,
 	name,
 	newTab,
 }: {
 	t: Dictionary['footer']
-	cursor: Dictionary['cursor']
 	name: string
 	newTab: string
 }): React.JSX.Element {
 	const links = [
-		{ href: GITHUB_URL, label: t.github, cursorLabel: cursor.code },
-		{ href: LINKEDIN_URL, label: t.linkedin, cursorLabel: cursor.profile },
+		{ href: GITHUB_URL, label: t.github },
+		{ href: LINKEDIN_URL, label: t.linkedin },
 	]
 	return (
 		<footer className="reveal flex flex-col items-center gap-2 px-4 py-8 text-center">
 			<Crest variant="compact" className="size-12 opacity-80" />
 			<nav aria-label={t.label}>
 				<ul className="flex flex-wrap justify-center">
-					{links.map(({ href, label, cursorLabel }) => (
+					{links.map(({ href, label }) => (
 						<li key={href}>
-							<a
-								href={href}
-								target="_blank"
-								rel="me noopener noreferrer"
-								data-cursor-label={cursorLabel}
-								className={linkClass}
-							>
+							<a href={href} target="_blank" rel="me noopener noreferrer" className={linkClass}>
 								{label}
 								<span className="sr-only"> {newTab}</span>
 							</a>
