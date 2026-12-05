@@ -23,11 +23,13 @@ export function DotCursor() {
 function Dot() {
 	const dot = useRef<HTMLDivElement>(null)
 	const pill = useRef<HTMLDivElement>(null)
+	const pillText = useRef<HTMLSpanElement>(null)
 
 	useEffect(() => {
 		const dotEl = dot.current
 		const pillEl = pill.current
-		if (!dotEl || !pillEl) return
+		const textEl = pillText.current
+		if (!dotEl || !pillEl || !textEl) return
 		const html = document.documentElement
 		let x = 0
 		let y = 0
@@ -61,7 +63,7 @@ function Dot() {
 		const classify = (target: Element) => {
 			const label = target.closest<HTMLElement>(LABEL_HOLDER)?.dataset.cursorLabel
 			if (label) {
-				if (pillEl.textContent !== label) pillEl.textContent = label
+				if (textEl.textContent !== label) textEl.textContent = label
 				pillEl.dataset.active = 'true'
 			} else {
 				pillEl.dataset.active = 'false'
@@ -108,7 +110,7 @@ function Dot() {
 		}
 	}, [])
 
-	// Dois elementos: o ponto encolhe e cresce por scale, e a pílula aparece por opacidade, cada um no seu ritmo.
+	// O elemento de fora leva a posição; o de dentro cresce e encolhe por scale, sem disputar o mesmo transform.
 	return (
 		<>
 			<div ref={dot} aria-hidden="true" data-cursor-dot data-visible="false" className={styles.dot}>
@@ -121,7 +123,9 @@ function Dot() {
 				data-visible="false"
 				data-active="false"
 				className={styles.pill}
-			/>
+			>
+				<span ref={pillText} className={styles.bubble} />
+			</div>
 		</>
 	)
 }

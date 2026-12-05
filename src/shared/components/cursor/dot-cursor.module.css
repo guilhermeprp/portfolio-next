@@ -75,29 +75,48 @@
 	display: none;
 }
 
-/* Pílula do rótulo (visual do antigo cursor de Projetos). O translate -50% centra no ponto. */
-.pill {
+/* Bola do rótulo, como no protótipo: vidro crimson translúcido com borda e texto miúdo em versalete.
+   Nasce do tamanho do ponto e cresce por scale; o fundo translúcido deixa ver o que está sob ela. */
+.bubble {
+	position: absolute;
+	top: 0;
+	left: 0;
+
 	display: flex;
 	align-items: center;
 	justify-content: center;
 
-	width: 80px;
-	height: 80px;
-	margin: -40px 0 0 -40px;
+	width: 64px;
+	height: 64px;
+	border: 1px solid color-mix(in srgb, var(--red) 80%, transparent);
 	border-radius: 50%;
-	background-color: var(--dark-red);
+	/* Crimson a 15% sobre um vidro escuro: no fundo preto fica como no protótipo; sobre o print ou a linha branca
+	   de Projetos, o escuro por baixo mantém o texto legível. */
+	background:
+		linear-gradient(
+			color-mix(in srgb, var(--red) 15%, transparent),
+			color-mix(in srgb, var(--red) 15%, transparent)
+		),
+		rgb(8 2 4 / 0.6);
+	backdrop-filter: blur(4px);
+	padding: 0 8px;
 
-	font-family: var(--font-title), sans-serif;
-	font-size: 14px;
-	font-weight: 900;
-	letter-spacing: 0.02em;
-	white-space: nowrap;
-	color: var(--white);
+	font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+	font-size: 10px;
+	line-height: 1.3;
+	letter-spacing: 0.1em;
+	text-align: center;
+	text-transform: uppercase;
+	color: hsl(220 30% 96%);
 
 	opacity: 0;
-	transition: opacity 0.2s;
+	transform: translate(-50%, -50%) scale(0.2);
+	transition:
+		transform 0.25s cubic-bezier(0.33, 1, 0.68, 1),
+		opacity 0.2s;
 }
 
-.pill[data-active='true'][data-visible='true'] {
+.pill[data-active='true'][data-visible='true'] .bubble {
 	opacity: 1;
+	transform: translate(-50%, -50%) scale(1);
 }
