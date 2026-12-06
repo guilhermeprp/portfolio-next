@@ -51,7 +51,7 @@ export function createSpell(): Spell {
 	// Do clique até o fim do frenesi.
 	const rising = (t: number): SpellState => {
 		if (t < OPEN) return { ...REST, open: easeInOut(t / OPEN), embers: 10 * (t / OPEN) }
-		if (t < READ) return { ...REST, open: 1, leaves: SLOW, embers: 22 }
+		if (t < READ) return { ...REST, open: 1, leaves: SLOW, embers: 35 }
 		if (t < ESCALATE) {
 			// O ritmo das folhas acelera em progressão geométrica, devagar no começo.
 			const k = ((t - READ) / (ESCALATE - READ)) ** 2
@@ -62,7 +62,7 @@ export function createSpell(): Spell {
 					interval: SLOW.interval * (FAST.interval / SLOW.interval) ** k,
 					duration: mix(SLOW.duration, FAST.duration, k),
 				},
-				embers: mix(22, 90, k),
+				embers: mix(35, 100, k),
 				bolts: 0.4 * clamp01((k - 0.5) / 0.5),
 				shake: 0.25 * k,
 				flash: 0.25 * k,

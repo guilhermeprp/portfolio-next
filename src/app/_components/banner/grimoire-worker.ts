@@ -2,9 +2,9 @@
 // compilar os shaders do three esperam a GPU, e aqui essa espera não trava a página. A thread principal manda o tamanho
 // e, a cada quadro, o `dt`, se o livro está aberto e o ponteiro; molas, estado e render ficam aqui.
 // Com animação, o livro só abre pelo feitiço (`cast`, um clique): o roteiro de grimoire-spell.ts leva a pose de 0
-// (fechado) a 1 (aberto) e de volta. Com `still` (reduced-motion), `open` pula direto para a pose pedida, sem
-// inclinação nem folhas: um quadro parado.
-import { PerspectiveCamera, Scene, WebGLRenderer } from 'three'
+// (fechado) a 1 (aberto) e de volta, e comanda as folhas, os efeitos (grimoire-spell-fx.ts) e o tremor. Com `still`
+// (reduced-motion), `open` pula direto para a pose pedida, sem inclinação, folhas nem efeitos: um quadro parado.
+import { PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three'
 import { createSpring } from '@/shared/lib/spring'
 import { GRIMOIRE_CAMERA, GRIMOIRE_YAW } from './grimoire-frame'
 import { buildGrimoire, type GrimoireModel, lightGrimoire } from './grimoire-model'
@@ -31,6 +31,9 @@ const scope = self as unknown as {
 // Inclinação máxima seguindo o ponteiro, em radianos (cerca de 8°).
 const TILT = 0.14
 const TILT_SPRING = { stiffness: 90, damping: 20, mass: 1 }
+// Tremor no pico do feitiço: deslocamento (unidades da cena) e giro (radianos). Cabe na folga da caixa.
+const SHAKE_MOVE = 0.035
+const SHAKE_TURN = 0.03
 
 let renderer: WebGLRenderer | null = null
 let model: GrimoireModel | null = null
@@ -43,6 +46,7 @@ const camera = new PerspectiveCamera(GRIMOIRE_CAMERA.fov, 1, 0.1, 50)
 const tiltX = createSpring(TILT_SPRING)
 const tiltY = createSpring(TILT_SPRING)
 const spell = createSpell()
+const cameraInBook = new Vector3()
 
 const reply = (message: FromGrimoireWorker) => scope.postMessage(message)
 
@@ -102,10 +106,23 @@ function init({ canvas, size, textureSize, still: reduced, open }: Init): void {
 	reply('drawn')
 }
 
-function pose(model: GrimoireModel): void {
+function pose(model: GrimoireModel, shake = 0): void {
 	camera.position.z = poseGrimoire(model, opened)
 	model.root.rotation.x += tiltX.value
 	model.root.rotation.y += tiltY.value
+	if (!shake) return
+	// Tremor: um salto aleatório por quadro, que lê como vibração.
+	const jolt = () => (Math.random() * 2 - 1) * shake
+	model.root.position.x += jolt() * SHAKE_MOVE
+	model.root.position.y += jolt() * SHAKE_MOVE
+	model.root.rotation.z += jolt() * SHAKE_TURN
+	model.root.rotation.x += jolt() * SHAKE_TURN * 0.5
+}
+
+// Câmera nas coordenadas do livro, para os raios virarem para ela.
+function locateCamera(model: GrimoireModel): Vector3 {
+	model.root.updateMatrixWorld()
+	return model.root.worldToLocal(cameraInBook.copy(camera.position))
 }
 
 // O quadro desenhado aqui é apresentado quando esta tarefa termina (commit implícito do OffscreenCanvas).
@@ -126,10 +143,11 @@ function step({ dt, open, pointer, seq }: GrimoireFrame): void {
 	const state = spell.step(dt, model.leaves.flying)
 	const flying = model.leaves.step(dt, state.leaves)
 	opened = state.open
-	pose(model)
+	pose(model, state.shake)
+	const glowing = model.effects.step(dt, state, locateCamera(model))
 	render()
 	if (casting && !spell.active) reply('spelled')
-	reply({ frame: seq, idle: !spell.active && !flying && !tilting })
+	reply({ frame: seq, idle: !spell.active && !flying && !glowing && !tilting })
 }
 
 // Um clique durante o feitiço não recomeça nada: a thread principal já o ignora (aria-busy).

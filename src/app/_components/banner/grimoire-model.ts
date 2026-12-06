@@ -49,6 +49,7 @@ import {
 import { GRIMOIRE_BOOK, GRIMOIRE_SPINE_BULGE } from './grimoire-frame'
 import { createLeaves, type Leaves } from './grimoire-leaves'
 import { PAGE, type Pile, pileGeometry } from './grimoire-pages'
+import { createSpellEffects, type SpellEffects } from './grimoire-spell-fx'
 import type { GrimoireTextures, PaperBands } from './grimoire-textures'
 
 const CW = COVER.width
@@ -652,6 +653,8 @@ export type GrimoireModel = {
 	spine: Group
 	// Folhas que viram no livro aberto.
 	leaves: Leaves
+	// Brasas, raios e clarão do feitiço, sobre as páginas abertas.
+	effects: SpellEffects
 }
 
 // Poses da capa: fechada, a face de dentro encosta no miolo; aberta, a capa deita no nível da contracapa, com as
@@ -664,16 +667,15 @@ export function buildGrimoire(textures: GrimoireTextures): GrimoireModel {
 	const { cover, pile: left } = buildCover(materials, textures.paper.bands)
 	const { body, pile: right } = buildBody(materials, textures.paper.bands)
 	const spine = buildSpine(materials)
-	const leaves = createLeaves({ hingeX: HINGE_X, base: -D / 2 + T + PAGE.thickness }, textures.paper.bands, [
-		left,
-		right,
-	])
+	const spread = { hingeX: HINGE_X, base: -D / 2 + T + PAGE.thickness }
+	const leaves = createLeaves(spread, textures.paper.bands, [left, right])
+	const effects = createSpellEffects(spread)
 	const leafMesh = new Mesh(leaves.geometry, materials.paper)
 	// Os vértices mudam a cada quadro: a esfera de recorte calculada uma vez não vale.
 	leafMesh.frustumCulled = false
-	body.add(leafMesh)
+	body.add(leafMesh, effects.object)
 	root.add(body, spine, cover)
-	return { root, cover, spine, leaves }
+	return { root, cover, spine, leaves, effects }
 }
 
 // Luz quente rasante do alto à esquerda (o relevo projeta a sombra para a direita e para baixo); preenchimento frio e
