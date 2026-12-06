@@ -35,6 +35,7 @@ import {
 	arrowOutline,
 	BUTTONS,
 	COVER,
+	COVER_Z,
 	GEM,
 	GEM_Y,
 	KNOBS,
@@ -656,10 +657,6 @@ export type GrimoireModel = {
 	// Brasas, raios e clarão do feitiço, sobre as páginas abertas.
 	effects: SpellEffects
 }
-
-// Poses da capa: fechada, a face de dentro encosta no miolo; aberta, a capa deita no nível da contracapa, com as
-// duas pilhas de páginas lado a lado na mesma altura.
-export const COVER_Z = { closed: D / 2 - T / 2, open: -D / 2 + T / 2 } as const
 
 export function buildGrimoire(textures: GrimoireTextures): GrimoireModel {
 	const materials = createMaterials(textures)

@@ -16,6 +16,13 @@ export const COVER = {
 	inner: 0.16,
 } as const
 
+// Poses da capa: fechada, a face de dentro encosta no miolo; aberta, a capa deita no nível da contracapa, com as
+// duas pilhas de páginas lado a lado na mesma altura.
+export const COVER_Z = {
+	closed: GRIMOIRE_BOOK.depth / 2 - COVER.thickness / 2,
+	open: -GRIMOIRE_BOOK.depth / 2 + COVER.thickness / 2,
+} as const
+
 export const MEDALLION = {
 	y: 0.02,
 	// Aro largo off-white e o aro de couro em volta dele.

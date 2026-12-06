@@ -8,7 +8,7 @@ import { PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three'
 import { createSpring } from '@/shared/lib/spring'
 import { GRIMOIRE_CAMERA, GRIMOIRE_YAW } from './grimoire-frame'
 import { buildGrimoire, type GrimoireModel, lightGrimoire } from './grimoire-model'
-import { poseGrimoire } from './grimoire-pose'
+import { poseGrimoire, shakeGrimoire } from './grimoire-pose'
 import { createGrimoireSleep, type GrimoireSleep } from './grimoire-sleep'
 import { createSpell } from './grimoire-spell'
 import { createGrimoireTextures } from './grimoire-textures'
@@ -41,9 +41,6 @@ const scope = self as unknown as {
 // Inclinação máxima seguindo o ponteiro, em radianos (cerca de 8°).
 const TILT = 0.14
 const TILT_SPRING = { stiffness: 90, damping: 20, mass: 1 }
-// Tremor no pico do feitiço: deslocamento (unidades da cena) e giro (radianos). Cabe na folga da caixa.
-const SHAKE_MOVE = 0.035
-const SHAKE_TURN = 0.03
 // O brilho na névoa segue o clarão, chega ao pico na batida da capa e decai em cerca de 0,6 s (três constantes).
 const GLOW_FADE = 0.2
 
@@ -125,13 +122,7 @@ function pose(model: GrimoireModel, shake = 0): void {
 	camera.position.z = poseGrimoire(model, opened)
 	model.root.rotation.x += tiltX.value
 	model.root.rotation.y += tiltY.value
-	if (!shake) return
-	// Tremor: um salto aleatório por quadro, que lê como vibração.
-	const jolt = () => (Math.random() * 2 - 1) * shake
-	model.root.position.x += jolt() * SHAKE_MOVE
-	model.root.position.y += jolt() * SHAKE_MOVE
-	model.root.rotation.z += jolt() * SHAKE_TURN
-	model.root.rotation.x += jolt() * SHAKE_TURN * 0.5
+	shakeGrimoire(model, shake)
 }
 
 // Câmera nas coordenadas do livro, para os raios virarem para ela.
