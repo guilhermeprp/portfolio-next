@@ -15,8 +15,9 @@ export type ToGrimoireWorker =
 	| { canvas: OffscreenCanvas; size: [number, number]; textureSize: number; still: boolean; open: boolean }
 	| { size: [number, number] }
 	| { frame: GrimoireFrame }
-// `drawn`: o primeiro quadro está no canvas (de novo depois de `lost`). `idle`: tudo parou no quadro `seq`.
-export type FromGrimoireWorker = 'drawn' | 'failed' | 'lost' | { idle: number }
+// `drawn`: o primeiro quadro está no canvas (de novo depois de `lost`). `{ frame }`: o quadro `frame` (seq) foi
+// desenhado e o próximo pode vir; `idle`: com ele, tudo parou.
+export type FromGrimoireWorker = 'drawn' | 'failed' | 'lost' | { frame: number; idle: boolean }
 
 // O tsconfig usa os tipos do DOM; do escopo do worker só precisamos destes dois.
 const scope = self as unknown as {
@@ -136,7 +137,8 @@ function pose(model: GrimoireModel): void {
 
 // O quadro desenhado aqui é apresentado quando esta tarefa termina (commit implícito do OffscreenCanvas).
 function step({ dt, open, pointer, seq }: GrimoireFrame): void {
-	if (!renderer || !model || lost) return
+	// Sem contexto, o quadro é descartado, mas o aviso sai do mesmo jeito: a thread principal não fica esperando.
+	if (!renderer || !model || lost) return reply({ frame: seq, idle: false })
 	const ms = dt * 1000
 	let tilting = false
 	// Folheia só aberto e parado; ao fechar, as folhas no ar terminam no dobro da velocidade e só então a capa fecha.
@@ -156,7 +158,7 @@ function step({ dt, open, pointer, seq }: GrimoireFrame): void {
 	render()
 	// Aberto e com animação, o livro folheia sem parar (o laço pausa fora da tela e com a aba oculta).
 	const settled = phase === 'closed' || (phase === 'open' && (still || !open) && !flying)
-	if (settled && !tilting) reply({ idle: seq })
+	reply({ frame: seq, idle: settled && !tilting })
 }
 
 scope.onmessage = ({ data }) => {

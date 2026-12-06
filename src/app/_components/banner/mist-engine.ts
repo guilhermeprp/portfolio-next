@@ -118,6 +118,7 @@ export function mountMist(root: HTMLElement, canvasClass: string): () => void {
 	}
 
 	worker.onmessage = ({ data }: MessageEvent<FromMistWorker>) => {
+		if (data === 'frame') return loop.done()
 		if (data === 'failed') {
 			publishMist('none')
 			return destroy()

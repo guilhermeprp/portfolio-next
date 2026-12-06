@@ -122,7 +122,8 @@ export function mountGrimoire(
 
 	worker.onmessage = ({ data }: MessageEvent<FromGrimoireWorker>) => {
 		if (typeof data === 'object') {
-			if (data.idle === seq) loop.setEnabled(false)
+			loop.done()
+			if (data.idle && data.frame === seq) loop.setEnabled(false)
 			return
 		}
 		if (data === 'failed') destroy()
