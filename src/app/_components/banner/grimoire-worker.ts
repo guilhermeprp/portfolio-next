@@ -19,8 +19,10 @@ export type ToGrimoireWorker =
 	| { frame: GrimoireFrame }
 	| { cast: true }
 // `drawn`: o primeiro quadro está no canvas (de novo depois de `lost`). `spelled`: o feitiço terminou e o livro
-// fechou. `{ frame }`: o quadro `frame` (seq) foi desenhado e o próximo pode vir; `idle`: com ele, tudo parou.
-export type FromGrimoireWorker = 'drawn' | 'failed' | 'lost' | 'spelled' | { frame: number; idle: boolean }
+// fechou. `{ frame }`: o quadro `frame` (seq) foi desenhado e o próximo pode vir; `idle`: com ele, tudo parou;
+// `glow`: brilho do feitiço (0 a 1) para a névoa atrás do livro.
+export type FromGrimoireWorker =
+	'drawn' | 'failed' | 'lost' | 'spelled' | { frame: number; idle: boolean; glow: number }
 
 // O tsconfig usa os tipos do DOM; do escopo do worker só precisamos destes dois.
 const scope = self as unknown as {
@@ -34,6 +36,8 @@ const TILT_SPRING = { stiffness: 90, damping: 20, mass: 1 }
 // Tremor no pico do feitiço: deslocamento (unidades da cena) e giro (radianos). Cabe na folga da caixa.
 const SHAKE_MOVE = 0.035
 const SHAKE_TURN = 0.03
+// O brilho na névoa segue o clarão, chega ao pico na batida da capa e decai em cerca de 0,6 s (três constantes).
+const GLOW_FADE = 0.2
 
 let renderer: WebGLRenderer | null = null
 let model: GrimoireModel | null = null
@@ -47,6 +51,7 @@ const tiltX = createSpring(TILT_SPRING)
 const tiltY = createSpring(TILT_SPRING)
 const spell = createSpell()
 const cameraInBook = new Vector3()
+let glow = 0
 
 const reply = (message: FromGrimoireWorker) => scope.postMessage(message)
 
@@ -128,12 +133,12 @@ function locateCamera(model: GrimoireModel): Vector3 {
 // O quadro desenhado aqui é apresentado quando esta tarefa termina (commit implícito do OffscreenCanvas).
 function step({ dt, open, pointer, seq }: GrimoireFrame): void {
 	// Sem contexto, o quadro é descartado, mas o aviso sai do mesmo jeito: a thread principal não fica esperando.
-	if (!renderer || !model || lost) return reply({ frame: seq, idle: false })
+	if (!renderer || !model || lost) return reply({ frame: seq, idle: false, glow: 0 })
 	if (still) {
 		opened = open ? 1 : 0
 		pose(model)
 		render()
-		return reply({ frame: seq, idle: true })
+		return reply({ frame: seq, idle: true, glow: 0 })
 	}
 	const ms = dt * 1000
 	tiltX.set(pointer[1] * TILT)
@@ -145,9 +150,11 @@ function step({ dt, open, pointer, seq }: GrimoireFrame): void {
 	opened = state.open
 	pose(model, state.shake)
 	const glowing = model.effects.step(dt, state, locateCamera(model))
+	glow = state.burst ? 1 : Math.max(state.flash, glow * Math.exp(-dt / GLOW_FADE))
+	if (glow < 0.005) glow = 0
 	render()
 	if (casting && !spell.active) reply('spelled')
-	reply({ frame: seq, idle: !spell.active && !flying && !glowing && !tilting })
+	reply({ frame: seq, idle: !spell.active && !flying && !glowing && !glow && !tilting, glow })
 }
 
 // Um clique durante o feitiço não recomeça nada: a thread principal já o ignora (aria-busy).

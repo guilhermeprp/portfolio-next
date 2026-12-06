@@ -1,7 +1,9 @@
 // Motor da névoa arcana do hero, na thread principal. Vai num chunk à parte (import dinâmico em hero-mist.tsx), fora
-// do JS inicial. Aqui fica o que depende da página: ponteiro, luz da varinha, posição do título, tamanho, rolagem e aba.
+// do JS inicial. Aqui fica o que depende da página: ponteiro, luz da varinha, brilho do grimório, posição do título,
+// tamanho, rolagem e aba.
 // O WebGL fica num worker (mist-worker.ts), porque criar o contexto e compilar o shader esperam a GPU.
 import { createFrameLoop } from '@/shared/lib/frame-loop'
+import { readGrimoireLight } from '@/shared/lib/grimoire-light'
 import { publishMist } from '@/shared/lib/mist-ready'
 import { createMistPointer } from './mist-pointer'
 import { createMistWandLight, MIST_LIGHTS } from './mist-wand-light'
@@ -30,6 +32,18 @@ function measureVeil(
 		(rect.right - box.left) * k,
 		(box.bottom - rect.top) * k,
 	]
+}
+
+const NO_BOOK: MistFrame['uBook'] = [0, 0, 0, 0]
+
+// Brilho do feitiço do grimório em pixels do canvas (origem embaixo): centro, raio e intensidade. Sem feitiço, zero e
+// sem medir nada.
+function bookLight(canvas: HTMLCanvasElement, width: number, height: number): MistFrame['uBook'] {
+	const { x, y, radius, power } = readGrimoireLight()
+	if (!power) return NO_BOOK
+	const box = canvas.getBoundingClientRect()
+	const k = width / Math.max(box.width, 1)
+	return [(x - box.left) * k, height - (y - box.top) * k, radius * k, power]
 }
 
 // Monta a névoa dentro de `root` e devolve a limpeza. Sem OffscreenCanvas ou sem WebGL com GPU, fica o fundo estático.
@@ -79,6 +93,7 @@ export function mountMist(root: HTMLElement, canvasClass: string): () => void {
 			uAppear: [easeOut((performance.now() - bornAt) / 1000 / APPEAR_SECONDS)],
 			uLights: wand.lights,
 			uLightR: [wand.radius() * k],
+			uBook: bookLight(canvas, size[0], size[1]),
 		}
 	}
 	// "Pronta" é o primeiro quadro enviado ao worker, não o 'ready' dele: o 'ready' só diz que o shader compilou, e

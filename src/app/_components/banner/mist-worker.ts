@@ -21,6 +21,7 @@ const UNIFORMS = {
 	uAppear: vec1,
 	uLights: vec3,
 	uLightR: vec1,
+	uBook: vec4,
 }
 type UniformName = keyof typeof UNIFORMS
 const UNIFORM_NAMES = Object.keys(UNIFORMS) as UniformName[]
