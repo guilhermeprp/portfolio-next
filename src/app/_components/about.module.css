@@ -62,45 +62,6 @@
 	--px: 60px;
 }
 
-/* Rubrica do grimório: nome do elemento em Cinzel (o subset local tem os acentos de "ÉTER" e "MERCÚRIO") e o sigilo. */
-.rubric {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	margin-bottom: 0.75rem;
-	color: rgb(255 255 255 / 0.55);
-}
-
-.element {
-	font-family: var(--font-display), serif;
-	font-size: 0.75rem;
-	letter-spacing: 0.18em;
-	text-transform: uppercase;
-}
-
-.sigil {
-	width: 2rem;
-	height: 2rem;
-	flex: none;
-	color: var(--white);
-	opacity: 0.7;
-	transition:
-		color 0.3s ease,
-		opacity 0.3s ease;
-}
-
-@media (hover: hover) {
-	.pillar:hover .sigil {
-		color: var(--red);
-		opacity: 1;
-	}
-}
-
-.pillar:focus-within .sigil {
-	color: var(--red);
-	opacity: 1;
-}
-
 .pillarTitle {
 	margin: 0 0 0.5rem;
 	color: var(--white);

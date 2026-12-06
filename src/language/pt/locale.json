@@ -37,27 +37,19 @@
 		"lead": "Sou Guilherme Pimenta, engenheiro front-end sênior com mais de 7 anos criando aplicações web rápidas, acessíveis e seguras.",
 		"pillars": [
 			{
-				"sigil": "aether",
 				"title": "Design Systems",
-				"element": "Éter",
 				"text": "Componentes reutilizáveis e acessíveis, do Figma ao Storybook e ao ZeroHeight."
 			},
 			{
-				"sigil": "fire",
 				"title": "Performance",
-				"element": "Fogo",
 				"text": "Páginas leves que abrem rápido: este site carrega em menos de 1 s no celular."
 			},
 			{
-				"sigil": "iron",
 				"title": "Segurança",
-				"element": "Ferro",
 				"text": "Aplicações mais seguras, do front ao back end, com revisão de código."
 			},
 			{
-				"sigil": "mercury",
 				"title": "IA no desenvolvimento",
-				"element": "Mercúrio",
 				"text": "Padrões e skills para assistentes de código que aceleraram as entregas em 3x."
 			}
 		]

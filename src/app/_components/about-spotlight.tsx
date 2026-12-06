@@ -11,6 +11,7 @@ const SPRING = { stiffness: 120, damping: 20, mass: 1 }
 
 // Brilho que segue o mouse sobre a grade de pilares. Escuta o elemento pai (a grade),
 // move o brilho por translate3d direto no estilo (sem setState) e só existe com mouse e sem reduced-motion.
+// A camada passa meio brilho além da grade (--spill no CSS), então ele transborda dos cards sem ser cortado.
 export function AboutSpotlight(): React.JSX.Element | null {
 	const finePointer = useFinePointer()
 	const reducedMotion = usePrefersReducedMotion()
@@ -28,7 +29,7 @@ export function AboutSpotlight(): React.JSX.Element | null {
 		let clientY = 0
 		let lit = false
 		const follow = () => {
-			const box = area.getBoundingClientRect()
+			const box = layer.getBoundingClientRect()
 			return [clientX - box.left - SIZE / 2, clientY - box.top - SIZE / 2] as const
 		}
 		const light = (event: PointerEvent) => {
@@ -69,7 +70,12 @@ export function AboutSpotlight(): React.JSX.Element | null {
 
 	if (!enabled) return null
 	return (
-		<div ref={layerRef} className={styles.layer} aria-hidden="true">
+		<div
+			ref={layerRef}
+			className={styles.layer}
+			style={{ '--spill': `${SIZE / 2}px` } as React.CSSProperties}
+			aria-hidden="true"
+		>
 			<div ref={attach} className={styles.glow} style={{ width: SIZE, height: SIZE }} />
 		</div>
 	)

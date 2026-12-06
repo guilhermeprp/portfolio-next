@@ -37,27 +37,19 @@
 		"lead": "I'm Guilherme Pimenta, a Senior Front End Engineer with 7+ years building fast, accessible and secure web apps.",
 		"pillars": [
 			{
-				"sigil": "aether",
 				"title": "Design Systems",
-				"element": "Aether",
 				"text": "Reusable, accessible components, from Figma to Storybook and ZeroHeight."
 			},
 			{
-				"sigil": "fire",
 				"title": "Performance",
-				"element": "Fire",
 				"text": "Lightweight pages that open fast: this site loads in under 1 s on mobile."
 			},
 			{
-				"sigil": "iron",
 				"title": "Security",
-				"element": "Iron",
 				"text": "Safer applications from front end to back end, backed by code review."
 			},
 			{
-				"sigil": "mercury",
 				"title": "AI in development",
-				"element": "Mercury",
 				"text": "Standards and skills for AI coding assistants that sped up delivery by 3x."
 			}
 		]
