@@ -62,7 +62,7 @@ export function createSpell(): Spell {
 					interval: SLOW.interval * (FAST.interval / SLOW.interval) ** k,
 					duration: mix(SLOW.duration, FAST.duration, k),
 				},
-				embers: mix(35, 100, k),
+				embers: mix(35, 160, k),
 				bolts: 0.4 * clamp01((k - 0.5) / 0.5),
 				shake: 0.25 * k,
 				flash: 0.25 * k,
@@ -73,7 +73,7 @@ export function createSpell(): Spell {
 			...REST,
 			open: 1,
 			leaves: FAST,
-			embers: 150,
+			embers: 320,
 			bolts: 1,
 			shake: mix(0.35, 1, f),
 			// O clarão pulsa, cada vez mais forte.
@@ -84,7 +84,7 @@ export function createSpell(): Spell {
 	// Depois do frenesi: espera as folhas pousarem, bate a capa e deixa o tremor sumir.
 	const falling = (t: number, flying: boolean): SpellState => {
 		if (slamAt < 0 && !flying) slamAt = t
-		if (slamAt < 0) return { ...REST, open: 1, embers: 60, bolts: 0.5, shake: 1, flash: 0.6 }
+		if (slamAt < 0) return { ...REST, open: 1, embers: 120, bolts: 0.6, shake: 1, flash: 0.6 }
 		const s = (t - slamAt) / SLAM
 		if (s < 1) return { ...REST, open: 1 - s ** 3, embers: 30, shake: 0.6, flash: 0.3 * (1 - s) }
 		const after = t - slamAt - SLAM

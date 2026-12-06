@@ -127,7 +127,7 @@ vec3 bookLight(float d, float calm) {
 	float q = dot(dd, dd);
 	float glow = uBook.w * (exp(-q * 1.2) + 0.15 * exp(-q * 0.25));
 	float body = 0.35 + 0.65 * smoothstep(0.2, 0.8, d);
-	float lum = 1.0 - exp(-glow * body * 1.4);
+	float lum = 1.0 - exp(-glow * body * 1.8);
 	return CRIMSON * 0.85 * lum * (1.0 - 0.85 * calm);
 }
 

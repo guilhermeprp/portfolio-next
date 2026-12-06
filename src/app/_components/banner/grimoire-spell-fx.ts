@@ -25,21 +25,22 @@ import type { SpellState } from './grimoire-spell'
 // um rosa claro (off-white tingido de crimson, sem branco estourado).
 const CRIMSON = [1, 0, 0.045]
 const EMBER = [1, 0.147, 0.069]
-const CORE = [0.95, 0.42, 0.48]
+const CORE = [0.95, 0.3, 0.36]
 
-const EMBERS = 256
+const EMBERS = 512
 const EMBER_SIZE = 0.26
 // Brasas soltas de uma vez na batida da capa.
-const BURST = 70
+const BURST = 140
 
-const BOLTS = 5
+// Os raios ímpares podem nascer como galho do anterior, se ele estiver aceso.
+const BOLTS = 10
 const JOINTS = 9
 // Seção do raio: borda apagada, crimson, núcleo, crimson, borda apagada.
 const ACROSS = [-1, -0.35, 0, 0.35, 1]
 const SHADE = [0, 1, 2, 1, 0]
-const BOLT_WIDTH = 0.06
+const BOLT_WIDTH = 0.07
 
-const FLASH = 3.5
+const FLASH = 5
 // Brilho crimson no medalhão com o mouse em cima.
 const HOVER_GLOW = 1.4
 // Brasas por segundo com o mouse em cima.
@@ -209,9 +210,12 @@ function createBolts(frame: LeafFrame) {
 	const bolts = Array.from({ length: BOLTS }, () => ({ age: 1, span: 0, wait: random(0, 0.2) }))
 	const origin = new Float32Array(3)
 	const strike = (b: number) => {
-		onSpread(frame, origin, 0, 0.03)
-		const dir = new Vector3(random(-0.7, 0.7), random(-0.7, 0.7), 1).normalize()
-		const length = random(0.5, 1)
+		const parent = b - 1
+		const branch = b % 2 === 1 && bolts[parent].age < bolts[parent].span && Math.random() < 0.6
+		if (branch) origin.set(paths.subarray((parent * JOINTS + 3) * 3, (parent * JOINTS + 4) * 3))
+		else onSpread(frame, origin, 0, 0.03)
+		const dir = new Vector3(random(-0.8, 0.8), random(-0.8, 0.8), 1).normalize()
+		const length = branch ? random(0.35, 0.6) : random(0.7, 1.3)
 		for (let j = 0; j < JOINTS; j++) {
 			const t = j / (JOINTS - 1)
 			const jitter = j === 0 ? 0 : 0.09
@@ -281,8 +285,8 @@ function createBolts(frame: LeafFrame) {
 				bolt.age += dt
 				// Acende em 20 ms e apaga rápido, com tremulação; depois espera menos quanto mais forte o feitiço.
 				const attack = Math.min(bolt.age / 0.02, 1)
-				const glow = attack * Math.exp(-bolt.age / 0.07) * random(0.75, 1) * Math.max(power, 0.3)
-				if (bolt.age >= bolt.span) bolt.wait = random(0.03, 0.25) / Math.max(power, 0.2)
+				const glow = 1.35 * attack * Math.exp(-bolt.age / 0.08) * random(0.75, 1) * Math.max(power, 0.3)
+				if (bolt.age >= bolt.span) bolt.wait = random(0.02, 0.15) / Math.max(power, 0.2)
 				draw(b, glow, camera)
 				lit = true
 			})
