@@ -213,6 +213,35 @@ test.describe('grimório do hero', () => {
 		expect(errors).toEqual([])
 	})
 
+	test('com animação, o hover não abre o livro; o clique dispara o feitiço e cliques no meio são ignorados', async ({
+		page,
+	}) => {
+		const errors = collectErrors(page)
+		await gotoHero(page, 'no-preference')
+		const hasWebGL2 = await page.evaluate(
+			() => !!document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }),
+		)
+		test.skip(!hasWebGL2, 'WebGL2 com GPU indisponível neste navegador')
+
+		const grimoire = page.locator('[data-grimoire]')
+		const book = page.getByRole('button', { name: 'Open the grimoire' })
+		const box = await grimoire.boundingBox()
+		if (!box) throw new Error('caixa do livro sem medida')
+		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 })
+		await expect(book).toHaveAttribute('data-drawn', '', { timeout: 15_000 })
+		await page.waitForTimeout(300)
+		await expect(grimoire).toHaveAttribute('data-grimoire-state', 'closed')
+
+		// A caixa flutua (animação CSS): o clique não espera ela parar.
+		await book.click({ force: true })
+		await expect(grimoire).toHaveAttribute('data-grimoire-state', 'open')
+		await expect(book).toHaveAttribute('aria-busy', 'true')
+		await book.click({ force: true })
+		await expect(book).toHaveAttribute('aria-pressed', 'true')
+		await page.waitForTimeout(1500)
+		expect(errors).toEqual([])
+	})
+
 	test('pelo teclado, Enter abre e fecha o grimório', async ({ page }) => {
 		const errors = collectErrors(page)
 		await gotoHero(page, 'reduce')
@@ -236,6 +265,8 @@ test.describe('grimório do hero', () => {
 		await expect(page.locator('[data-grimoire] button')).not.toHaveAttribute('aria-busy', 'true', {
 			timeout: 15_000,
 		})
+		await page.getByRole('button', { name: 'Open the grimoire' }).click()
+		await expect(page.locator('[data-grimoire]')).toHaveAttribute('data-grimoire-state', 'closed')
 		expect(errors).toEqual([])
 	})
 })

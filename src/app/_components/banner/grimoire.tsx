@@ -5,18 +5,19 @@ import { isLightNetwork } from '@/shared/lib/may-animate'
 import type { GrimoireEngine, GrimoireStatus } from './grimoire-engine'
 import styles from './grimoire.module.css'
 
-// full: 3D depois do primeiro gesto. light: economia de dados, rede lenta ou sem OffscreenCanvas/WebGL2 com GPU, só
-// o pôster. still: reduced-motion, nada baixa na carga; ao acionar, o 3D desenha um quadro aberto parado.
+// full: o 3D baixa no primeiro gesto e o clique dispara o feitiço. light: economia de dados, rede lenta ou sem
+// OffscreenCanvas/WebGL2 com GPU, só o pôster. still: reduced-motion, nada baixa na carga; ao acionar, o 3D desenha um
+// quadro aberto parado.
 type Mode = 'pending' | 'full' | 'light' | 'still'
 
 // Pôsteres gerados do modelo (scripts/grimoire-poster.mjs), no enquadramento da caixa: o 1º quadro do canvas cai em
-// cima deles sem salto. Ao gerar de novo, suba a versão (cache de 1 ano em public/assets).
-const POSTER_VERSION = 'v1'
+// cima deles sem salto. Ao gerar de novo, suba a versão da pose (cache de 1 ano em public/assets).
+const POSTER_VERSION = { closed: 'v1', open: 'v2' } as const
 const POSTER_SIZES = '(min-width: 1024px) clamp(300px, 30vw, 440px), clamp(200px, 60vw, 280px)'
 
 function Poster({ pose }: { pose: 'closed' | 'open' }): React.JSX.Element {
 	const file = (size: number, format: string) =>
-		`/assets/image/grimoire/grimoire-${pose}-${size}-${POSTER_VERSION}.${format}`
+		`/assets/image/grimoire/grimoire-${pose}-${size}-${POSTER_VERSION[pose]}.${format}`
 	const srcSet = (format: string) => `${file(280, format)} 280w, ${file(560, format)} 560w`
 	return (
 		<picture>
@@ -52,7 +53,8 @@ function subscribeMotion(onChange: () => void): () => void {
 }
 
 // Chama `load` uma vez, no primeiro gesto que mostra interesse no hero: mouse se movendo nele, toque nele ou foco no
-// botão. Rolar não conta: o three não baixa para quem só passa pela página (nem para o Lighthouse).
+// botão. É uma pré-carga, para o clique abrir rápido. Rolar não conta: o three não baixa para quem só passa pela
+// página (nem para o Lighthouse).
 function useFirstGesture(button: HTMLButtonElement | null, enabled: boolean, load: () => void): void {
 	useEffect(() => {
 		const hero = button?.closest('section')
@@ -71,23 +73,30 @@ function useFirstGesture(button: HTMLButtonElement | null, enabled: boolean, loa
 }
 
 // Grimório do hero. O servidor já reserva a caixa (sem CLS) com o botão e o pôster do livro fechado; o 3D só entra
-// depois do primeiro gesto, num worker, e cobre o pôster quando o primeiro quadro está pronto.
+// depois do primeiro gesto, num worker, e cobre o pôster quando o primeiro quadro está pronto. Com animação, o livro
+// só abre no clique (ou Enter, Espaço, toque): o feitiço roda uma vez e o livro fecha sozinho. Cliques durante o
+// feitiço são ignorados (aria-busy).
 export default function Grimoire({ label }: { label: string }): React.JSX.Element {
 	const [button, setButton] = useState<HTMLButtonElement | null>(null)
 	const detected = useSyncExternalStore(subscribeMotion, detectMode, () => 'pending' as const)
 	// Sem WebGL2 com GPU, o worker avisa 'failed' e o livro passa ao modo leve.
 	const [failed, setFailed] = useState(false)
 	const mode: Mode = failed ? 'light' : detected
+	// Aberto: no feitiço (full) ou o quadro/pôster aberto (still, light).
 	const [open, setOpen] = useState(false)
 	const [busy, setBusy] = useState(false)
 	const [drawn, setDrawn] = useState(false)
 	const engine = useRef<GrimoireEngine | null>(null)
+	// Clique antes do motor chegar: o feitiço sai assim que ele montar.
+	const castPending = useRef(false)
 
 	const onStatus = useCallback((status: GrimoireStatus) => {
 		setBusy(false)
 		setDrawn(status === 'drawn')
 		if (status === 'failed') setFailed(true)
 	}, [])
+
+	const onSpellEnd = useCallback(() => setOpen(false), [])
 
 	const loading = useRef(false)
 	const load = useCallback(
@@ -97,24 +106,37 @@ export default function Grimoire({ label }: { label: string }): React.JSX.Elemen
 			setBusy(true)
 			import('./grimoire-engine')
 				.then(({ mountGrimoire }) => {
-					engine.current = mountGrimoire(button, styles.canvas, { onStatus, onHover: setOpen }, options)
+					engine.current = mountGrimoire(button, styles.canvas, { onStatus, onSpellEnd }, options)
+					if (castPending.current) engine.current.cast()
+					castPending.current = false
 				})
 				// Se o chunk não chegar, fica o pôster.
 				.catch(() => onStatus('failed'))
 		},
-		[button, onStatus],
+		[button, onStatus, onSpellEnd],
 	)
 	const loadOnGesture = useCallback(() => load(), [load])
 
 	useFirstGesture(button, mode === 'full', loadOnGesture)
 
-	const toggle = () => {
+	const casting = mode === 'full' && open
+	const cast = () => {
+		setOpen(true)
+		if (engine.current) return engine.current.cast()
+		castPending.current = true
+		load()
+	}
+	const onClick = () => {
+		if (casting) return
+		if (mode === 'full') return cast()
 		const next = !open
 		setOpen(next)
 		// Reduced-motion: o 3D só baixa quando o visitante pede o livro aberto (e não em economia de dados).
 		if (mode === 'still' && next && !isLightNetwork()) load({ still: true, open: true })
 	}
-	useEffect(() => engine.current?.setOpen(open), [open, drawn])
+	useEffect(() => {
+		if (mode === 'still') engine.current?.setOpen(open)
+	}, [mode, open, drawn])
 	useEffect(() => () => engine.current?.destroy(), [])
 
 	const state = !open ? 'closed' : mode === 'full' ? 'open' : 'open-static'
@@ -129,11 +151,11 @@ export default function Grimoire({ label }: { label: string }): React.JSX.Elemen
 				type="button"
 				aria-label={label}
 				aria-pressed={open}
-				aria-busy={busy || undefined}
+				aria-busy={busy || casting || undefined}
 				data-cursor-plain=""
 				data-drawn={drawn ? '' : undefined}
 				className={styles.book}
-				onClick={toggle}
+				onClick={onClick}
 			>
 				<Poster key={openPoster ? 'open' : 'closed'} pose={openPoster ? 'open' : 'closed'} />
 			</button>

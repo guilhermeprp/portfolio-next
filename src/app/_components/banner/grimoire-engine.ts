@@ -1,8 +1,7 @@
 // Motor do grimório na thread principal. Vai num chunk à parte (import dinâmico em grimoire.tsx), que só baixa depois
 // do primeiro gesto do visitante no hero; o three vai junto com o worker (grimoire-worker.ts), em outro chunk.
-// Aqui fica o que depende da página: tamanho, ponteiro, teste de acerto do hover, rolagem e aba.
+// Aqui fica o que depende da página: tamanho, ponteiro, rolagem e aba.
 import { createFrameLoop } from '@/shared/lib/frame-loop'
-import { isOverBook } from './grimoire-frame'
 import type { FromGrimoireWorker, GrimoireFrame, ToGrimoireWorker } from './grimoire-worker'
 
 const DESKTOP_DPR = 2
@@ -15,16 +14,19 @@ export type GrimoireStatus = 'drawn' | 'failed' | 'lost'
 
 export type GrimoireCallbacks = {
 	onStatus: (status: GrimoireStatus) => void
-	// Mouse entrou no retângulo do livro (true) ou saiu da caixa (false).
-	onHover: (over: boolean) => void
+	// O feitiço terminou e o livro fechou.
+	onSpellEnd: () => void
 }
 
 export type GrimoireEngine = {
+	// Com animação: dispara o feitiço (abre, folheia, enlouquece e fecha sozinho).
+	cast: () => void
+	// Reduced-motion: quadro parado aberto ou fechado.
 	setOpen: (open: boolean) => void
 	destroy: () => void
 }
 
-const NOOP_ENGINE: GrimoireEngine = { setOpen: () => {}, destroy: () => {} }
+const NOOP_ENGINE: GrimoireEngine = { cast: () => {}, setOpen: () => {}, destroy: () => {} }
 
 const isDesktop = () => window.matchMedia('(min-width: 1024px)').matches
 
@@ -38,7 +40,7 @@ function pixelSize(canvas: HTMLCanvasElement): [number, number] {
 }
 
 // Monta o canvas do livro dentro de `root` (a caixa do botão). Sem OffscreenCanvas, avisa `failed` e fica o pôster.
-// `still` (reduced-motion): o livro não segue o ponteiro nem abre no hover; cada troca é um quadro parado, e o
+// `still` (reduced-motion): o livro não segue o ponteiro nem tem feitiço; cada troca é um quadro parado, e o
 // primeiro quadro já sai no estado `open` pedido.
 export function mountGrimoire(
 	root: HTMLElement,
@@ -72,7 +74,6 @@ export function mountGrimoire(
 
 	let open = initialOpen
 	let drawn = false
-	let over = false
 	const pointer: GrimoireFrame['pointer'] = [0, 0]
 	// Cada mudança vinda daqui ganha um número: um `idle` do worker só vale se nada mudou depois do quadro dele.
 	let seq = 0
@@ -91,19 +92,12 @@ export function mountGrimoire(
 		pointer[0] = nx * 2 - 1
 		pointer[1] = ny * 2 - 1
 		wake()
-		if (!over && isOverBook(nx, ny)) {
-			over = true
-			callbacks.onHover(true)
-		}
 	}
 	const onLeave = (event: PointerEvent) => {
 		if (still || event.pointerType !== 'mouse') return
 		pointer[0] = 0
 		pointer[1] = 0
 		wake()
-		if (!over) return
-		over = false
-		callbacks.onHover(false)
 	}
 	root.addEventListener('pointermove', onMove, { passive: true })
 	root.addEventListener('pointerleave', onLeave, { passive: true })
@@ -126,6 +120,7 @@ export function mountGrimoire(
 			if (data.idle && data.frame === seq) loop.setEnabled(false)
 			return
 		}
+		if (data === 'spelled') return callbacks.onSpellEnd()
 		if (data === 'failed') destroy()
 		drawn = data === 'drawn'
 		if (drawn) wake()
@@ -139,6 +134,10 @@ export function mountGrimoire(
 	}
 
 	return {
+		cast(): void {
+			send({ cast: true })
+			wake()
+		},
 		setOpen(value: boolean): void {
 			if (value === open) return
 			open = value

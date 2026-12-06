@@ -22,7 +22,31 @@
 	border-radius: 1rem;
 	background: none;
 	cursor: pointer;
+	isolation: isolate;
 	-webkit-tap-highlight-color: transparent;
+}
+
+/* Sinal de que o livro é clicável: um brilho crimson atrás dele, só com mouse (o livro não abre no hover). */
+.book::before {
+	position: absolute;
+	inset: 12%;
+	z-index: -1;
+	border-radius: 50%;
+	background: radial-gradient(closest-side, rgb(255 0 60 / 0.28), transparent);
+	opacity: 0;
+	transition: opacity 300ms ease-out;
+	content: '';
+	pointer-events: none;
+}
+
+@media (hover: hover) {
+	.book:hover::before {
+		opacity: 1;
+	}
+}
+
+.book[aria-busy='true']::before {
+	opacity: 0;
 }
 
 .book:focus-visible {

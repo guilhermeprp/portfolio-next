@@ -1,13 +1,15 @@
 // Folhas que viram no livro aberto: um pool pequeno de folhas, numa malha só, deformadas na CPU a cada quadro. Cada
-// folha sai da pilha da direita, curva (a ponta atrasa e levanta) e pousa na pilha da esquerda; uma nova a cada
-// ~0,9 s. A folha tem frente e verso (duas camadas), e a sombra dela escurece as pilhas por baixo (cor por vértice).
+// folha sai da pilha da direita, curva (a ponta atrasa e levanta) e pousa na pilha da esquerda. O ritmo vem de fora
+// (o feitiço acelera de uma folha a cada 1,4 s até várias no ar). A folha tem frente e verso (duas camadas), e a
+// sombra dela escurece as pilhas por baixo (cor por vértice).
 import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Float32BufferAttribute } from 'three'
 import { archHeight, gutterShade, PAGE, type Pile } from './grimoire-pages'
 import type { PaperBands } from './grimoire-textures'
 
-const POOL = 3
-const INTERVAL = 0.9
-const DURATION = 0.8
+// No ritmo mais rápido (uma folha a cada 0,1 s, cada uma em 0,35 s) ficam até 4 no ar.
+const POOL = 6
+// A primeira folha sai logo depois que o ritmo começa.
+const FIRST_DELAY = 0.25
 // Quanto a ponta atrasa em relação à raiz (fração do tempo da virada).
 const LAG = 0.3
 // Folga acima da pilha e meia espessura da folha (as duas camadas), para não brigar com o topo da pilha.
@@ -33,11 +35,16 @@ const progressAt = (t: number, u: number) => ease(clamp01((t - LAG * u) / (1 - L
 // `hingeX`: x da dobradiça; `base`: altura do topo das pilhas junto à dobra (as duas ficam no mesmo nível aberto).
 export type LeafFrame = { hingeX: number; base: number }
 
+// Uma folha nova a cada `interval` segundos; cada uma vira em `duration` segundos.
+export type LeafRhythm = { interval: number; duration: number }
+
 export type Leaves = {
 	geometry: BufferGeometry
-	// Avança `dt` segundos. `spawn`: soltar folhas novas; `fast`: terminar as que estão no ar no dobro da velocidade
-	// (o livro vai fechar). Devolve se ainda há folha no ar.
-	step: (dt: number, spawn: boolean, fast: boolean) => boolean
+	// Avança `dt` segundos. Com `rhythm`, solta folhas novas nesse ritmo; sem ele, as que estão no ar terminam no dobro
+	// da velocidade do último ritmo (o livro vai fechar). Devolve se ainda há folha no ar.
+	step: (dt: number, rhythm: LeafRhythm | null) => boolean
+	// Há folha no ar (desde o último passo).
+	readonly flying: boolean
 }
 
 export function createLeaves(frame: LeafFrame, bands: PaperBands, piles: Pile[]): Leaves {
@@ -76,7 +83,8 @@ export function createLeaves(frame: LeafFrame, bands: PaperBands, piles: Pile[])
 		Math.atan2(archHeight((i + 1) / S) - archHeight(i / S), ds),
 	)
 	const leaves = Array.from({ length: POOL }, () => ({ t: 0, active: false }))
-	let clock = INTERVAL - 0.3
+	let clock = -FIRST_DELAY
+	let duration = 1
 
 	const xs = new Float32Array(COLUMNS)
 	const zs = new Float32Array(COLUMNS)
@@ -139,10 +147,14 @@ export function createLeaves(frame: LeafFrame, bands: PaperBands, piles: Pile[])
 
 	let shadowed = false
 	return {
+		get flying() {
+			return shadowed
+		},
 		geometry,
-		step(dt, spawn, fast) {
+		step(dt, rhythm) {
 			clock += dt
-			if (spawn && clock >= INTERVAL) {
+			if (rhythm) duration = rhythm.duration
+			if (rhythm && clock >= rhythm.interval) {
 				const free = leaves.find((leaf) => !leaf.active)
 				if (free) {
 					free.active = true
@@ -153,7 +165,7 @@ export function createLeaves(frame: LeafFrame, bands: PaperBands, piles: Pile[])
 			let flying = false
 			leaves.forEach((leaf, i) => {
 				if (!leaf.active) return
-				leaf.t += (dt / DURATION) * (fast ? 2 : 1)
+				leaf.t += (dt / duration) * (rhythm ? 1 : 2)
 				if (leaf.t >= 1) {
 					leaf.active = false
 					hide(i)
@@ -162,7 +174,7 @@ export function createLeaves(frame: LeafFrame, bands: PaperBands, piles: Pile[])
 					flying = true
 				}
 			})
-			if (!spawn) clock = INTERVAL - 0.3
+			if (!rhythm) clock = -FIRST_DELAY
 			if (flying || shadowed) {
 				position.needsUpdate = normal.needsUpdate = color.needsUpdate = true
 				shadePiles()

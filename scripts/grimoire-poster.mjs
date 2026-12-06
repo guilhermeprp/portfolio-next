@@ -3,9 +3,9 @@
 //
 // Uso (fora do bundle; só para quem mexer no modelo):
 //   npm run build && npx next start -p 3130
-//   node scripts/grimoire-poster.mjs http://localhost:3130
-// Depois de mudar o modelo, suba a versão (VERSION abaixo e POSTER_VERSION em grimoire.tsx): os arquivos em
-// public/assets têm cache de 1 ano.
+//   node scripts/grimoire-poster.mjs http://localhost:3130 [closed|open]
+// Sem a pose, gera as duas. Depois de mudar o modelo ou uma pose, suba a versão dela (VERSION abaixo e
+// POSTER_VERSION em grimoire.tsx): os arquivos em public/assets têm cache de 1 ano.
 //
 // Cada pose é desenhada em 1120 px (caixa de 560 px com DPR 2) e reduzida pelo sharp para 560 e 280 px, em AVIF e
 // WebP (`npx sharp-cli`, que não entra no package.json).
@@ -20,7 +20,8 @@ import { join } from 'node:path'
 import { chromium } from '@playwright/test'
 
 const BASE = process.argv[2] ?? 'http://localhost:3000'
-const VERSION = 'v1'
+const VERSION = { closed: 'v1', open: 'v2' }
+const POSES = process.argv[3] ? [process.argv[3]] : ['closed', 'open']
 const OUT = 'public/assets/image/grimoire'
 const SIZES = [560, 280]
 const RENDER = 560
@@ -35,6 +36,7 @@ body { visibility: hidden !important; }
 	position: fixed !important; inset: 0 auto auto 0 !important; width: ${RENDER}px !important;
 	animation: none !important; z-index: 2147483647 !important;
 }
+[data-grimoire] button::before { display: none !important; }
 `
 
 async function renderPose(browser, pose, file) {
@@ -65,12 +67,12 @@ const browser = await chromium.launch({
 	args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
 })
 try {
-	for (const pose of ['closed', 'open']) {
+	for (const pose of POSES) {
 		const source = join(work, `${pose}.png`)
 		await renderPose(browser, pose, source)
 		for (const size of SIZES)
 			for (const format of ['avif', 'webp']) {
-				const target = `${OUT}/grimoire-${pose}-${size}-${VERSION}.${format}`
+				const target = `${OUT}/grimoire-${pose}-${size}-${VERSION[pose]}.${format}`
 				execFileSync(
 					'npx',
 					[
