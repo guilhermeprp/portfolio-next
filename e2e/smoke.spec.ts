@@ -153,6 +153,7 @@ test.describe('grimório do hero', () => {
 	test('sem interação, o three não baixa: JS dentro do orçamento e nenhum canvas do grimório', async ({
 		page,
 	}) => {
+		const errors = collectErrors(page)
 		await gotoHero(page, 'no-preference')
 		await page.waitForLoadState('load')
 		// Dá tempo a qualquer import dinâmico disparado na hidratação (a névoa) de chegar.
@@ -165,6 +166,30 @@ test.describe('grimório do hero', () => {
 		)
 		expect(scriptBytes).toBeLessThanOrEqual(160_000)
 		await expect(page.locator('[data-grimoire] canvas')).toHaveCount(0)
+		expect(errors).toEqual([])
+	})
+
+	test('o pôster do livro fechado carrega', async ({ page }) => {
+		await gotoHero(page, 'no-preference')
+		const poster = page.locator('[data-grimoire] img')
+		await expect(poster).toHaveJSProperty('complete', true)
+		expect(await poster.evaluate((img: HTMLImageElement) => img.currentSrc)).toMatch(
+			/grimoire-closed-\d+-v1\./,
+		)
+		expect(await poster.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
+	})
+
+	test('no desktop, o livro não cobre o título', async ({ page }) => {
+		await gotoHero(page, 'reduce')
+		const book = await page.locator('[data-grimoire] button').boundingBox()
+		const title = await page.locator('#hero-title').boundingBox()
+		if (!book || !title) throw new Error('livro ou título sem caixa')
+		const overlaps =
+			book.x < title.x + title.width &&
+			title.x < book.x + book.width &&
+			book.y < title.y + title.height &&
+			title.y < book.y + book.height
+		expect(overlaps).toBe(false)
 	})
 
 	test('com mouse e animação, mover o mouse no hero traz o canvas do grimório sem erros', async ({
@@ -189,6 +214,7 @@ test.describe('grimório do hero', () => {
 	})
 
 	test('pelo teclado, Enter abre e fecha o grimório', async ({ page }) => {
+		const errors = collectErrors(page)
 		await gotoHero(page, 'reduce')
 		const book = page.getByRole('button', { name: 'Open the grimoire' })
 		await book.focus()
@@ -197,6 +223,8 @@ test.describe('grimório do hero', () => {
 		await expect(book).toHaveAttribute('aria-pressed', 'true')
 		await page.keyboard.press('Enter')
 		await expect(book).toHaveAttribute('aria-pressed', 'false')
+		await expect(book).not.toHaveAttribute('aria-busy', 'true', { timeout: 15_000 })
+		expect(errors).toEqual([])
 	})
 
 	test('com reduced-motion, acionar o livro dá um quadro aberto parado, sem erros', async ({ page }) => {
