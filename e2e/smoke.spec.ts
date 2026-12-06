@@ -142,6 +142,10 @@ test('com animação, o canvas da névoa aparece sem erros', async ({ page }) =>
 })
 
 test.describe('grimório do hero', () => {
+	// O CI desenha o WebGL por software (SwiftShader): montar a cena e compilar os shaders do primeiro quadro levam 11 s
+	// numa máquina local e passam de 15 s no runner, contra milissegundos numa GPU. A espera é longa por isso, e os testes que desenham são lentos.
+	const FIRST_DRAW_TIMEOUT = 45_000
+
 	const gotoHero = async (page: Page, reducedMotion: 'reduce' | 'no-preference') => {
 		await page.setViewportSize({ width: 1440, height: 900 })
 		await page.emulateMedia({ reducedMotion })
@@ -203,12 +207,13 @@ test.describe('grimório do hero', () => {
 			() => !!document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }),
 		)
 		test.skip(!hasWebGL2, 'WebGL2 com GPU indisponível neste navegador')
+		test.slow()
 
 		await page.mouse.move(300, 300)
 		await page.mouse.move(320, 320)
 		await expect(page.locator('[data-grimoire] canvas')).toHaveCount(1)
 		await expect(page.locator('[data-grimoire] button')).toHaveAttribute('data-drawn', '', {
-			timeout: 15_000,
+			timeout: FIRST_DRAW_TIMEOUT,
 		})
 		expect(errors).toEqual([])
 	})
@@ -222,13 +227,14 @@ test.describe('grimório do hero', () => {
 			() => !!document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }),
 		)
 		test.skip(!hasWebGL2, 'WebGL2 com GPU indisponível neste navegador')
+		test.slow()
 
 		const grimoire = page.locator('[data-grimoire]')
 		const book = page.getByRole('button', { name: 'Open the grimoire' })
 		const box = await grimoire.boundingBox()
 		if (!box) throw new Error('caixa do livro sem medida')
 		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 })
-		await expect(book).toHaveAttribute('data-drawn', '', { timeout: 15_000 })
+		await expect(book).toHaveAttribute('data-drawn', '', { timeout: FIRST_DRAW_TIMEOUT })
 		await page.waitForTimeout(300)
 		await expect(grimoire).toHaveAttribute('data-grimoire-state', 'closed')
 
