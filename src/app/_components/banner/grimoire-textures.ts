@@ -62,6 +62,18 @@ function canvas2d(width: number, height: number, readback = false): [OffscreenCa
 	return [canvas, ctx]
 }
 
+// Pinta `paint` numa camada à parte e a aplica borrada de uma vez. Com o filtro no próprio contexto, o canvas (na CPU,
+// por causa da leitura de volta) borra o quadro inteiro a cada traço: eram dezenas de passes e quase 3 s de trabalho
+// antes do primeiro quadro do livro.
+function blurLayer(target: Ctx, radius: number, paint: (layer: Ctx) => void): void {
+	const [layer, layerCtx] = canvas2d(target.canvas.width, target.canvas.height)
+	paint(layerCtx)
+	target.save()
+	target.filter = `blur(${radius}px)`
+	target.drawImage(layer, 0, 0)
+	target.restore()
+}
+
 const alpha = (rgb: string, a: number) => rgb.replace(')', ` / ${a})`)
 
 function colorTexture(canvas: OffscreenCanvas): Texture {
@@ -207,7 +219,8 @@ function grunge(ctx: Ctx, width: number, rows: number, light: string, seed: numb
 		spot.addColorStop(0, random() < 0.5 ? 'rgb(20 4 6 / 0.3)' : alpha(light, 0.14))
 		spot.addColorStop(1, 'rgb(0 0 0 / 0)')
 		ctx.fillStyle = spot
-		ctx.fillRect(0, 0, width, rows)
+		// Fora do raio o degradê é transparente: pintar só o quadrado dele dá o mesmo resultado, bem mais barato.
+		ctx.fillRect(x - r, y - r, 2 * r, 2 * r)
 	}
 	ctx.lineCap = 'round'
 	ctx.lineWidth = Math.max(1, size * 0.0015)
@@ -247,7 +260,7 @@ function broadWear(ctx: Ctx, width: number, rows: number, k: number): void {
 		spot.addColorStop(0, 'rgb(225 52 62 / 0.45)')
 		spot.addColorStop(1, 'rgb(225 52 62 / 0)')
 		ctx.fillStyle = spot
-		ctx.fillRect(0, 0, width, rows)
+		ctx.fillRect(X(x) - r * k, Y(y) - r * k, 2 * r * k, 2 * r * k)
 	}
 	ctx.filter = `blur(${rows * 0.012}px)`
 	ctx.strokeStyle = 'rgb(220 50 60 / 0.3)'
@@ -305,14 +318,14 @@ function paintCover(rows: number): Painted {
 	ctx.fillRect(...inset(COVER.inner))
 
 	// AO falso em duas escalas: uma penumbra larga e uma sombra de contato curta e forte no pé de cada relevo.
-	ctx.save()
-	ctx.fillStyle = ctx.strokeStyle = 'rgb(40 6 10 / 0.3)'
-	ctx.filter = `blur(${rows * 0.016}px)`
-	outlineRelief(ctx, 1)
-	ctx.strokeStyle = 'rgb(30 4 8 / 0.7)'
-	ctx.filter = `blur(${rows * 0.004}px)`
-	outlineRelief(ctx, 0.45)
-	ctx.restore()
+	blurLayer(ctx, rows * 0.016, (layer) => {
+		layer.strokeStyle = 'rgb(40 6 10 / 0.3)'
+		outlineRelief(layer, 1)
+	})
+	blurLayer(ctx, rows * 0.004, (layer) => {
+		layer.strokeStyle = 'rgb(30 4 8 / 0.7)'
+		outlineRelief(layer, 0.45)
+	})
 
 	broadWear(ctx, width, rows, k)
 	grunge(ctx, width, rows, PALETTE.glint, 11, 30)
@@ -400,21 +413,21 @@ function paintCover(rows: number): Painted {
 	// um sulco no pé: o normal map arredonda o topo chato da extrusão e afunda o contato com o couro.
 	height.fillStyle = `rgb(${FLAT} ${FLAT} ${FLAT})`
 	height.fillRect(0, 0, width, rows)
-	height.save()
-	height.strokeStyle = 'rgb(70 70 70)'
-	height.filter = `blur(${rows * 0.004}px)`
-	outlineRelief(height, 0.4)
-	height.filter = `blur(${rows * 0.006}px)`
-	height.fillStyle = 'rgb(200 200 200)'
-	for (const shape of shapes) {
-		path(height, shape, true)
-		height.fill()
-	}
-	for (const [x, y] of KNOBS) {
-		circle(height, 0.03, y, x)
-		height.fill()
-	}
-	height.restore()
+	blurLayer(height, rows * 0.004, (layer) => {
+		layer.strokeStyle = 'rgb(70 70 70)'
+		outlineRelief(layer, 0.4)
+	})
+	blurLayer(height, rows * 0.006, (layer) => {
+		layer.fillStyle = 'rgb(200 200 200)'
+		for (const shape of shapes) {
+			path(layer, shape, true)
+			layer.fill()
+		}
+		for (const [x, y] of KNOBS) {
+			circle(layer, 0.03, y, x)
+			layer.fill()
+		}
+	})
 	grain(height, width, rows, 7, Math.max(rows / 170, 2.5), 8)
 	height.lineCap = 'round'
 	height.strokeStyle = 'rgb(60 60 60)'
