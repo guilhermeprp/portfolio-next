@@ -633,7 +633,8 @@ function sigil(ctx: Ctx, cx: number, cy: number, r: number): void {
 // capitular crimson e um sigilo), o corte das folhas empilhadas e a guarda de couro escuro.
 function paintPaper(width: number): { texture: Texture; bands: PaperBands } {
 	const spreadRows = Math.round(width / SPREAD_ASPECT)
-	const edgeRows = 32
+	// Faixa alta o bastante para os mipmaps menores não misturarem o corte com as páginas e a guarda.
+	const edgeRows = 64
 	const liningRows = 96
 	const rows = spreadRows + edgeRows + liningRows
 	const [canvas, ctx] = canvas2d(width, rows)
@@ -697,21 +698,41 @@ function paintPaper(width: number): { texture: Texture; bands: PaperBands } {
 	ctx.textBaseline = 'top'
 	ctx.fillText('G', page + margin, spreadRows * 0.13 - line * 0.6)
 
-	// Corte das folhas: listras finas ao longo da grossura da pilha (u).
-	const stripe = Math.max(2, Math.round(width / 200))
-	for (let x = 0; x < width; x += stripe) {
-		const shade = 165 + random() * 40
-		ctx.fillStyle = `rgb(${shade} ${shade * 0.86} ${shade * 0.68})`
-		ctx.fillRect(x, spreadRows, stripe, edgeRows)
+	// Corte das folhas: papel liso com poucos fios finos e suaves ao longo da grossura (u). Fios demais (um por
+	// folha) viram ruído de longe, quando a borda tem poucos pixels.
+	ctx.save()
+	ctx.beginPath()
+	ctx.rect(0, spreadRows, width, edgeRows)
+	ctx.clip()
+	const edge = ctx.createLinearGradient(0, 0, width, 0)
+	edge.addColorStop(0, 'rgb(150 122 86)')
+	edge.addColorStop(0.08, 'rgb(196 174 136)')
+	edge.addColorStop(0.92, 'rgb(196 174 136)')
+	edge.addColorStop(1, 'rgb(170 144 104)')
+	ctx.fillStyle = edge
+	ctx.fillRect(0, spreadRows, width, edgeRows)
+	ctx.filter = `blur(${width / 700}px)`
+	ctx.lineWidth = width / 1000
+	for (let i = 0; i < 48; i++) {
+		const x = random() * width
+		ctx.strokeStyle = random() < 0.5 ? 'rgb(110 82 50 / 0.22)' : 'rgb(235 220 190 / 0.25)'
+		ctx.beginPath()
+		ctx.moveTo(x, spreadRows - 4)
+		ctx.lineTo(x, spreadRows + edgeRows + 4)
+		ctx.stroke()
 	}
+	ctx.restore()
 
 	// Guarda: couro vinho escuro com manchas.
 	ctx.fillStyle = 'rgb(46 12 16)'
 	ctx.fillRect(0, spreadRows + edgeRows, width, liningRows)
 
 	const v = (row: number) => 1 - row / rows
+	const texture = colorTexture(canvas)
+	// A borda das pilhas é vista bem de lado: mais amostras anisotrópicas para o corte não granular.
+	texture.anisotropy = 8
 	return {
-		texture: colorTexture(canvas),
+		texture,
 		bands: {
 			spread: [v(spreadRows), v(0)],
 			edge: v(spreadRows + edgeRows / 2),
