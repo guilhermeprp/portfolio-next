@@ -404,3 +404,4 @@ Leitura da linha de base:
 - [x] Fase 4: idiomas, pre-loader, performance, segurança, acessibilidade e SEO (29/11/2026)
 - [x] Fase 5: infra (29/11/2026)
 - [x] Fase 6: visual e transições (30/11/2026)
+- [ ] Fase 7: identidade visual (em andamento: névoa, paleta, Sobre, cursor e grimório feitos; faltam Experiência, Projetos, epílogo, grão de filme e docs finais)
