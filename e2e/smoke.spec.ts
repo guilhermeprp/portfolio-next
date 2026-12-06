@@ -351,8 +351,8 @@ test.describe('cursor de ponto', () => {
 
 	test('sobre uma linha de Projetos a bola mostra o rótulo, e no menu continua a lente', async ({ page }) => {
 		for (const [lang, label] of [
-			['en', 'Visit ↗'],
-			['pt', 'Visitar ↗'],
+			['en', 'Visit'],
+			['pt', 'Visitar'],
 		] as const) {
 			await gotoDesktop(page, lang, 'no-preference')
 			const bubble = page.locator('[data-cursor-bubble]')

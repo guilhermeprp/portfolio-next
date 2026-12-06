@@ -66,8 +66,8 @@
 		"chapter": "Cap. II",
 		"title": "Projetos",
 		"newTab": "(abre em nova aba)",
-		"view": "Visitar ↗",
-		"viewCode": "Código ↗",
+		"view": "Visitar",
+		"viewCode": "Código",
 		"explore": "Visitar site",
 		"items": {
 			"ailos": {

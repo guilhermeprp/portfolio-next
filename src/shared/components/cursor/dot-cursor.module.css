@@ -69,8 +69,8 @@
 	display: none;
 }
 
-/* Bola do rótulo (linhas de Projetos), de vidro crimson: crimson a 15% sobre um vidro escuro, que mantém o texto
-   legível sobre o print e a linha branca. Nasce do tamanho do ponto e cresce por scale. */
+/* Bola do rótulo (linhas de Projetos): crimson sólido, opaco, para o texto ler igual sobre o print e a linha branca.
+   Nasce do tamanho do ponto e cresce por scale. */
 .bubble > span {
 	display: flex;
 	align-items: center;
@@ -78,15 +78,9 @@
 
 	width: 64px;
 	height: 64px;
-	border: 1px solid color-mix(in srgb, var(--red) 80%, transparent);
-	background:
-		linear-gradient(
-			color-mix(in srgb, var(--red) 15%, transparent),
-			color-mix(in srgb, var(--red) 15%, transparent)
-		),
-		rgb(8 2 4 / 0.6);
-	backdrop-filter: blur(4px);
+	background-color: var(--red);
 	padding: 0 8px;
+	font-weight: 600;
 
 	font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
 	font-size: 10px;
