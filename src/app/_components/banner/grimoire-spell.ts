@@ -1,18 +1,18 @@
 // Roteiro do feitiço do grimório, disparado por um clique: abre, folheia devagar soltando brasas, acelera, entra em
 // frenesi (folhas voando, raios, tremor, clarão) e fecha com um estalo. Aqui só o tempo: cada quadro vira um conjunto
-// de intensidades que o worker aplica no modelo, nas folhas e nos efeitos. Cerca de 8 s no total.
+// de intensidades que o worker aplica no modelo, nas folhas e nos efeitos. Cerca de 5 s no total.
 import type { LeafRhythm } from './grimoire-leaves'
 
-const OPEN = 1
-const READ = OPEN + 2.8
-const ESCALATE = READ + 1.5
-const FRENZY = ESCALATE + 2
-// A capa bate em 0,35 s (acelerando) e o tremor some em 0,45 s depois da batida.
-const SLAM = 0.35
-const SETTLE = 0.45
+const OPEN = 0.6
+const READ = OPEN + 1.6
+const ESCALATE = READ + 1
+const FRENZY = ESCALATE + 1.6
+// A capa bate em 0,3 s (acelerando) e o tremor some em 0,35 s depois da batida.
+const SLAM = 0.3
+const SETTLE = 0.35
 
-const SLOW: LeafRhythm = { interval: 1.4, duration: 1.2 }
-const FAST: LeafRhythm = { interval: 0.1, duration: 0.35 }
+const SLOW: LeafRhythm = { interval: 0.9, duration: 0.8 }
+const FAST: LeafRhythm = { interval: 0.08, duration: 0.3 }
 
 export type SpellState = {
 	// Pose do livro (0 fechado, 1 aberto).
