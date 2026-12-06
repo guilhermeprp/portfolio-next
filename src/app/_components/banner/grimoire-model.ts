@@ -555,9 +555,9 @@ function buildBody(m: Materials, bands: PaperBands): { body: Group; pile: Pile }
 	return { body, pile }
 }
 
-// Lombada com placa oval, faixas, fivelas e cravos. O Group gira na aresta de baixo da lombada (junto à contracapa):
-// quando o livro abre, ela deita por baixo da metade esquerda, como a lombada de um livro aberto. Dentro dele, as
-// peças ficam nas coordenadas do livro.
+// Lombada com placa oval, faixas, fivelas e cravos. O Group tem o pivô na aresta de baixo da lombada (junto à
+// contracapa) e se achata em z quando o livro abre, com a aresta de cima presa à dobradiça da capa que desce. Dentro
+// dele, as peças ficam nas coordenadas do livro.
 function buildSpine(m: Materials): Group {
 	const spine = new Group()
 	spine.position.set(HINGE_X, 0, -D / 2)
@@ -648,7 +648,7 @@ export type GrimoireModel = {
 	root: Group
 	// Capa da frente, com o pivô na dobradiça (gira em y para abrir).
 	cover: Group
-	// Lombada, com o pivô na aresta de baixo (gira em y para deitar sob a metade esquerda).
+	// Lombada, com o pivô na aresta de baixo (achata em z quando a capa desce).
 	spine: Group
 	// Folhas que viram no livro aberto.
 	leaves: Leaves
