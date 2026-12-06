@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { preload } from 'react-dom'
 import { isLightNetwork } from '@/shared/lib/may-animate'
 import type { GrimoireEngine, GrimoireStatus } from './grimoire-engine'
 import styles from './grimoire.module.css'
@@ -15,10 +16,22 @@ type Mode = 'pending' | 'full' | 'light' | 'still'
 const POSTER_VERSION = { closed: 'v2', open: 'v2' } as const
 const POSTER_SIZES = '(min-width: 1024px) clamp(300px, 30vw, 440px), clamp(200px, 60vw, 280px)'
 
+// O pôster fechado é o LCP da página (o maior elemento da primeira dobra). Ele precisa pintar no primeiro paint, junto
+// com o texto: se pintar depois, o Lighthouse soma ao LCP simulado o JS que roda nesse meio-tempo. Por isso é pedido
+// no <head> com prioridade alta e decodificado de forma síncrona. O aberto só baixa no clique, sem pressa.
 function Poster({ pose }: { pose: 'closed' | 'open' }): React.JSX.Element {
 	const file = (size: number, format: string) =>
 		`/assets/image/grimoire/grimoire-${pose}-${size}-${POSTER_VERSION[pose]}.${format}`
 	const srcSet = (format: string) => `${file(280, format)} 280w, ${file(560, format)} 560w`
+	const lcp = pose === 'closed'
+	if (lcp)
+		preload(file(560, 'avif'), {
+			as: 'image',
+			type: 'image/avif',
+			imageSrcSet: srcSet('avif'),
+			imageSizes: POSTER_SIZES,
+			fetchPriority: 'high',
+		})
 	return (
 		<picture>
 			<source type="image/avif" srcSet={srcSet('avif')} sizes={POSTER_SIZES} />
@@ -29,8 +42,8 @@ function Poster({ pose }: { pose: 'closed' | 'open' }): React.JSX.Element {
 				width={560}
 				height={560}
 				alt=""
-				decoding="async"
-				fetchPriority={pose === 'closed' ? 'low' : 'auto'}
+				decoding={lcp ? 'sync' : 'async'}
+				fetchPriority={lcp ? 'high' : 'auto'}
 				className={styles.poster}
 			/>
 		</picture>
