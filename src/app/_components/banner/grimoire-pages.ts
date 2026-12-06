@@ -3,7 +3,7 @@
 // de verdade (a página sobe da dobra e assenta), e o corte das folhas nas três bordas que aparecem.
 import { BufferGeometry, Float32BufferAttribute, Vector3 } from 'three'
 import { COVER } from './grimoire-cover'
-import type { PaperBands } from './grimoire-textures'
+import type { Band, PaperBands } from './grimoire-textures'
 
 // Páginas menores que a capa: a borda de couro aparece em volta, como num livro de verdade.
 export const PAGE = {
@@ -29,6 +29,14 @@ export function gutterShade(u: number): number {
 	return 0.5 + 0.5 * t * t * (3 - 2 * t)
 }
 
+// Retângulo de uma abertura no atlas do papel: u e v de [início, fim]. A página da esquerda ocupa a primeira metade de u.
+export type SpreadCell = { u: Band; v: Band }
+
+// Leva um ponto da abertura (`x` e `y` de 0 a 1, com y = 0 embaixo) para o uv do atlas.
+export function spreadUV({ u, v }: SpreadCell, x: number, y: number): [number, number] {
+	return [u[0] + x * (u[1] - u[0]), v[0] + y * (v[1] - v[0])]
+}
+
 // Ponto da pilha em coordenadas próprias: `s` ao longo da página (a partir da dobra), `y` na altura do livro, `up`
 // acima da base. Cada pilha leva esse ponto para o lugar dela.
 export type PileFrame = { point: (s: number, y: number, up: number) => Vector3; up: Vector3 }
@@ -37,6 +45,20 @@ export type Pile = {
 	geometry: BufferGeometry
 	// Fração da largura de cada vértice do topo (-1 nas bordas), para a sombra das folhas que viram.
 	stations: Float32Array
+	// Ponto de cada vértice do topo na abertura (x e y de 0 a 1, em pares; -1 nas bordas), para trocar a abertura
+	// mostrada (showSpread).
+	spots: Float32Array
+}
+
+// Mostra no topo da pilha a abertura da célula `cell` (cada pilha usa a metade dela).
+export function showSpread(pile: Pile, cell: SpreadCell): void {
+	const uv = pile.geometry.getAttribute('uv')
+	const { spots } = pile
+	for (let v = 0; v < spots.length / 2; v++) {
+		if (spots[v * 2] < 0) continue
+		uv.setXY(v, ...spreadUV(cell, spots[v * 2], spots[v * 2 + 1]))
+	}
+	uv.needsUpdate = true
 }
 
 export function pileGeometry(frame: PileFrame, side: 1 | -1, bands: PaperBands): Pile {
@@ -48,11 +70,19 @@ export function pileGeometry(frame: PileFrame, side: 1 | -1, bands: PaperBands):
 	const uvs: number[] = []
 	const colors: number[] = []
 	const stations: number[] = []
+	const spots: number[] = []
 	const edgeV = bands.edge
-	const spreadV = (y: number) => bands.spread[0] + (y / height + 0.5) * (bands.spread[1] - bands.spread[0])
 	const edgeU = (up: number) => Math.min(Math.max(up / top, 0.001), 0.999)
 
-	type Vertex = { s: number; y: number; up: number; uv: [number, number]; color: number; u: number }
+	type Vertex = {
+		s: number
+		y: number
+		up: number
+		uv: [number, number]
+		color: number
+		u: number
+		spot: [number, number]
+	}
 	// Um triângulo com a normal pedida; a ordem dos vértices se ajusta para a face apontar para ela (a pilha da
 	// esquerda é espelhada).
 	const triangle = (vertices: [Vertex, Vertex, Vertex], normal: Vector3) => {
@@ -67,6 +97,7 @@ export function pileGeometry(frame: PileFrame, side: 1 | -1, bands: PaperBands):
 			uvs.push(...v.uv)
 			colors.push(v.color, v.color, v.color)
 			stations.push(v.u)
+			spots.push(...v.spot)
 		}
 	}
 	const quad = (a: Vertex, b: Vertex, c: Vertex, d: Vertex, normal: Vector3) => {
@@ -80,9 +111,10 @@ export function pileGeometry(frame: PileFrame, side: 1 | -1, bands: PaperBands):
 		s: s(i),
 		y,
 		up: up(i),
-		uv: [0.5 + (side * 0.5 * i) / segments, spreadV(y)],
+		uv: [0, 0],
 		color: gutterShade(i / segments),
 		u: i / segments,
+		spot: [0.5 + (side * 0.5 * i) / segments, y / height + 0.5],
 	})
 	const edgeVertex = (i: number, y: number, height: number): Vertex => ({
 		s: s(i),
@@ -91,6 +123,7 @@ export function pileGeometry(frame: PileFrame, side: 1 | -1, bands: PaperBands):
 		uv: [edgeU(height), edgeV],
 		color: 1,
 		u: -1,
+		spot: [-1, -1],
 	})
 	for (let i = 0; i < segments; i++) {
 		// Topo: normal da inclinação do arco, levada para o lugar da pilha.
@@ -132,5 +165,7 @@ export function pileGeometry(frame: PileFrame, side: 1 | -1, bands: PaperBands):
 	geometry.setAttribute('normal', new Float32BufferAttribute(normals, 3))
 	geometry.setAttribute('uv', new Float32BufferAttribute(uvs, 2))
 	geometry.setAttribute('color', new Float32BufferAttribute(colors, 3))
-	return { geometry, stations: Float32Array.from(stations) }
+	const pile = { geometry, stations: Float32Array.from(stations), spots: Float32Array.from(spots) }
+	showSpread(pile, bands.spreads[0])
+	return pile
 }

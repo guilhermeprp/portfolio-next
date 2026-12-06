@@ -1,9 +1,11 @@
 // Folhas que viram no livro aberto: um pool pequeno de folhas, numa malha só, deformadas na CPU a cada quadro. Cada
 // folha sai da pilha da direita, curva (a ponta atrasa e levanta) e pousa na pilha da esquerda. O ritmo vem de fora
 // (o feitiço acelera de uma folha a cada 1,4 s até várias no ar). A folha tem frente e verso (duas camadas), e a
-// sombra dela escurece as pilhas por baixo (cor por vértice).
-import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Float32BufferAttribute } from 'three'
-import { archHeight, gutterShade, PAGE, type Pile } from './grimoire-pages'
+// sombra dela escurece as pilhas por baixo (cor por vértice). As aberturas se revezam: a folha leva na frente a página
+// da direita atual e no verso a da esquerda da próxima; ao levantar, revela a próxima na pilha da direita, e ao pousar
+// cobre a da esquerda.
+import { BufferAttribute, BufferGeometry, DynamicDrawUsage } from 'three'
+import { archHeight, gutterShade, PAGE, type Pile, showSpread, spreadUV } from './grimoire-pages'
 import type { PaperBands } from './grimoire-textures'
 
 // No ritmo mais rápido (uma folha a cada 0,1 s, cada uma em 0,35 s) ficam até 4 no ar.
@@ -45,6 +47,8 @@ export type Leaves = {
 	step: (dt: number, rhythm: LeafRhythm | null) => boolean
 	// Há folha no ar (desde o último passo).
 	readonly flying: boolean
+	// Volta as duas pilhas para a primeira abertura (com o livro fechado, antes de um feitiço).
+	restart: () => void
 }
 
 export function createLeaves(frame: LeafFrame, bands: PaperBands, piles: Pile[]): Leaves {
@@ -52,16 +56,12 @@ export function createLeaves(frame: LeafFrame, bands: PaperBands, piles: Pile[])
 	const position = new BufferAttribute(new Float32Array(count * 3), 3).setUsage(DynamicDrawUsage)
 	const normal = new BufferAttribute(new Float32Array(count * 3), 3).setUsage(DynamicDrawUsage)
 	const color = new BufferAttribute(new Float32Array(count * 3).fill(1), 3).setUsage(DynamicDrawUsage)
-	const uvs = new Float32Array(count * 2)
+	const uv = new BufferAttribute(new Float32Array(count * 2), 2).setUsage(DynamicDrawUsage)
 	const index: number[] = []
-	const [v0, v1] = bands.spread
 	for (let leaf = 0; leaf < POOL; leaf++)
 		for (let layer = 0; layer < 2; layer++) {
 			const start = leaf * PER_LEAF + layer * PER_LAYER
 			for (let i = 0; i < COLUMNS; i++) {
-				// Frente: página da direita (u de 0,5 a 1); verso: página da esquerda (u de 0,5 a 0), como fica ao pousar.
-				const u = layer ? 0.5 - (0.5 * i) / S : 0.5 + (0.5 * i) / S
-				uvs.set([u, v0, u, v1], (start + i * 2) * 2)
 				if (i === S) continue
 				const b = start + i * 2
 				// Frente voltada para a normal da folha; o verso, com a ordem invertida, para o outro lado.
@@ -73,7 +73,7 @@ export function createLeaves(frame: LeafFrame, bands: PaperBands, piles: Pile[])
 	geometry.setAttribute('position', position)
 	geometry.setAttribute('normal', normal)
 	geometry.setAttribute('color', color)
-	geometry.setAttribute('uv', new Float32BufferAttribute(uvs, 2))
+	geometry.setAttribute('uv', uv)
 	geometry.setIndex(index)
 
 	const ds = PAGE.width / S
@@ -82,8 +82,29 @@ export function createLeaves(frame: LeafFrame, bands: PaperBands, piles: Pile[])
 	const rest = Array.from({ length: S }, (_, i) =>
 		Math.atan2(archHeight((i + 1) / S) - archHeight(i / S), ds),
 	)
-	const leaves = Array.from({ length: POOL }, () => ({ t: 0, active: false }))
-	let clock = -FIRST_DELAY
+	const leaves = Array.from({ length: POOL }, () => ({ t: 0, active: false, front: 0, back: 0 }))
+	const { spreads } = bands
+	const [left, right] = piles
+	// Abertura no topo da pilha da direita.
+	let current = 0
+
+	// Frente: página da direita da abertura `front` (u de 0,5 a 1); verso: a da esquerda de `back` (u de 0,5 a 0),
+	// como fica ao pousar.
+	const printLeaf = (leaf: number, front: number, back: number) => {
+		for (let layer = 0; layer < 2; layer++) {
+			const cell = spreads[layer ? back : front]
+			const start = leaf * PER_LEAF + layer * PER_LAYER
+			for (let i = 0; i < COLUMNS; i++) {
+				const x = layer ? 0.5 - (0.5 * i) / S : 0.5 + (0.5 * i) / S
+				uv.setXY(start + i * 2, ...spreadUV(cell, x, 0))
+				uv.setXY(start + i * 2 + 1, ...spreadUV(cell, x, 1))
+			}
+		}
+		uv.needsUpdate = true
+	}
+	let clock = 0
+	// Até a primeira folha sair, a espera é FIRST_DELAY, e não o intervalo do ritmo.
+	let first = true
 	let duration = 1
 
 	const xs = new Float32Array(COLUMNS)
@@ -151,15 +172,25 @@ export function createLeaves(frame: LeafFrame, bands: PaperBands, piles: Pile[])
 			return shadowed
 		},
 		geometry,
+		restart() {
+			current = 0
+			for (const pile of piles) showSpread(pile, spreads[0])
+		},
 		step(dt, rhythm) {
 			clock += dt
 			if (rhythm) duration = rhythm.duration
-			if (rhythm && clock >= rhythm.interval) {
+			if (rhythm && clock >= (first ? FIRST_DELAY : rhythm.interval)) {
 				const free = leaves.find((leaf) => !leaf.active)
 				if (free) {
+					const next = (current + 1) % spreads.length
+					printLeaf(leaves.indexOf(free), current, next)
+					showSpread(right, spreads[next])
+					current = next
+					free.back = next
 					free.active = true
 					free.t = 0
 					clock = 0
+					first = false
 				}
 			}
 			let flying = false
@@ -167,6 +198,7 @@ export function createLeaves(frame: LeafFrame, bands: PaperBands, piles: Pile[])
 				if (!leaf.active) return
 				leaf.t += (dt / duration) * (rhythm ? 1 : 2)
 				if (leaf.t >= 1) {
+					showSpread(left, spreads[leaf.back])
 					leaf.active = false
 					hide(i)
 				} else {
@@ -174,7 +206,25 @@ export function createLeaves(frame: LeafFrame, bands: PaperBands, piles: Pile[])
 					flying = true
 				}
 			})
-			if (!rhythm) clock = -FIRST_DELAY
+			if (!rhythm) {
+				// O ritmo acabou de parar (o livro vai fechar): o feitiço termina sempre na última abertura (o E final do
+				// nome). Quantas folhas viraram depende dos quadros, então as pilhas saltam para ela: a da direita já, e a
+				// da esquerda pelo verso das folhas que ainda estão no ar (ou já, se nenhuma está). No frenesi, com uma folha
+				// a cada 0,08 s, o salto não aparece.
+				const last = spreads.length - 1
+				if (!first && current !== last) {
+					current = last
+					showSpread(right, spreads[last])
+					const airborne = leaves.filter((leaf) => leaf.active)
+					airborne.forEach((leaf) => {
+						leaf.back = last
+						printLeaf(leaves.indexOf(leaf), leaf.front, last)
+					})
+					if (!airborne.length) showSpread(left, spreads[last])
+				}
+				clock = 0
+				first = true
+			}
 			if (flying || shadowed) {
 				position.needsUpdate = normal.needsUpdate = color.needsUpdate = true
 				shadePiles()

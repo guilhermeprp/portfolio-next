@@ -450,7 +450,7 @@ function buildCover(m: Materials, bands: PaperBands): { cover: Group; pile: Pile
 		bands,
 	)
 	// A pilha vem primeiro na malha: os índices dos vértices dela (stations) continuam valendo.
-	const pile: Pile = { geometry: merge([left.geometry, liningGeometry(bands)]), stations: left.stations }
+	const pile: Pile = { ...left, geometry: merge([left.geometry, liningGeometry(bands)]) }
 	cover.add(new Mesh(pile.geometry, m.paper))
 
 	// Metal off-white: aro e símbolo do medalhão, ornamentos, cravos e argolas.

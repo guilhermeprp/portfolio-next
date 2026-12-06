@@ -26,7 +26,7 @@ import {
 	ridgeOutline,
 	TENDRILS,
 } from './grimoire-cover'
-import { PAGE } from './grimoire-pages'
+import { PAGE, type SpreadCell } from './grimoire-pages'
 
 const PALETTE = {
 	track: 'rgb(58 16 20)',
@@ -591,13 +591,19 @@ function paintMetal(): { color: Texture; roughness: Texture } {
 	return textures
 }
 
-// Faixas do atlas do papel em v (o canvas é virado: a linha 0 fica em v = 1). `spread`: as duas páginas abertas
-// lado a lado (esquerda em u 0 a 0,5, direita em 0,5 a 1). `edge`: v do corte das folhas (u segue a altura da pilha).
-// `lining`: couro escuro da guarda, no forro da capa.
-export type PaperBands = { spread: [number, number]; edge: number; lining: [number, number] }
+// Faixa do atlas em v: [base, topo].
+export type Band = [number, number]
+
+// Faixas do atlas do papel (o canvas é virado: a linha 0 fica em v = 1). `spreads`: as aberturas de duas páginas, em
+// grade. `edge`: v do corte das folhas (u segue a altura da pilha). `lining`: couro escuro da guarda, no forro da capa.
+export type PaperBands = { spreads: SpreadCell[]; edge: number; lining: Band }
 
 // Proporção das duas páginas abertas lado a lado.
 const SPREAD_ASPECT = (2 * PAGE.width) / PAGE.height
+// Aberturas por linha da grade do atlas, e a largura de cada uma em relação à textura da capa: 9 aberturas numa
+// coluna só passariam do tamanho máximo de textura de alguns aparelhos.
+const GRID = 3
+const SPREAD_SCALE = 0.75
 
 // Uma linha de escrita à mão: traços ondulados de espessura irregular, com espaços entre as palavras.
 function handwriting(ctx: Ctx, x0: number, x1: number, y: number, size: number, random: () => number): void {
@@ -617,18 +623,34 @@ function handwriting(ctx: Ctx, x0: number, x1: number, y: number, size: number, 
 	}
 }
 
-// Sigilo em traço fino: círculo, triângulo inscrito, pontos nos vértices e raios curtos, como um diagrama no grimório.
-function sigil(ctx: Ctx, cx: number, cy: number, r: number): void {
+// Polígonos inscritos de cada sigilo, em graus a partir do centro.
+const SIGIL_SHAPES = {
+	triangle: [[-90, 30, 150]],
+	hexagram: [
+		[-90, 30, 150],
+		[90, 210, 330],
+	],
+	square: [[-90, 0, 90, 180]],
+} as const
+
+type SigilShape = keyof typeof SIGIL_SHAPES
+
+// Sigilo em traço fino: círculo, polígonos inscritos, pontos nos vértices e raios curtos, como um diagrama no grimório.
+function sigil(ctx: Ctx, cx: number, cy: number, r: number, shape: SigilShape): void {
 	ctx.beginPath()
 	ctx.arc(cx, cy, r, 0, Math.PI * 2)
 	ctx.moveTo(cx + r * 0.78, cy)
 	ctx.arc(cx, cy, r * 0.78, 0, Math.PI * 2)
-	const corners = [-90, 30, 150].map((deg) => [
-		cx + Math.cos((deg * Math.PI) / 180) * r * 0.78,
-		cy + Math.sin((deg * Math.PI) / 180) * r * 0.78,
-	])
-	corners.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
-	ctx.closePath()
+	const corners: number[][] = []
+	for (const polygon of SIGIL_SHAPES[shape]) {
+		const points = polygon.map((deg) => [
+			cx + Math.cos((deg * Math.PI) / 180) * r * 0.78,
+			cy + Math.sin((deg * Math.PI) / 180) * r * 0.78,
+		])
+		points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
+		ctx.closePath()
+		corners.push(...points)
+	}
 	for (let i = 0; i < 12; i++) {
 		const a = (i / 12) * Math.PI * 2
 		ctx.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r)
@@ -642,16 +664,42 @@ function sigil(ctx: Ctx, cx: number, cy: number, r: number): void {
 	}
 }
 
-// Atlas do papel: as duas páginas em pergaminho envelhecido (bordas escuras e manchadas, escrita à mão discreta,
-// capitular crimson e um sigilo), o corte das folhas empilhadas e a guarda de couro escuro.
-function paintPaper(width: number): { texture: Texture; bands: PaperBands } {
-	const spreadRows = Math.round(width / SPREAD_ASPECT)
-	// Faixa alta o bastante para os mipmaps menores não misturarem o corte com as páginas e a guarda.
-	const edgeRows = 64
-	const liningRows = 96
-	const rows = spreadRows + edgeRows + liningRows
-	const [canvas, ctx] = canvas2d(width, rows)
-	const random = seeded(31)
+// Página da abertura: 0 esquerda, 1 direita.
+type Side = 0 | 1
+
+// O que muda de uma abertura para outra: a semente da escrita e das manchas, a letra da capitular crimson (sempre no
+// alto da página da direita) e o sigilo (página e faixa vertical, em fração da altura).
+type SpreadLayout = {
+	seed: number
+	capital: string
+	figure: { side: Side; top: number; bottom: number; shape: SigilShape }
+}
+
+// Três sigilos que se revezam. Na página da direita, o sigilo fica embaixo, longe da capitular.
+const FIGURES: SpreadLayout['figure'][] = [
+	{ side: 0, top: 0.5, bottom: 0.78, shape: 'triangle' },
+	{ side: 1, top: 0.54, bottom: 0.84, shape: 'hexagram' },
+	{ side: 0, top: 0.16, bottom: 0.42, shape: 'square' },
+]
+
+// As aberturas que as folhas vão revelando, em ciclo: cada uma com uma letra do nome na capitular, em ordem, e escrita
+// própria. A primeira é a do livro aberto em repouso (a do pôster) e a de cada feitiço.
+const NAME = 'GUILHERME'
+const SPREADS: SpreadLayout[] = NAME.split('').map((capital, i) => ({
+	seed: 31 + 16 * i,
+	capital,
+	figure: FIGURES[i % FIGURES.length],
+}))
+
+// Uma abertura em pergaminho envelhecido (bordas escuras e manchadas, escrita à mão discreta, capitular crimson e um
+// sigilo), desenhada a partir da linha 0 do contexto.
+function paintSpread(
+	ctx: Ctx,
+	width: number,
+	spreadRows: number,
+	{ seed, capital, figure }: SpreadLayout,
+): void {
+	const random = seeded(seed)
 	const page = width / 2
 
 	// Pergaminho: base morna, manchas largas, bordas escurecidas.
@@ -690,14 +738,12 @@ function paintPaper(width: number): { texture: Texture; bands: PaperBands } {
 	ctx.lineCap = 'round'
 	ctx.lineJoin = 'round'
 	ctx.strokeStyle = 'rgb(60 34 22 / 0.5)'
-	const sigilTop = spreadRows * 0.5
-	const sigilBottom = spreadRows * 0.78
-	for (const [side, x0] of [
-		[0, 0],
-		[1, page],
-	] as const) {
+	const sigilTop = spreadRows * figure.top
+	const sigilBottom = spreadRows * figure.bottom
+	for (const side of [0, 1] as const) {
+		const x0 = side * page
 		for (let y = spreadRows * 0.13, n = 0; y < spreadRows * 0.88; y += line, n++) {
-			if (side === 0 && y > sigilTop && y < sigilBottom) continue
+			if (side === figure.side && y > sigilTop && y < sigilBottom) continue
 			const indent = side === 1 && n < 3 ? cap + line * 0.5 : n % 8 === 0 ? line : 0
 			const end = x0 + page - margin - (n % 8 === 7 ? page * 0.35 * random() : 0)
 			handwriting(ctx, x0 + margin + indent, end, y, line * 0.62, random)
@@ -705,17 +751,44 @@ function paintPaper(width: number): { texture: Texture; bands: PaperBands } {
 	}
 	ctx.strokeStyle = ctx.fillStyle = 'rgb(60 34 22 / 0.55)'
 	ctx.lineWidth = Math.max(1, line * 0.07)
-	sigil(ctx, page / 2, (sigilTop + sigilBottom) / 2, (sigilBottom - sigilTop) * 0.4)
+	const sigilX = figure.side * page + page / 2
+	sigil(ctx, sigilX, (sigilTop + sigilBottom) / 2, (sigilBottom - sigilTop) * 0.4, figure.shape)
 	ctx.fillStyle = 'rgb(160 6 34)'
 	ctx.font = `700 ${cap * 1.15}px serif`
 	ctx.textBaseline = 'top'
-	ctx.fillText('G', page + margin, spreadRows * 0.13 - line * 0.6)
+	ctx.fillText(capital, page + margin, spreadRows * 0.13 - line * 0.6)
+}
+
+// Atlas do papel: as aberturas (em grade), o corte das folhas empilhadas e a guarda de couro escuro.
+function paintPaper(size: number): { texture: Texture; bands: PaperBands } {
+	const spreadWidth = Math.round(size * SPREAD_SCALE)
+	const spreadRows = Math.round(spreadWidth / SPREAD_ASPECT)
+	const width = spreadWidth * GRID
+	const pageRows = spreadRows * Math.ceil(SPREADS.length / GRID)
+	// Faixa alta o bastante para os mipmaps menores não misturarem o corte com as páginas e a guarda.
+	const edgeRows = 64
+	const liningRows = 96
+	const rows = pageRows + edgeRows + liningRows
+	const [canvas, ctx] = canvas2d(width, rows)
+	const random = seeded(73)
+	const at = (i: number) => [(i % GRID) * spreadWidth, Math.floor(i / GRID) * spreadRows]
+
+	SPREADS.forEach((layout, i) => {
+		const [x, y] = at(i)
+		ctx.save()
+		ctx.translate(x, y)
+		ctx.beginPath()
+		ctx.rect(0, 0, spreadWidth, spreadRows)
+		ctx.clip()
+		paintSpread(ctx, spreadWidth, spreadRows, layout)
+		ctx.restore()
+	})
 
 	// Corte das folhas: papel liso com poucos fios finos e suaves ao longo da grossura (u). Fios demais (um por
 	// folha) viram ruído de longe, quando a borda tem poucos pixels.
 	ctx.save()
 	ctx.beginPath()
-	ctx.rect(0, spreadRows, width, edgeRows)
+	ctx.rect(0, pageRows, width, edgeRows)
 	ctx.clip()
 	const edge = ctx.createLinearGradient(0, 0, width, 0)
 	edge.addColorStop(0, 'rgb(150 122 86)')
@@ -723,22 +796,22 @@ function paintPaper(width: number): { texture: Texture; bands: PaperBands } {
 	edge.addColorStop(0.92, 'rgb(196 174 136)')
 	edge.addColorStop(1, 'rgb(170 144 104)')
 	ctx.fillStyle = edge
-	ctx.fillRect(0, spreadRows, width, edgeRows)
+	ctx.fillRect(0, pageRows, width, edgeRows)
 	ctx.filter = `blur(${width / 700}px)`
 	ctx.lineWidth = width / 1000
 	for (let i = 0; i < 48; i++) {
 		const x = random() * width
 		ctx.strokeStyle = random() < 0.5 ? 'rgb(110 82 50 / 0.22)' : 'rgb(235 220 190 / 0.25)'
 		ctx.beginPath()
-		ctx.moveTo(x, spreadRows - 4)
-		ctx.lineTo(x, spreadRows + edgeRows + 4)
+		ctx.moveTo(x, pageRows - 4)
+		ctx.lineTo(x, pageRows + edgeRows + 4)
 		ctx.stroke()
 	}
 	ctx.restore()
 
 	// Guarda: couro vinho escuro com manchas.
 	ctx.fillStyle = 'rgb(46 12 16)'
-	ctx.fillRect(0, spreadRows + edgeRows, width, liningRows)
+	ctx.fillRect(0, pageRows + edgeRows, width, liningRows)
 
 	const v = (row: number) => 1 - row / rows
 	const texture = colorTexture(canvas)
@@ -747,9 +820,12 @@ function paintPaper(width: number): { texture: Texture; bands: PaperBands } {
 	return {
 		texture,
 		bands: {
-			spread: [v(spreadRows), v(0)],
-			edge: v(spreadRows + edgeRows / 2),
-			lining: [v(rows), v(spreadRows + edgeRows)],
+			spreads: SPREADS.map((_, i): SpreadCell => {
+				const [x, y] = at(i)
+				return { u: [x / width, (x + spreadWidth) / width], v: [v(y + spreadRows), v(y)] }
+			}),
+			edge: v(pageRows + edgeRows / 2),
+			lining: [v(rows), v(pageRows + edgeRows)],
 		},
 	}
 }

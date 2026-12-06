@@ -169,9 +169,12 @@ function step({ dt, open, hover, pointer, seq }: GrimoireFrame): void {
 	reply({ frame: seq, idle: settled, glow })
 }
 
-// Um clique durante o feitiço não recomeça nada: a thread principal já o ignora (aria-busy).
+// Um clique durante o feitiço não recomeça nada: a thread principal já o ignora (aria-busy). Cada feitiço abre o
+// livro de novo na primeira página.
 function cast(): void {
-	if (!still && !spell.active) spell.start()
+	if (still || spell.active) return
+	model?.leaves.restart()
+	spell.start()
 }
 
 scope.onmessage = ({ data }) => {
