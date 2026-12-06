@@ -47,6 +47,7 @@ import {
 	STRAP,
 } from './grimoire-cover'
 import { GRIMOIRE_BOOK, GRIMOIRE_SPINE_BULGE } from './grimoire-frame'
+import { createLeaves, type Leaves } from './grimoire-leaves'
 import { PAGE, type Pile, pileGeometry } from './grimoire-pages'
 import type { GrimoireTextures, PaperBands } from './grimoire-textures'
 
@@ -441,12 +442,14 @@ function buildCover(m: Materials, bands: PaperBands): { cover: Group; pile: Pile
 	cover.add(new Mesh(merge(leather), m.cover))
 
 	// Por dentro: a pilha de páginas da esquerda, presa à capa, e o forro de couro em volta dela.
-	const pile = pileGeometry(
+	const left = pileGeometry(
 		{ point: (s, y, up) => new Vector3(PAGE.gap + s, y, -T / 2 - up), up: new Vector3(0, 0, -1) },
 		-1,
 		bands,
 	)
-	cover.add(new Mesh(merge([pile.geometry, liningGeometry(bands)]), m.paper))
+	// A pilha vem primeiro na malha: os índices dos vértices dela (stations) continuam valendo.
+	const pile: Pile = { geometry: merge([left.geometry, liningGeometry(bands)]), stations: left.stations }
+	cover.add(new Mesh(pile.geometry, m.paper))
 
 	// Metal off-white: aro e símbolo do medalhão, ornamentos, cravos e argolas.
 	const rivet = (x: number, y: number, r: number, z = FRONT) =>
@@ -647,10 +650,8 @@ export type GrimoireModel = {
 	cover: Group
 	// Lombada, com o pivô na aresta de baixo (gira em y para deitar sob a metade esquerda).
 	spine: Group
-	// Pilhas de páginas (a da esquerda vai com a capa).
-	piles: { left: Pile; right: Pile }
-	// Material do papel, para as folhas que viram.
-	paper: Material
+	// Folhas que viram no livro aberto.
+	leaves: Leaves
 }
 
 // Poses da capa: fechada, a face de dentro encosta no miolo; aberta, a capa deita no nível da contracapa, com as
@@ -663,8 +664,16 @@ export function buildGrimoire(textures: GrimoireTextures): GrimoireModel {
 	const { cover, pile: left } = buildCover(materials, textures.paper.bands)
 	const { body, pile: right } = buildBody(materials, textures.paper.bands)
 	const spine = buildSpine(materials)
+	const leaves = createLeaves({ hingeX: HINGE_X, base: -D / 2 + T + PAGE.thickness }, textures.paper.bands, [
+		left,
+		right,
+	])
+	const leafMesh = new Mesh(leaves.geometry, materials.paper)
+	// Os vértices mudam a cada quadro: a esfera de recorte calculada uma vez não vale.
+	leafMesh.frustumCulled = false
+	body.add(leafMesh)
 	root.add(body, spine, cover)
-	return { root, cover, spine, piles: { left, right }, paper: materials.paper }
+	return { root, cover, spine, leaves }
 }
 
 // Luz quente rasante do alto à esquerda (o relevo projeta a sombra para a direita e para baixo); preenchimento frio e

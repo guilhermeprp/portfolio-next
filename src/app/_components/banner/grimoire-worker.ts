@@ -109,7 +109,7 @@ function init({ canvas, size, textureSize, still: reduced, open }: Init): void {
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 
-// Fase do livro a partir do alvo e da mola: a folheação (próximo passo) só roda em 'open'.
+// Fase do livro a partir do alvo e da mola: a folheação só roda em 'open'.
 function nextPhase(open: boolean, turning: boolean): Phase {
 	if (turning) return open ? 'opening' : 'closing'
 	return open ? 'open' : 'closed'
@@ -139,18 +139,23 @@ function step({ dt, open, pointer, seq }: GrimoireFrame): void {
 	if (!renderer || !model || lost) return
 	const ms = dt * 1000
 	let tilting = false
-	if (still) progress.jump(open ? 1 : 0)
+	// Folheia só aberto e parado; ao fechar, as folhas no ar terminam no dobro da velocidade e só então a capa fecha.
+	const leafing = !still && open && phase === 'open'
+	const flying = model.leaves.step(dt, leafing, !open)
+	const target = open || flying ? 1 : 0
+	if (still) progress.jump(target)
 	else {
 		tiltX.set(pointer[1] * TILT)
 		tiltY.set(pointer[0] * TILT)
-		progress.set(open ? 1 : 0)
+		progress.set(target)
 		tilting = [tiltX.step(ms), tiltY.step(ms)].some(Boolean)
 		progress.step(ms)
 	}
-	phase = nextPhase(open, progress.value !== (open ? 1 : 0))
+	phase = nextPhase(target === 1, progress.value !== target)
 	pose(model)
 	render()
-	const settled = phase === 'open' || phase === 'closed'
+	// Aberto e com animação, o livro folheia sem parar (o laço pausa fora da tela e com a aba oculta).
+	const settled = phase === 'closed' || (phase === 'open' && (still || !open) && !flying)
 	if (settled && !tilting) reply({ idle: seq })
 }
 
