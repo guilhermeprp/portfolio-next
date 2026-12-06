@@ -109,6 +109,18 @@
 	transition: opacity 150ms ease-out;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+	.poster {
+		animation: poster-in 400ms ease-out both;
+	}
+}
+
+@keyframes poster-in {
+	from {
+		opacity: 0;
+	}
+}
+
 /* O canvas entra transparente por cima do pôster e só aparece quando o worker avisa que o primeiro quadro está pronto. */
 .canvas {
 	position: absolute;
