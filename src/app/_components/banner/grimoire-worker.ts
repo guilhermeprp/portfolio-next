@@ -43,6 +43,9 @@ const TILT = 0.14
 const TILT_SPRING = { stiffness: 90, damping: 20, mass: 1 }
 // O brilho na névoa segue o clarão, chega ao pico na batida da capa e decai em cerca de 0,6 s (três constantes).
 const GLOW_FADE = 0.2
+// Brasas do hover: crescem em 0,4 s e param em 0,2 s quando o mouse sai.
+const HOVER_RISE = 0.4
+const HOVER_FALL = 0.2
 
 let renderer: WebGLRenderer | null = null
 let model: GrimoireModel | null = null
@@ -58,6 +61,7 @@ const tiltY = createSpring(TILT_SPRING)
 const spell = createSpell()
 const cameraInBook = new Vector3()
 let glow = 0
+let hovering = 0
 
 const reply = (message: FromGrimoireWorker) => scope.postMessage(message)
 
@@ -152,13 +156,16 @@ function step({ dt, open, hover, pointer, seq }: GrimoireFrame): void {
 	const flying = model.leaves.step(dt, state.leaves)
 	opened = state.open
 	pose(model, state.shake)
-	const glowing = model.effects.step(dt, state, locateCamera(model))
+	// Só com o livro fechado e parado: no feitiço, as brasas são as dele.
+	const hoverTarget = hover && !spell.active
+	hovering = hoverTarget ? Math.min(hovering + dt / HOVER_RISE, 1) : Math.max(hovering - dt / HOVER_FALL, 0)
+	const glowing = model.effects.step(dt, state, locateCamera(model), hovering)
 	const waking = sleep?.step(dt, hover || spell.active) ?? false
 	glow = state.burst ? 1 : Math.max(state.flash, glow * Math.exp(-dt / GLOW_FADE))
 	if (glow < 0.005) glow = 0
 	render()
 	if (casting && !spell.active) reply('spelled')
-	const settled = !spell.active && !flying && !glowing && !glow && !waking && !tilting
+	const settled = !spell.active && !flying && !glowing && !glow && !hovering && !waking && !tilting
 	reply({ frame: seq, idle: settled, glow })
 }
 

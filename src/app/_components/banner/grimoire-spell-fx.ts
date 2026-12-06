@@ -1,5 +1,5 @@
 // Efeitos do feitiço sobre as páginas abertas: brasas que sobem (como as da névoa), raios em zigue-zague e um clarão
-// crimson. Cada efeito é uma malha só (uma chamada de desenho), com buffers alocados uma vez; a cada quadro só mudam
+// crimson. Com o mouse sobre o livro fechado, as mesmas brasas sobem, suaves, das bordas e do medalhão da capa. Cada efeito é uma malha só (uma chamada de desenho), com buffers alocados uma vez; a cada quadro só mudam
 // posições e cores (RGBA por vértice: alfa zero apaga).
 import {
 	BufferAttribute,
@@ -28,7 +28,7 @@ const EMBER = [1, 0.147, 0.069]
 const CORE = [0.95, 0.42, 0.48]
 
 const EMBERS = 256
-const EMBER_SIZE = 0.2
+const EMBER_SIZE = 0.26
 // Brasas soltas de uma vez na batida da capa.
 const BURST = 70
 
@@ -40,17 +40,24 @@ const SHADE = [0, 1, 2, 1, 0]
 const BOLT_WIDTH = 0.06
 
 const FLASH = 3.5
+// Brilho crimson no medalhão com o mouse em cima.
+const HOVER_GLOW = 1.4
+// Brasas por segundo com o mouse em cima.
+const HOVER_EMBERS = 32
+
+// Capa fechada nas coordenadas do livro: centro em x, frente em z, tamanho e o medalhão (altura e raio do aro).
+export type CoverFrame = { x: number; z: number; width: number; height: number; medallion: [number, number] }
 
 const random = (a: number, b: number) => a + Math.random() * (b - a)
 
-// Ponto redondo e macio para as brasas, sem canvas: 16 × 16 com queda radial no alfa.
+// Ponto das brasas, sem canvas: 16 × 16, um miolo firme com um halo macio no alfa.
 function dotTexture(): DataTexture {
 	const size = 16
 	const data = new Uint8Array(size * size * 4)
 	for (let y = 0; y < size; y++)
 		for (let x = 0; x < size; x++) {
 			const d = Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2) / (size / 2)
-			const a = Math.max(0, 1 - d) ** 1.5
+			const a = Math.min(1, 0.55 * Math.max(0, 1 - d) ** 2 + Math.max(0, 1 - d / 0.35))
 			data.set([255, 255, 255, Math.round(a * 255)], (y * size + x) * 4)
 		}
 	const texture = new DataTexture(data, size, size)
@@ -66,7 +73,24 @@ function onSpread(frame: LeafFrame, out: Float32Array, at: number, lift: number)
 	out[at + 2] = frame.base + lift
 }
 
-function createEmbers(frame: LeafFrame) {
+// Um ponto aleatório na frente da capa fechada: no aro do medalhão ou ao longo da borda.
+function onCover(cover: CoverFrame, out: Float32Array, at: number): void {
+	const [y, radius] = cover.medallion
+	if (Math.random() < 0.55) {
+		const a = random(0, Math.PI * 2)
+		const r = radius * random(0.9, 1.05)
+		out.set([cover.x + Math.cos(a) * r, y + Math.sin(a) * r, cover.z + 0.02], at)
+		return
+	}
+	const w = cover.width * 0.98
+	const h = cover.height * 0.98
+	let t = random(0, 2 * (w + h))
+	const point: [number, number] =
+		t < w ? [t, 0] : (t -= w) < h ? [w, t] : (t -= h) < w ? [w - t, h] : [0, h - (t - w)]
+	out.set([cover.x - w / 2 + point[0], -h / 2 + point[1], cover.z + 0.02], at)
+}
+
+function createEmbers(frame: LeafFrame, cover: CoverFrame) {
 	const position = new BufferAttribute(new Float32Array(EMBERS * 3), 3).setUsage(DynamicDrawUsage)
 	const color = new BufferAttribute(new Float32Array(EMBERS * 4), 4).setUsage(DynamicDrawUsage)
 	const velocity = new Float32Array(EMBERS * 3)
@@ -91,12 +115,20 @@ function createEmbers(frame: LeafFrame) {
 
 	let cursor = 0
 	let owed = 0
+	let owedHover = 0
 	let alive = 0
-	const spawn = () => {
+	// Das páginas abertas, as brasas sobem em z (para fora da página); da capa fechada, que fica de pé, sobem em y.
+	const spawn = (fromCover = false) => {
 		const i = cursor
 		cursor = (cursor + 1) % EMBERS
-		onSpread(frame, position.array as Float32Array, i * 3, 0.02)
-		velocity.set([random(-0.08, 0.08), random(-0.08, 0.08), random(0.3, 0.7)], i * 3)
+		const p = position.array as Float32Array
+		if (fromCover) {
+			onCover(cover, p, i * 3)
+			velocity.set([random(-0.06, 0.06), random(0.15, 0.4), random(0.03, 0.12)], i * 3)
+		} else {
+			onSpread(frame, p, i * 3, 0.02)
+			velocity.set([random(-0.08, 0.08), random(-0.08, 0.08), random(0.3, 0.7)], i * 3)
+		}
 		age[i] = 0
 		span[i] = random(1.1, 2)
 		seed[i] = Math.random()
@@ -104,12 +136,14 @@ function createEmbers(frame: LeafFrame) {
 
 	return {
 		points,
-		// Avança e devolve se ainda há brasa acesa.
-		step(dt: number, rate: number, burst: boolean, time: number): boolean {
+		// Avança e devolve se ainda há brasa acesa. `rate`: das páginas; `hoverRate`: da capa fechada.
+		step(dt: number, rate: number, hoverRate: number, burst: boolean, time: number): boolean {
 			owed += rate * dt
 			for (; owed >= 1; owed--) spawn()
+			owedHover += hoverRate * dt
+			for (; owedHover >= 1; owedHover--) spawn(true)
 			if (burst) for (let n = 0; n < BURST; n++) spawn()
-			if (!alive && !rate && !burst) return false
+			if (!alive && !rate && !hoverRate && !burst) return false
 			const p = position.array as Float32Array
 			const c = color.array as Float32Array
 			alive = 0
@@ -127,8 +161,8 @@ function createEmbers(frame: LeafFrame) {
 				const life = age[i] / span[i]
 				const fade = Math.min(age[i] / 0.15, 1) * (1 - life * life)
 				const flicker = 0.65 + 0.35 * Math.sin(time * (14 + s * 10) + s * 40)
-				for (let ch = 0; ch < 3; ch++) c[i * 4 + ch] = 1.6 * (CRIMSON[ch] + (EMBER[ch] - CRIMSON[ch]) * s)
-				c[i * 4 + 3] = fade * flicker
+				for (let ch = 0; ch < 3; ch++) c[i * 4 + ch] = 2.4 * (CRIMSON[ch] + (EMBER[ch] - CRIMSON[ch]) * s)
+				c[i * 4 + 3] = Math.min(1, 1.3 * fade * flicker)
 			}
 			position.needsUpdate = color.needsUpdate = true
 			return alive > 0
@@ -260,12 +294,13 @@ function createBolts(frame: LeafFrame) {
 
 export type SpellEffects = {
 	object: Group
-	// `camera`: posição da câmera em coordenadas do livro (os raios viram para ela). Devolve se algo ainda brilha.
-	step: (dt: number, state: SpellState, camera: Vector3) => boolean
+	// `camera`: posição da câmera em coordenadas do livro (os raios viram para ela). `hover` (0 a 1): brasas e brilho
+	// do mouse sobre o livro fechado. Devolve se algo ainda brilha.
+	step: (dt: number, state: SpellState, camera: Vector3, hover: number) => boolean
 }
 
-export function createSpellEffects(frame: LeafFrame): SpellEffects {
-	const embers = createEmbers(frame)
+export function createSpellEffects(frame: LeafFrame, cover: CoverFrame): SpellEffects {
+	const embers = createEmbers(frame, cover)
 	const bolts = createBolts(frame)
 	// O clarão é uma luz que existe desde o início, apagada: acender não muda o número de luzes, então não recompila
 	// os shaders no meio do feitiço.
@@ -276,10 +311,17 @@ export function createSpellEffects(frame: LeafFrame): SpellEffects {
 	let time = 0
 	return {
 		object,
-		step(dt, state, camera) {
+		step(dt, state, camera, hover) {
 			time += dt
-			flash.intensity = FLASH * state.flash
-			const ember = embers.step(dt, state.embers, state.burst, time)
+			// A mesma luz serve ao clarão (sobre a dobra das páginas) e ao brilho do hover (na frente do medalhão).
+			if (state.flash > 0 || !hover) {
+				flash.position.set(frame.hingeX, 0, frame.base + 0.9)
+				flash.intensity = FLASH * state.flash
+			} else {
+				flash.position.set(cover.x, cover.medallion[0], cover.z + 0.6)
+				flash.intensity = HOVER_GLOW * hover
+			}
+			const ember = embers.step(dt, state.embers, HOVER_EMBERS * hover, state.burst, time)
 			const bolt = bolts.step(dt, state.bolts, camera)
 			return ember || bolt || state.flash > 0
 		},

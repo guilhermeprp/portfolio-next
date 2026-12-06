@@ -666,7 +666,13 @@ export function buildGrimoire(textures: GrimoireTextures): GrimoireModel {
 	const spine = buildSpine(materials)
 	const spread = { hingeX: HINGE_X, base: -D / 2 + T + PAGE.thickness }
 	const leaves = createLeaves(spread, textures.paper.bands, [left, right])
-	const effects = createSpellEffects(spread)
+	const effects = createSpellEffects(spread, {
+		x: HINGE_X + CW / 2,
+		z: COVER_Z.closed + T / 2,
+		width: CW,
+		height: H,
+		medallion: [MEDALLION.y, MEDALLION.surround[1]],
+	})
 	const leafMesh = new Mesh(leaves.geometry, materials.paper)
 	// Os vértices mudam a cada quadro: a esfera de recorte calculada uma vez não vale.
 	leafMesh.frustumCulled = false
