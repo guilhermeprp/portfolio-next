@@ -9,8 +9,32 @@ import styles from './grimoire.module.css'
 // o pôster. still: reduced-motion, nada baixa na carga; ao acionar, o 3D desenha um quadro aberto parado.
 type Mode = 'pending' | 'full' | 'light' | 'still'
 
-const POSTER = '/assets/image/grimoire/grimoire-closed'
+// Pôsteres gerados do modelo (scripts/grimoire-poster.mjs), no enquadramento da caixa: o 1º quadro do canvas cai em
+// cima deles sem salto. Ao gerar de novo, suba a versão (cache de 1 ano em public/assets).
+const POSTER_VERSION = 'v1'
 const POSTER_SIZES = '(min-width: 1024px) clamp(300px, 30vw, 440px), clamp(200px, 60vw, 280px)'
+
+function Poster({ pose }: { pose: 'closed' | 'open' }): React.JSX.Element {
+	const file = (size: number, format: string) =>
+		`/assets/image/grimoire/grimoire-${pose}-${size}-${POSTER_VERSION}.${format}`
+	const srcSet = (format: string) => `${file(280, format)} 280w, ${file(560, format)} 560w`
+	return (
+		<picture>
+			<source type="image/avif" srcSet={srcSet('avif')} sizes={POSTER_SIZES} />
+			<img
+				src={file(560, 'webp')}
+				srcSet={srcSet('webp')}
+				sizes={POSTER_SIZES}
+				width={560}
+				height={560}
+				alt=""
+				decoding="async"
+				fetchPriority={pose === 'closed' ? 'low' : 'auto'}
+				className={styles.poster}
+			/>
+		</picture>
+	)
+}
 
 const MOTION_QUERY = '(prefers-reduced-motion: no-preference)'
 
@@ -93,8 +117,10 @@ export default function Grimoire({ label }: { label: string }): React.JSX.Elemen
 	useEffect(() => engine.current?.setOpen(open), [open, drawn])
 	useEffect(() => () => engine.current?.destroy(), [])
 
-	const flat = mode !== 'full' || !drawn
 	const state = !open ? 'closed' : mode === 'full' ? 'open' : 'open-static'
+	// Sem 3D (modo leve, economia de dados ou falha), aberto é a troca de pôster; o aberto só baixa nessa hora. Com o
+	// 3D a caminho, fica o fechado até o canvas cobrir.
+	const openPoster = open && !drawn && !busy && mode !== 'full'
 
 	return (
 		<div data-grimoire="" data-grimoire-state={state} className={styles.box}>
@@ -109,19 +135,7 @@ export default function Grimoire({ label }: { label: string }): React.JSX.Elemen
 				className={styles.book}
 				onClick={toggle}
 			>
-				<picture>
-					<img
-						src={`${POSTER}-560-v0.webp`}
-						srcSet={`${POSTER}-280-v0.webp 280w, ${POSTER}-560-v0.webp 560w`}
-						sizes={POSTER_SIZES}
-						width={560}
-						height={560}
-						alt=""
-						decoding="async"
-						fetchPriority="low"
-						className={`${styles.poster} ${open && flat ? styles.posterOpen : ''}`}
-					/>
-				</picture>
+				<Poster key={openPoster ? 'open' : 'closed'} pose={openPoster ? 'open' : 'closed'} />
 			</button>
 		</div>
 	)
