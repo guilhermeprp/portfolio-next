@@ -9,10 +9,18 @@ import { createSpring } from '@/shared/lib/spring'
 import { GRIMOIRE_CAMERA, GRIMOIRE_YAW } from './grimoire-frame'
 import { buildGrimoire, type GrimoireModel, lightGrimoire } from './grimoire-model'
 import { poseGrimoire } from './grimoire-pose'
+import { createGrimoireSleep, type GrimoireSleep } from './grimoire-sleep'
 import { createSpell } from './grimoire-spell'
 import { createGrimoireTextures } from './grimoire-textures'
 
-export type GrimoireFrame = { dt: number; open: boolean; pointer: [number, number]; seq: number }
+// `hover`: o mouse está sobre a caixa (o livro desperta).
+export type GrimoireFrame = {
+	dt: number
+	open: boolean
+	hover: boolean
+	pointer: [number, number]
+	seq: number
+}
 export type ToGrimoireWorker =
 	| { canvas: OffscreenCanvas; size: [number, number]; textureSize: number; still: boolean; open: boolean }
 	| { size: [number, number] }
@@ -41,6 +49,7 @@ const GLOW_FADE = 0.2
 
 let renderer: WebGLRenderer | null = null
 let model: GrimoireModel | null = null
+let sleep: GrimoireSleep | null = null
 let lost = false
 let still = false
 // Pose do livro (0 fechado, 1 aberto).
@@ -62,6 +71,7 @@ function buildScene(webgl: WebGLRenderer, textureSize: number): void {
 	model.root.rotation.y = GRIMOIRE_YAW
 	scene.add(model.root)
 	lightGrimoire(scene, webgl)
+	sleep = createGrimoireSleep(scene, webgl)
 }
 
 function render(): void {
@@ -131,11 +141,13 @@ function locateCamera(model: GrimoireModel): Vector3 {
 }
 
 // O quadro desenhado aqui é apresentado quando esta tarefa termina (commit implícito do OffscreenCanvas).
-function step({ dt, open, pointer, seq }: GrimoireFrame): void {
+function step({ dt, open, hover, pointer, seq }: GrimoireFrame): void {
 	// Sem contexto, o quadro é descartado, mas o aviso sai do mesmo jeito: a thread principal não fica esperando.
 	if (!renderer || !model || lost) return reply({ frame: seq, idle: false, glow: 0 })
 	if (still) {
 		opened = open ? 1 : 0
+		// Reduced-motion: aberto é acordado, fechado adormece, sem transição.
+		sleep?.step(0, open, true)
 		pose(model)
 		render()
 		return reply({ frame: seq, idle: true, glow: 0 })
@@ -150,11 +162,13 @@ function step({ dt, open, pointer, seq }: GrimoireFrame): void {
 	opened = state.open
 	pose(model, state.shake)
 	const glowing = model.effects.step(dt, state, locateCamera(model))
+	const waking = sleep?.step(dt, hover || spell.active) ?? false
 	glow = state.burst ? 1 : Math.max(state.flash, glow * Math.exp(-dt / GLOW_FADE))
 	if (glow < 0.005) glow = 0
 	render()
 	if (casting && !spell.active) reply('spelled')
-	reply({ frame: seq, idle: !spell.active && !flying && !glowing && !glow && !tilting, glow })
+	const settled = !spell.active && !flying && !glowing && !glow && !waking && !tilting
+	reply({ frame: seq, idle: settled, glow })
 }
 
 // Um clique durante o feitiço não recomeça nada: a thread principal já o ignora (aria-busy).

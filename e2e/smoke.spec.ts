@@ -174,7 +174,7 @@ test.describe('grimório do hero', () => {
 		const poster = page.locator('[data-grimoire] img')
 		await expect(poster).toHaveJSProperty('complete', true)
 		expect(await poster.evaluate((img: HTMLImageElement) => img.currentSrc)).toMatch(
-			/grimoire-closed-\d+-v1\./,
+			/grimoire-closed-\d+-v\d+\./,
 		)
 		expect(await poster.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
 	})

@@ -49,6 +49,54 @@
 	opacity: 0;
 }
 
+/* Adormecido, o livro some suave nas bordas, para se mesclar à névoa; desperta (mouse em cima, feitiço, aberto) sem
+   máscara. O raio da parte nítida é uma propriedade registrada, então a transição funciona (só no pôster e no
+   canvas: o contorno de foco do botão não é cortado). */
+@property --grimoire-solid {
+	syntax: '<percentage>';
+	inherits: true;
+	initial-value: 75%;
+}
+
+.book {
+	--grimoire-solid: 75%;
+}
+
+.book[aria-pressed='true'] {
+	--grimoire-solid: 200%;
+}
+
+@media (hover: hover) {
+	.book:hover {
+		--grimoire-solid: 200%;
+	}
+}
+
+.poster,
+.canvas {
+	mask-image: radial-gradient(
+		closest-side,
+		#000 var(--grimoire-solid),
+		transparent calc(var(--grimoire-solid) + 30%)
+	);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.book {
+		transition: --grimoire-solid 800ms ease-in-out;
+	}
+
+	.book[aria-pressed='true'] {
+		transition-duration: 400ms;
+	}
+
+	@media (hover: hover) {
+		.book:hover {
+			transition-duration: 400ms;
+		}
+	}
+}
+
 .book:focus-visible {
 	outline: 2px solid #fff;
 	outline-offset: 4px;

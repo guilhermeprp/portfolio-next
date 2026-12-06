@@ -20,7 +20,7 @@ import { join } from 'node:path'
 import { chromium } from '@playwright/test'
 
 const BASE = process.argv[2] ?? 'http://localhost:3000'
-const VERSION = { closed: 'v1', open: 'v2' }
+const VERSION = { closed: 'v2', open: 'v2' }
 const POSES = process.argv[3] ? [process.argv[3]] : ['closed', 'open']
 const OUT = 'public/assets/image/grimoire'
 const SIZES = [560, 280]
@@ -37,6 +37,7 @@ body { visibility: hidden !important; }
 	animation: none !important; z-index: 2147483647 !important;
 }
 [data-grimoire] button::before { display: none !important; }
+[data-grimoire] canvas { mask-image: none !important; }
 `
 
 async function renderPose(browser, pose, file) {
@@ -49,6 +50,9 @@ async function renderPose(browser, pose, file) {
 	await page.addInitScript(() => sessionStorage.setItem('pl', '1'))
 	await page.goto(`${BASE}/en`, { waitUntil: 'load' })
 	await page.addStyleTag({ content: ISOLATE })
+	// Espera a hidratação: antes dela, o foco não carrega o 3D.
+	await page.waitForFunction(() => window.__plH === 1)
+	await page.waitForTimeout(300)
 	const book = page.locator('[data-grimoire] button')
 	// Fechado: o foco carrega o 3D sem mexer no ponteiro (sem inclinação). Aberto: o clique no reduced-motion
 	// desenha direto o quadro aberto parado.

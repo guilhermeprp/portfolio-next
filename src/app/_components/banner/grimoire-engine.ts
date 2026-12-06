@@ -79,7 +79,8 @@ export function mountGrimoire(
 	// Cada mudança vinda daqui ganha um número: um `idle` do worker só vale se nada mudou depois do quadro dele.
 	let seq = 0
 
-	const loop = createFrameLoop(canvas, (dt) => send({ frame: { dt, open, pointer, seq } }))
+	let hover = false
+	const loop = createFrameLoop(canvas, (dt) => send({ frame: { dt, open, hover, pointer, seq } }))
 	const wake = () => {
 		seq++
 		if (drawn) loop.setEnabled(true)
@@ -90,6 +91,7 @@ export function mountGrimoire(
 		const box = root.getBoundingClientRect()
 		const nx = (event.clientX - box.left) / Math.max(box.width, 1)
 		const ny = (event.clientY - box.top) / Math.max(box.height, 1)
+		hover = true
 		pointer[0] = nx * 2 - 1
 		pointer[1] = ny * 2 - 1
 		wake()
@@ -98,6 +100,7 @@ export function mountGrimoire(
 		if (still || event.pointerType !== 'mouse') return
 		pointer[0] = 0
 		pointer[1] = 0
+		hover = false
 		wake()
 	}
 	root.addEventListener('pointermove', onMove, { passive: true })

@@ -12,7 +12,7 @@ type Mode = 'pending' | 'full' | 'light' | 'still'
 
 // Pôsteres gerados do modelo (scripts/grimoire-poster.mjs), no enquadramento da caixa: o 1º quadro do canvas cai em
 // cima deles sem salto. Ao gerar de novo, suba a versão da pose (cache de 1 ano em public/assets).
-const POSTER_VERSION = { closed: 'v1', open: 'v2' } as const
+const POSTER_VERSION = { closed: 'v2', open: 'v2' } as const
 const POSTER_SIZES = '(min-width: 1024px) clamp(300px, 30vw, 440px), clamp(200px, 60vw, 280px)'
 
 function Poster({ pose }: { pose: 'closed' | 'open' }): React.JSX.Element {
