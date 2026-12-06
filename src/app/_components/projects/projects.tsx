@@ -68,6 +68,7 @@ export default function Projects({ t }: { t: Dictionary['projects'] }) {
 								index={index}
 								title={t.items[project.id].title}
 								kind={t.items[project.id].kind}
+								cursorLabel={project.linkNote ? t.viewCode : t.view}
 								url={project.url}
 								linkNote={project.linkNote}
 								newTab={t.newTab}
@@ -107,6 +108,7 @@ function Project({
 	index,
 	title,
 	kind,
+	cursorLabel,
 	url,
 	linkNote,
 	newTab,
@@ -115,6 +117,7 @@ function Project({
 	index: number
 	title: string
 	kind: string
+	cursorLabel: string
 	url: string
 	linkNote?: string
 	newTab: string
@@ -138,6 +141,8 @@ function Project({
 	return (
 		<li
 			ref={row}
+			// O cursor global (DotCursor) lê este atributo e vira a bola com o rótulo.
+			data-cursor-label={cursorLabel}
 			onMouseEnter={(e) => {
 				manageModal(true, index, e.clientX, e.clientY)
 			}}

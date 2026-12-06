@@ -349,6 +349,29 @@ test.describe('cursor de ponto', () => {
 		await expect(lens).toHaveAttribute('data-state', '')
 	})
 
+	test('sobre uma linha de Projetos a bola mostra o rótulo, e no menu continua a lente', async ({ page }) => {
+		for (const [lang, label] of [
+			['en', 'Visit ↗'],
+			['pt', 'Visitar ↗'],
+		] as const) {
+			await gotoDesktop(page, lang, 'no-preference')
+			const bubble = page.locator('[data-cursor-bubble]')
+			const row = page.locator('li[data-cursor-label]').first()
+			await row.scrollIntoViewIfNeeded()
+			const box = (await row.boundingBox())!
+			await page.mouse.move(box.x + box.width / 2 - 4, box.y + box.height / 2)
+			await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+			await expect(bubble).toHaveAttribute('data-state', 'label')
+			await expect(bubble).toHaveText(label)
+		}
+		await page.evaluate(() => window.scrollTo(0, 0))
+		const link = page.getByRole('link', { name: 'Sobre' })
+		const box = (await link.boundingBox())!
+		await page.mouse.move(box.x + box.width / 2 - 4, box.y + box.height / 2)
+		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+		await expect(page.locator('[data-cursor-lens]')).toHaveAttribute('data-state', 'link')
+	})
+
 	test('com reduced-motion o ponto não existe e a seta do sistema fica', async ({ page }) => {
 		await gotoDesktop(page, 'en', 'reduce')
 		// Os hooks começam em false: dá tempo de os efeitos rodarem antes de afirmar que o ponto não veio.
