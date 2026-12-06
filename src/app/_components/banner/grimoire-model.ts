@@ -4,7 +4,6 @@
 // dobradiça (borda da lombada), pronta para abrir.
 import {
 	ACESFilmicToneMapping,
-	BoxGeometry,
 	type BufferGeometry,
 	Color,
 	CylinderGeometry,
@@ -25,6 +24,7 @@ import {
 	SphereGeometry,
 	TorusGeometry,
 	Vector2,
+	Vector3,
 	type WebGLRenderer,
 } from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
@@ -35,6 +35,8 @@ import {
 	arrowOutline,
 	BUTTONS,
 	COVER,
+	GEM,
+	GEM_Y,
 	KNOBS,
 	LEAVES,
 	leafOutline,
@@ -45,7 +47,8 @@ import {
 	STRAP,
 } from './grimoire-cover'
 import { GRIMOIRE_BOOK, GRIMOIRE_SPINE_BULGE } from './grimoire-frame'
-import type { GrimoireTextures } from './grimoire-textures'
+import { PAGE, type Pile, pileGeometry } from './grimoire-pages'
+import type { GrimoireTextures, PaperBands } from './grimoire-textures'
 
 const CW = COVER.width
 const H = COVER.height
@@ -321,10 +324,7 @@ const CORNER: Point[] = [
 	[0, 0.19],
 ]
 
-type Materials = Record<
-	'cover' | 'leather' | 'pages' | 'paper' | 'metal' | 'strap' | 'strapBody' | 'gem',
-	Material
->
+type Materials = Record<'cover' | 'leather' | 'paper' | 'metal' | 'strap' | 'strapBody', Material>
 
 function createMaterials(textures: GrimoireTextures): Materials {
 	// A aspereza vem do mapa (canal verde) multiplicado por `roughness: 1`.
@@ -341,8 +341,8 @@ function createMaterials(textures: GrimoireTextures): Materials {
 	return {
 		cover: new MeshStandardMaterial({ ...painted(textures.cover), vertexColors: true }),
 		leather: new MeshStandardMaterial(painted(textures.leather)),
-		pages: new MeshStandardMaterial({ map: textures.pages, roughness: 0.9 }),
-		paper: new MeshStandardMaterial({ map: textures.spread, roughness: 0.85 }),
+		// Papel, corte das folhas e guarda num atlas só; a cor por vértice traz a sombra da dobra e das folhas.
+		paper: new MeshStandardMaterial({ map: textures.paper.texture, roughness: 0.9, vertexColors: true }),
 		// Metal polido e gasto: off-white sujo, aspereza variando, reflexos da sala e o desgaste por vértice
 		// (cúpulas com gradiente, aresta clara, encaixe escuro).
 		metal: new MeshStandardMaterial({
@@ -356,31 +356,27 @@ function createMaterials(textures: GrimoireTextures): Materials {
 		}),
 		strap: new MeshStandardMaterial({ ...strap, vertexColors: true }),
 		strapBody: new MeshStandardMaterial(strap),
-		gem: new MeshStandardMaterial({
-			color: CRIMSON,
-			emissive: CRIMSON,
-			emissiveIntensity: 0.6,
-			roughness: 0.15,
-		}),
 	}
 }
 
-// Tamanho de cada página do livro aberto: um pouco menor que a capa, para a borda de couro aparecer em volta.
-const PAGE_WIDTH = CW - 0.06
-const PAGE_HEIGHT = H - 0.12
-
-// Uma das páginas abertas: `half` 0 pega a metade esquerda da textura das páginas, 1 a direita.
-function spreadPage(half: number, pose: Pose): BufferGeometry {
-	const geometry = place(new PlaneGeometry(PAGE_WIDTH, PAGE_HEIGHT), pose)
+// Forro da capa: couro escuro da guarda, que aparece em volta da pilha da esquerda quando o livro abre.
+function liningGeometry(bands: PaperBands): BufferGeometry {
+	const geometry = place(new PlaneGeometry(CW - 0.03, H - 0.03), {
+		x: CW / 2,
+		z: -T / 2 - 0.002,
+		ry: Math.PI,
+	})
 	const uv = geometry.getAttribute('uv')
-	for (let i = 0; i < uv.count; i++) uv.setX(i, (half + uv.getX(i)) / 2)
+	const [v0, v1] = bands.lining
+	for (let i = 0; i < uv.count; i++) uv.setY(i, v0 + uv.getY(i) * (v1 - v0))
+	geometry.setAttribute('color', new Float32BufferAttribute(new Float32Array(uv.count * 3).fill(1), 3))
 	return geometry
 }
 
 // Capa da frente, em coordenadas do Group da dobradiça: x de 0 (lombada) a CW, z = 0 no meio da espessura.
-function buildCover(m: Materials): Group {
+function buildCover(m: Materials, bands: PaperBands): { cover: Group; pile: Pile } {
 	const cover = new Group()
-	cover.position.set(HINGE_X, 0, D / 2 - T / 2)
+	cover.position.set(HINGE_X, 0, COVER_Z.closed)
 	// Do desenho da capa (centrado) para o Group.
 	const at = (x: number, y: number, z = FRONT): Pose => ({ x: x + CW / 2, y, z })
 	const raised = (outline: Point[], depth: number) =>
@@ -436,18 +432,21 @@ function buildCover(m: Materials): Group {
 			wear(place(dome(), { ...at(x, y), sx: 0.025, sy: 0.025, sz: 0.026 })),
 		]),
 		...KNOBS.map(([x, y]) => wear(place(dome(), { ...at(x, y), sx: 0.032, sy: 0.032, sz: 0.03 }))),
+		// Gema crimson abaixo do medalhão: a cor vem pintada na textura da capa.
+		wear(
+			place(new ExtrudeGeometry(polygon(GEM), relief(0.012, 0.012, 1)), at(0, GEM_Y, FRONT + 0.01)),
+			FRONT + 0.01,
+		),
 	].map(planar)
 	cover.add(new Mesh(merge(leather), m.cover))
 
-	// Forro do lado de dentro: couro liso (aparece quando o livro abre), com a folha de guarda por cima, que é a
-	// página da esquerda do livro aberto.
-	cover.add(
-		new Mesh(
-			place(new PlaneGeometry(CW - 0.03, H - 0.03), { x: CW / 2, z: -T / 2 - 0.002, ry: Math.PI }),
-			m.leather,
-		),
-		new Mesh(spreadPage(0, { x: CW / 2 + 0.01, z: -T / 2 - 0.004, ry: Math.PI }), m.paper),
+	// Por dentro: a pilha de páginas da esquerda, presa à capa, e o forro de couro em volta dela.
+	const pile = pileGeometry(
+		{ point: (s, y, up) => new Vector3(PAGE.gap + s, y, -T / 2 - up), up: new Vector3(0, 0, -1) },
+		-1,
+		bands,
 	)
+	cover.add(new Mesh(merge([pile.geometry, liningGeometry(bands)]), m.paper))
 
 	// Metal off-white: aro e símbolo do medalhão, ornamentos, cravos e argolas.
 	const rivet = (x: number, y: number, r: number, z = FRONT) =>
@@ -517,22 +516,51 @@ function buildCover(m: Materials): Group {
 	])
 	cover.add(new Mesh(merge(straps), m.strap))
 
-	// Gema crimson abaixo do medalhão.
-	const gem = polygon([
-		[0, 0.075],
-		[0.032, 0],
-		[0, -0.075],
-		[-0.032, 0],
-	])
-	cover.add(
-		new Mesh(place(new ExtrudeGeometry(gem, relief(0.012, 0.012, 1)), at(0, -0.63, FRONT + 0.01)), m.gem),
-	)
-	return cover
+	return { cover, pile }
 }
 
-// Corpo: contracapa, lombada com placa oval, faixas das pontas, tiras, fivelas, cravos e o miolo.
-function buildBody(m: Materials): Group {
+// Corpo: contracapa com as tiras de baixo e a pilha de páginas da direita.
+function buildBody(m: Materials, bands: PaperBands): { body: Group; pile: Pile } {
 	const body = new Group()
+	body.add(
+		new Mesh(
+			place(new RoundedBoxGeometry(CW, H, T, 2, 0.03), { x: HINGE_X + CW / 2, z: -D / 2 + T / 2 }),
+			m.leather,
+		),
+		new Mesh(
+			merge(
+				[STRAP.y, -STRAP.y].map((y) =>
+					place(new RoundedBoxGeometry(0.32, STRAP.height, STRAP.thickness, 2, 0.012), {
+						x: HINGE_X + 0.16,
+						y,
+						z: -D / 2 - STRAP.thickness / 2,
+					}),
+				),
+			),
+			m.strapBody,
+		),
+	)
+	const pile = pileGeometry(
+		{
+			point: (s, y, up) => new Vector3(HINGE_X + PAGE.gap + s, y, -D / 2 + T + up),
+			up: new Vector3(0, 0, 1),
+		},
+		1,
+		bands,
+	)
+	body.add(new Mesh(pile.geometry, m.paper))
+	return { body, pile }
+}
+
+// Lombada com placa oval, faixas, fivelas e cravos. O Group gira na aresta de baixo da lombada (junto à contracapa):
+// quando o livro abre, ela deita por baixo da metade esquerda, como a lombada de um livro aberto. Dentro dele, as
+// peças ficam nas coordenadas do livro.
+function buildSpine(m: Materials): Group {
+	const spine = new Group()
+	spine.position.set(HINGE_X, 0, -D / 2)
+	const body = new Group()
+	body.position.set(-HINGE_X, 0, D / 2)
+	spine.add(body)
 	const spineX = -W / 2
 	// Superfície da lombada na profundidade z.
 	const spineAt = (z: number) =>
@@ -548,28 +576,12 @@ function buildBody(m: Materials): Group {
 
 	body.add(
 		new Mesh(
-			merge([
-				place(new RoundedBoxGeometry(CW, H, T, 2, 0.03), { x: HINGE_X + CW / 2, z: -D / 2 + T / 2 }),
-				place(new CylinderGeometry(D / 2, D / 2, H - 0.01, 20, 1, false, Math.PI, Math.PI), {
-					x: HINGE_X,
-					sx: SPINE_SCALE,
-				}),
-			]),
+			place(new CylinderGeometry(D / 2, D / 2, H - 0.01, 20, 1, false, Math.PI, Math.PI), {
+				x: HINGE_X,
+				sx: SPINE_SCALE,
+			}),
 			m.leather,
 		),
-	)
-
-	// Miolo: u acompanha a espessura, então as listras do corte ficam paralelas às capas.
-	const pagesWidth = CW - 0.04
-	const pagesDepth = D - 2 * T
-	const pages = new BoxGeometry(pagesWidth, H - 0.1, pagesDepth)
-	const position = pages.getAttribute('position')
-	const uv = pages.getAttribute('uv')
-	for (let i = 0; i < position.count; i++) uv.setXY(i, (position.getZ(i) + pagesDepth / 2) / pagesDepth, 0.5)
-	body.add(new Mesh(place(pages, { x: HINGE_X + pagesWidth / 2 }), m.pages))
-	// Página da direita do livro aberto, sobre o miolo (fica escondida sob a capa fechada).
-	body.add(
-		new Mesh(spreadPage(1, { x: HINGE_X + 0.01 + PAGE_WIDTH / 2, z: pagesDepth / 2 + 0.002 }), m.paper),
 	)
 
 	// Placa oval: UV esticado no retângulo dela, para pegar a borda clara e o centro escuro da textura da tira.
@@ -589,13 +601,6 @@ function buildBody(m: Materials): Group {
 				band(-H / 2 + 0.06, 0.1, 0.012),
 				band(STRAP.y, STRAP.height, 0.035),
 				band(-STRAP.y, STRAP.height, 0.035),
-				...[STRAP.y, -STRAP.y].map((y) =>
-					place(new RoundedBoxGeometry(0.32, STRAP.height, STRAP.thickness, 2, 0.012), {
-						x: HINGE_X + 0.16,
-						y,
-						z: -D / 2 - STRAP.thickness / 2,
-					}),
-				),
 				place(oval, { x: spineX + 0.012, ry: -Math.PI / 2 }),
 			]),
 			m.strapBody,
@@ -633,21 +638,33 @@ function buildBody(m: Materials): Group {
 			m.metal,
 		),
 	)
-	return body
+	return spine
 }
 
 export type GrimoireModel = {
 	root: Group
 	// Capa da frente, com o pivô na dobradiça (gira em y para abrir).
 	cover: Group
+	// Lombada, com o pivô na aresta de baixo (gira em y para deitar sob a metade esquerda).
+	spine: Group
+	// Pilhas de páginas (a da esquerda vai com a capa).
+	piles: { left: Pile; right: Pile }
+	// Material do papel, para as folhas que viram.
+	paper: Material
 }
+
+// Poses da capa: fechada, a face de dentro encosta no miolo; aberta, a capa deita no nível da contracapa, com as
+// duas pilhas de páginas lado a lado na mesma altura.
+export const COVER_Z = { closed: D / 2 - T / 2, open: -D / 2 + T / 2 } as const
 
 export function buildGrimoire(textures: GrimoireTextures): GrimoireModel {
 	const materials = createMaterials(textures)
 	const root = new Group()
-	const cover = buildCover(materials)
-	root.add(buildBody(materials), cover)
-	return { root, cover }
+	const { cover, pile: left } = buildCover(materials, textures.paper.bands)
+	const { body, pile: right } = buildBody(materials, textures.paper.bands)
+	const spine = buildSpine(materials)
+	root.add(body, spine, cover)
+	return { root, cover, spine, piles: { left, right }, paper: materials.paper }
 }
 
 // Luz quente rasante do alto à esquerda (o relevo projeta a sombra para a direita e para baixo); preenchimento frio e

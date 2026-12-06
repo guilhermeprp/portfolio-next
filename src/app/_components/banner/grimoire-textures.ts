@@ -15,6 +15,8 @@ import {
 	ARROWS,
 	arrowOutline,
 	COVER,
+	GEM,
+	GEM_Y,
 	KNOBS,
 	LEAVES,
 	leafOutline,
@@ -24,6 +26,7 @@ import {
 	ridgeOutline,
 	TENDRILS,
 } from './grimoire-cover'
+import { PAGE } from './grimoire-pages'
 
 const PALETTE = {
 	track: 'rgb(58 16 20)',
@@ -359,6 +362,19 @@ function paintCover(rows: number): Painted {
 	circle(ctx, MEDALLION.surround[0])
 	ctx.fill()
 
+	// Gema crimson: brilho no alto, fundo escuro embaixo (a geometria levanta o losango).
+	const gem = ctx.createLinearGradient(0, Y(GEM_Y + 0.075), 0, Y(GEM_Y - 0.075))
+	gem.addColorStop(0, 'rgb(255 70 100)')
+	gem.addColorStop(0.5, 'rgb(255 0 60)')
+	gem.addColorStop(1, 'rgb(120 0 24)')
+	ctx.fillStyle = gem
+	path(
+		ctx,
+		GEM.map(([x, y]): Point => [x, y + GEM_Y]),
+		true,
+	)
+	ctx.fill()
+
 	// Desgaste nas arestas do aro externo e da faixa interna.
 	ctx.strokeStyle = alpha(PALETTE.glint, 0.55)
 	ctx.lineWidth = rows * 0.004
@@ -562,85 +578,146 @@ function paintMetal(): { color: Texture; roughness: Texture } {
 	return textures
 }
 
-// Corte das páginas: listras finas paralelas às capas (u acompanha a espessura do miolo).
-function paintPages(): Texture {
-	const [canvas, ctx] = canvas2d(256, 16)
-	const random = seeded(5)
-	for (let x = 0; x < 256; x++) {
-		const shade = 160 + random() * 40
-		ctx.fillStyle = `rgb(${shade} ${shade * 0.86} ${shade * 0.74})`
-		ctx.fillRect(x, 0, 1, 16)
+// Faixas do atlas do papel em v (o canvas é virado: a linha 0 fica em v = 1). `spread`: as duas páginas abertas
+// lado a lado (esquerda em u 0 a 0,5, direita em 0,5 a 1). `edge`: v do corte das folhas (u segue a altura da pilha).
+// `lining`: couro escuro da guarda, no forro da capa.
+export type PaperBands = { spread: [number, number]; edge: number; lining: [number, number] }
+
+// Proporção das duas páginas abertas lado a lado.
+const SPREAD_ASPECT = (2 * PAGE.width) / PAGE.height
+
+// Uma linha de escrita à mão: traços ondulados de espessura irregular, com espaços entre as palavras.
+function handwriting(ctx: Ctx, x0: number, x1: number, y: number, size: number, random: () => number): void {
+	let x = x0
+	while (x < x1) {
+		const word = Math.min(size * (1 + random() * 3), x1 - x)
+		const phase = random() * Math.PI * 2
+		ctx.lineWidth = size * (0.12 + random() * 0.1)
+		ctx.beginPath()
+		for (let dx = 0; dx <= word; dx += size * 0.18) {
+			const wave = Math.sin(dx / (size * 0.22) + phase) * size * 0.22 + (random() - 0.5) * size * 0.12
+			if (dx === 0) ctx.moveTo(x + dx, y + wave)
+			else ctx.lineTo(x + dx, y + wave)
+		}
+		ctx.stroke()
+		x += word + size * (0.5 + random() * 0.4)
 	}
-	const texture = colorTexture(canvas)
-	texture.wrapS = RepeatWrapping
-	return texture
 }
 
-// Páginas abertas: as duas páginas lado a lado num só canvas (esquerda em u 0 a 0,5, direita em 0,5 a 1), em marfim
-// envelhecido, com linhas de "texto" (traços de palavras), sombra da dobra no meio e uma capitular crimson no começo
-// da página da direita. `width`: largura do canvas; a altura segue a proporção de duas páginas.
-const SPREAD_ASPECT = 2.76 / 1.9
+// Sigilo em traço fino: círculo, triângulo inscrito, pontos nos vértices e raios curtos, como um diagrama no grimório.
+function sigil(ctx: Ctx, cx: number, cy: number, r: number): void {
+	ctx.beginPath()
+	ctx.arc(cx, cy, r, 0, Math.PI * 2)
+	ctx.moveTo(cx + r * 0.78, cy)
+	ctx.arc(cx, cy, r * 0.78, 0, Math.PI * 2)
+	const corners = [-90, 30, 150].map((deg) => [
+		cx + Math.cos((deg * Math.PI) / 180) * r * 0.78,
+		cy + Math.sin((deg * Math.PI) / 180) * r * 0.78,
+	])
+	corners.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
+	ctx.closePath()
+	for (let i = 0; i < 12; i++) {
+		const a = (i / 12) * Math.PI * 2
+		ctx.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r)
+		ctx.lineTo(cx + Math.cos(a) * r * 1.12, cy + Math.sin(a) * r * 1.12)
+	}
+	ctx.stroke()
+	for (const [x, y] of corners) {
+		ctx.beginPath()
+		ctx.arc(x, y, r * 0.06, 0, Math.PI * 2)
+		ctx.fill()
+	}
+}
 
-function paintSpread(width: number): Texture {
-	const rows = Math.round(width / SPREAD_ASPECT)
+// Atlas do papel: as duas páginas em pergaminho envelhecido (bordas escuras e manchadas, escrita à mão discreta,
+// capitular crimson e um sigilo), o corte das folhas empilhadas e a guarda de couro escuro.
+function paintPaper(width: number): { texture: Texture; bands: PaperBands } {
+	const spreadRows = Math.round(width / SPREAD_ASPECT)
+	const edgeRows = 32
+	const liningRows = 96
+	const rows = spreadRows + edgeRows + liningRows
 	const [canvas, ctx] = canvas2d(width, rows)
 	const random = seeded(31)
 	const page = width / 2
-	ctx.fillStyle = 'rgb(218 202 170)'
-	ctx.fillRect(0, 0, width, rows)
-	// Bordas e dobra mais escuras (papel velho e a curva da página que entra na lombada).
+
+	// Pergaminho: base morna, manchas largas, bordas escurecidas.
+	ctx.fillStyle = 'rgb(200 176 136)'
+	ctx.fillRect(0, 0, width, spreadRows)
+	for (let i = 0; i < 26; i++) {
+		const x = random() * width
+		const y = random() * spreadRows
+		const r = (0.04 + random() * 0.12) * width
+		const stain = ctx.createRadialGradient(x, y, 0, x, y, r)
+		const dark = random() < 0.55
+		stain.addColorStop(0, dark ? 'rgb(130 90 50 / 0.16)' : 'rgb(235 215 175 / 0.2)')
+		stain.addColorStop(1, 'rgb(0 0 0 / 0)')
+		ctx.fillStyle = stain
+		ctx.fillRect(0, 0, width, spreadRows)
+	}
 	for (const x0 of [0, page]) {
 		const edge = ctx.createRadialGradient(
 			x0 + page / 2,
-			rows / 2,
-			rows * 0.25,
+			spreadRows / 2,
+			spreadRows * 0.3,
 			x0 + page / 2,
-			rows / 2,
-			rows * 0.75,
+			spreadRows / 2,
+			spreadRows * 0.78,
 		)
-		edge.addColorStop(0, 'rgb(120 80 40 / 0)')
-		edge.addColorStop(1, 'rgb(120 80 40 / 0.28)')
+		edge.addColorStop(0, 'rgb(90 52 22 / 0)')
+		edge.addColorStop(1, 'rgb(90 52 22 / 0.6)')
 		ctx.fillStyle = edge
-		ctx.fillRect(x0, 0, page, rows)
+		ctx.fillRect(x0, 0, page, spreadRows)
 	}
-	const fold = ctx.createLinearGradient(page - page * 0.12, 0, page + page * 0.12, 0)
-	fold.addColorStop(0, 'rgb(70 40 20 / 0)')
-	fold.addColorStop(0.5, 'rgb(70 40 20 / 0.45)')
-	fold.addColorStop(1, 'rgb(70 40 20 / 0)')
-	ctx.fillStyle = fold
-	ctx.fillRect(0, 0, width, rows)
 
-	// Linhas de texto: palavras como traços arredondados, com recuo no começo do parágrafo.
-	const line = rows * 0.034
-	const margin = page * 0.13
+	// Escrita: tinta sépia, bem discreta.
+	const line = spreadRows * 0.036
+	const margin = page * 0.14
+	const cap = line * 3
 	ctx.lineCap = 'round'
-	ctx.strokeStyle = 'rgb(60 38 30 / 0.6)'
-	ctx.lineWidth = line * 0.32
-	const capSize = line * 3
+	ctx.lineJoin = 'round'
+	ctx.strokeStyle = 'rgb(60 34 22 / 0.5)'
+	const sigilTop = spreadRows * 0.5
+	const sigilBottom = spreadRows * 0.78
 	for (const [side, x0] of [
 		[0, 0],
 		[1, page],
 	] as const) {
-		for (let y = rows * 0.12, n = 0; y < rows * 0.9; y += line, n++) {
-			const capIndent = side === 1 && n < 3 ? capSize + line * 0.4 : 0
-			let x = x0 + margin + capIndent + (n % 9 === 0 && !capIndent ? line : 0)
-			const end = x0 + page - margin - (n % 9 === 8 ? page * 0.3 * random() : 0)
-			while (x < end) {
-				const word = Math.min(line * (0.6 + random() * 2.2), end - x)
-				ctx.beginPath()
-				ctx.moveTo(x, y)
-				ctx.lineTo(x + word, y)
-				ctx.stroke()
-				x += word + line * 0.5
-			}
+		for (let y = spreadRows * 0.13, n = 0; y < spreadRows * 0.88; y += line, n++) {
+			if (side === 0 && y > sigilTop && y < sigilBottom) continue
+			const indent = side === 1 && n < 3 ? cap + line * 0.5 : n % 8 === 0 ? line : 0
+			const end = x0 + page - margin - (n % 8 === 7 ? page * 0.35 * random() : 0)
+			handwriting(ctx, x0 + margin + indent, end, y, line * 0.62, random)
 		}
 	}
-	// Capitular crimson: uma letra de serifa grande, desenhada com a fonte genérica do canvas.
-	ctx.fillStyle = 'rgb(176 0 36)'
-	ctx.font = `700 ${capSize * 1.1}px serif`
+	ctx.strokeStyle = ctx.fillStyle = 'rgb(60 34 22 / 0.55)'
+	ctx.lineWidth = Math.max(1, line * 0.07)
+	sigil(ctx, page / 2, (sigilTop + sigilBottom) / 2, (sigilBottom - sigilTop) * 0.4)
+	ctx.fillStyle = 'rgb(160 6 34)'
+	ctx.font = `700 ${cap * 1.15}px serif`
 	ctx.textBaseline = 'top'
-	ctx.fillText('G', page + margin, rows * 0.12 - line * 0.55)
-	return colorTexture(canvas)
+	ctx.fillText('G', page + margin, spreadRows * 0.13 - line * 0.6)
+
+	// Corte das folhas: listras finas ao longo da grossura da pilha (u).
+	const stripe = Math.max(2, Math.round(width / 200))
+	for (let x = 0; x < width; x += stripe) {
+		const shade = 165 + random() * 40
+		ctx.fillStyle = `rgb(${shade} ${shade * 0.86} ${shade * 0.68})`
+		ctx.fillRect(x, spreadRows, stripe, edgeRows)
+	}
+
+	// Guarda: couro vinho escuro com manchas.
+	ctx.fillStyle = 'rgb(46 12 16)'
+	ctx.fillRect(0, spreadRows + edgeRows, width, liningRows)
+
+	const v = (row: number) => 1 - row / rows
+	return {
+		texture: colorTexture(canvas),
+		bands: {
+			spread: [v(spreadRows), v(0)],
+			edge: v(spreadRows + edgeRows / 2),
+			lining: [v(rows), v(spreadRows + edgeRows)],
+		},
+	}
 }
 
 export type GrimoireTextures = {
@@ -648,8 +725,7 @@ export type GrimoireTextures = {
 	leather: Painted
 	strap: Painted
 	metal: { color: Texture; roughness: Texture }
-	pages: Texture
-	spread: Texture
+	paper: { texture: Texture; bands: PaperBands }
 }
 
 // `size`: altura da textura da capa (1024 no desktop, 512 no celular).
@@ -659,7 +735,6 @@ export function createGrimoireTextures(size: number): GrimoireTextures {
 		leather: paintLeather(size / 2),
 		strap: paintStrap(),
 		metal: paintMetal(),
-		pages: paintPages(),
-		spread: paintSpread(size),
+		paper: paintPaper(size),
 	}
 }

@@ -172,3 +172,12 @@ export function leafOutline({ at, angle, length }: Leaf): Point[] {
 	const outline = [...side(1), ...side(-1).reverse().slice(1, -1)]
 	return outline.map((p) => rotate(p, angle, at))
 }
+
+// Gema crimson abaixo do medalhão (losango, centrado em 0, GEM_Y).
+export const GEM_Y = -0.63
+export const GEM: Point[] = [
+	[0, 0.075],
+	[0.032, 0],
+	[0, -0.075],
+	[-0.032, 0],
+]

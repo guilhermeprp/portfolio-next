@@ -7,7 +7,7 @@
 import { PerspectiveCamera, Scene, WebGLRenderer } from 'three'
 import { createSpring } from '@/shared/lib/spring'
 import { GRIMOIRE_BOOK, GRIMOIRE_CAMERA, GRIMOIRE_SPINE_BULGE, GRIMOIRE_YAW } from './grimoire-frame'
-import { buildGrimoire, type GrimoireModel, lightGrimoire } from './grimoire-model'
+import { buildGrimoire, COVER_Z, type GrimoireModel, lightGrimoire } from './grimoire-model'
 import { createGrimoireTextures } from './grimoire-textures'
 
 export type GrimoireFrame = { dt: number; open: boolean; pointer: [number, number]; seq: number }
@@ -32,8 +32,9 @@ const OPEN_SPRING = { stiffness: 40, damping: 13, mass: 1 }
 // Aberto: o livro desliza até a dobradiça ficar no centro, gira menos e a câmera recua até as duas páginas caberem.
 const OPEN_SLIDE = GRIMOIRE_BOOK.width / 2 - GRIMOIRE_SPINE_BULGE
 const OPEN_YAW = 0.06
-const OPEN_PITCH = -0.18
-const OPEN_DISTANCE = 7.2
+// Aberto, o livro deita: visto de uns 35° de elevação, não de cima.
+const OPEN_PITCH = -0.96
+const OPEN_DISTANCE = 6.4
 
 type Phase = 'closed' | 'opening' | 'open' | 'closing'
 
@@ -114,10 +115,19 @@ function nextPhase(open: boolean, turning: boolean): Phase {
 	return open ? 'open' : 'closed'
 }
 
+const smoothstep = (a: number, b: number, x: number) => {
+	const t = Math.min(Math.max((x - a) / (b - a), 0), 1)
+	return t * t * (3 - 2 * t)
+}
+
 function pose(model: GrimoireModel): void {
 	// A mola pode passar um fio do alvo; a capa não.
 	const p = Math.min(Math.max(progress.value, 0), 1)
+	// A capa gira na dobradiça e, já do lado de fora (passou de 90°), desce até o nível da contracapa; a lombada
+	// deita por baixo dela.
 	model.cover.rotation.y = -Math.PI * p
+	model.cover.position.z = mix(COVER_Z.closed, COVER_Z.open, smoothstep(0.5, 1, p))
+	model.spine.rotation.y = (-Math.PI / 2) * smoothstep(0.3, 0.9, p)
 	model.root.position.x = OPEN_SLIDE * p
 	model.root.rotation.x = OPEN_PITCH * p + tiltX.value
 	model.root.rotation.y = mix(GRIMOIRE_YAW, OPEN_YAW, p) + tiltY.value
