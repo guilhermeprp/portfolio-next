@@ -21,6 +21,7 @@ const UNIFORMS = {
 	uAppear: vec1,
 	uLights: vec3,
 	uLightR: vec1,
+	uBook: vec4,
 }
 type UniformName = keyof typeof UNIFORMS
 const UNIFORM_NAMES = Object.keys(UNIFORMS) as UniformName[]
@@ -28,8 +29,9 @@ const UNIFORM_NAMES = Object.keys(UNIFORMS) as UniformName[]
 export type MistFrame = Record<UniformName, Float32List>
 export type ToMistWorker =
 	{ canvas: OffscreenCanvas; lights: number } | { size: [number, number] } | { frame: MistFrame }
-// Depois de `lost`, `ready` chega de novo quando o navegador devolve o contexto.
-export type FromMistWorker = 'ready' | 'failed' | 'lost'
+// Depois de `lost`, `ready` chega de novo quando o navegador devolve o contexto. `frame`: o quadro pedido foi
+// desenhado (ou descartado, sem contexto) e o próximo pode vir.
+export type FromMistWorker = 'ready' | 'failed' | 'lost' | 'frame'
 
 type Locations = Record<UniformName, WebGLUniformLocation | null>
 
@@ -123,5 +125,8 @@ function draw(frame: MistFrame): void {
 scope.onmessage = ({ data }) => {
 	if ('canvas' in data) init(data.canvas, data.lights)
 	else if ('size' in data) resize(data.size)
-	else draw(data.frame)
+	else {
+		draw(data.frame)
+		reply('frame')
+	}
 }

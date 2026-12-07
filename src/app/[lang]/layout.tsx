@@ -3,6 +3,7 @@ import { Roboto } from 'next/font/google'
 import { notFound } from 'next/navigation'
 import '../globals.css'
 import PreLoader from '@/shared/components/pre-loader/pre-loader'
+import { DotCursor } from '@/shared/components/cursor/dot-cursor'
 import PreLoaderSignal from '@/shared/components/pre-loader/pre-loader-signal'
 import { HTML_LANG, hasLocale, localeParams } from '@/language/config'
 import { cinzelDisplay, lora, robotoBlack } from '@/shared/fonts'
@@ -34,6 +35,7 @@ export default async function LangLayout({ children, params }: Props) {
 			<body className={roboto.className}>
 				<PreLoader />
 				<div className="pl-stage">{children}</div>
+				<DotCursor />
 				<PreLoaderSignal />
 			</body>
 		</html>

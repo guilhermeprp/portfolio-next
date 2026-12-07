@@ -1,0 +1,100 @@
+/* Acima de tudo, até do pre-loader (100): quando a tela abre (data-pl='3') a seta já sumiu e as metades pretas ainda
+   saem por 0,8 s. Antes disso o cursor fica em display: none (abaixo), então não aparece sobre o pre-loader. */
+.dot,
+.lens,
+.bubble {
+	position: fixed;
+	top: 0;
+	left: 0;
+	z-index: 101;
+
+	width: 0;
+	height: 0;
+
+	pointer-events: none;
+	will-change: transform;
+}
+
+.dot > span,
+.lens > span,
+.bubble > span {
+	position: absolute;
+	top: 0;
+	left: 0;
+	border-radius: 50%;
+	transition:
+		transform 0.3s cubic-bezier(0.33, 1, 0.68, 1),
+		opacity 0.2s;
+}
+
+/* Ponto crimson: aparece no fundo preto e no branco da linha de projeto invertida (3,95:1, acima dos 3:1 de gráficos). */
+.dot > span {
+	width: 12px;
+	height: 12px;
+	background-color: var(--red);
+	transform: translate(-50%, -50%) scale(1);
+}
+
+/* Lente: disco branco em difference, que inverte o que está embaixo (texto branco fica preto, fundo preto fica
+   branco). Em repouso fica do tamanho do ponto e invisível; sobre um link, cresce e o ponto some dentro dela. */
+.lens {
+	mix-blend-mode: difference;
+}
+
+.lens > span {
+	width: 56px;
+	height: 56px;
+	background-color: #fff;
+	opacity: 0;
+	transform: translate(-50%, -50%) scale(0.2);
+}
+
+.lens[data-visible='true'][data-state='link'] > span {
+	opacity: 1;
+	transform: translate(-50%, -50%) scale(1);
+}
+
+.dot[data-visible='false'] > span,
+.dot[data-state='link'] > span,
+.dot[data-state='text'] > span,
+.dot[data-state='label'] > span {
+	opacity: 0;
+	transform: translate(-50%, -50%) scale(0);
+}
+
+/* Durante o pre-loader o cursor fica oculto e vale o dele. */
+:global(html[data-pl]:not([data-pl='3'])) .dot,
+:global(html[data-pl]:not([data-pl='3'])) .lens,
+:global(html[data-pl]:not([data-pl='3'])) .bubble {
+	display: none;
+}
+
+/* Bola do rótulo (linhas de Projetos): crimson sólido, opaco, para o texto ler igual sobre o print e a linha branca.
+   Nasce do tamanho do ponto e cresce por scale. */
+.bubble > span {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+
+	width: 64px;
+	height: 64px;
+	background-color: var(--red);
+	padding: 0 8px;
+	font-weight: 600;
+
+	font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+	font-size: 10px;
+	line-height: 1.3;
+	letter-spacing: 0.1em;
+	text-align: center;
+	text-transform: uppercase;
+	color: hsl(220 30% 96%);
+
+	opacity: 0;
+	transform: translate(-50%, -50%) scale(0.2);
+}
+
+.bubble[data-visible='true'][data-state='label'] > span {
+	opacity: 1;
+	transform: translate(-50%, -50%) scale(1);
+}

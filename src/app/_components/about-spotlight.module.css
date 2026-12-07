@@ -1,0 +1,24 @@
+/* Camada própria do brilho, maior que a grade em meio brilho para cada lado (--spill, vindo do componente): o brilho
+   transborda dos cards sem ser cortado e não corta os cards (que se movem no parallax). O que passa da largura da tela
+   fica recortado pelo overflow-x do body e do main, sem rolagem horizontal. */
+.layer {
+	position: absolute;
+	inset: calc(var(--spill, 0px) * -1);
+	overflow: clip;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.4s ease;
+}
+
+.glow {
+	position: absolute;
+	top: 0;
+	left: 0;
+	border-radius: 50%;
+	background: radial-gradient(
+		circle,
+		hsl(220 30% 96% / 0.1),
+		color-mix(in srgb, var(--red) 4%, transparent) 40%,
+		transparent 70%
+	);
+}

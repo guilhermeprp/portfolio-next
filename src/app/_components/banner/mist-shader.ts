@@ -16,6 +16,8 @@ uniform float uAppear;
 // Luz da varinha: a ponta (ou a estrela pousada) e o rastro. xy em pixels do canvas, z a intensidade.
 uniform vec3 uLights[LIGHTS];
 uniform float uLightR;
+// Brilho do feitiço do grimório: xy centro do livro em pixels do canvas, z o raio, w a intensidade (0 desliga).
+uniform vec4 uBook;
 
 const vec3 CRIMSON = vec3(1.0, 0.0, 0.235);
 const vec3 DARK_RED = vec3(0.42, 0.0, 0.07);
@@ -117,6 +119,18 @@ vec3 wandLight(vec2 sp, vec2 warp, float d) {
 	return mix(CRIMSON * 0.95, WAND, white) * lum;
 }
 
+// O feitiço do grimório acende a névoa atrás do livro: um brilho só crimson (nunca branco), mais forte na fumaça
+// densa, que pulsa com o clarão do livro. Longe do título: a área dele continua em preto profundo.
+vec3 bookLight(float d, float calm) {
+	if (uBook.w < 0.004) return vec3(0.0);
+	vec2 dd = (uBook.xy - gl_FragCoord.xy) / uBook.z;
+	float q = dot(dd, dd);
+	float glow = uBook.w * (exp(-q * 1.2) + 0.15 * exp(-q * 0.25));
+	float body = 0.35 + 0.65 * smoothstep(0.2, 0.8, d);
+	float lum = 1.0 - exp(-glow * body * 1.8);
+	return CRIMSON * 0.85 * lum * (1.0 - 0.85 * calm);
+}
+
 void main() {
 	float unit = 1.0 / uRes.y;
 	vec2 uv = gl_FragCoord.xy * unit;
@@ -173,6 +187,7 @@ void main() {
 	col *= 1.0 - 0.7 * calm;
 	col *= 1.0 - 0.5 * open;
 	col += wandLight(sp, warp, d);
+	col += bookLight(d, calm);
 
 	col *= uAppear;
 	col += (hash(gl_FragCoord.xy * 1.37) - 0.5) / 255.0;

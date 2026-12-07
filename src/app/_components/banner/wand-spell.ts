@@ -1,6 +1,7 @@
 // O feitiço da varinha no título do hero: a faísca percorre o título, acende cada letra quando passa por ela,
 // pousa no pingo do "i" e vira uma estrela. O subtítulo não participa: já vem visível.
 // O CSS (hero-title.module.css) deixa as letras apagadas e tem uma reserva que acende tudo sozinha se este JS não vier.
+import { whenMistSettled } from '@/shared/lib/mist-ready'
 import { publishWandLight } from '@/shared/lib/wand-light'
 import { measureTitle, offsetWithin, passTimes, wandPath, type MeasuredTitle, type Sample } from './wand-path'
 import { playRibbon } from './wand-ribbon'
@@ -52,14 +53,33 @@ function igniteLetters(title: MeasuredTitle, samples: Sample[], delay: number): 
 	return [...letters, ...ghosts]
 }
 
-// Roda quando o pre-loader abre a tela (ou logo, sem ele) e as fontes carregaram (as posições das letras dependem delas).
-function whenHeroReady(run: (delay: number) => void): () => void {
+// Tempo que a reserva em CSS já correu na primeira letra (0 se ela ainda não começou ou está parada pelo pre-loader).
+const fallbackElapsed = (letter: HTMLElement | null | undefined): number =>
+	Number(letter?.getAnimations()[0]?.currentTime ?? 0)
+
+// Quanto a faísca espera, no máximo, a névoa ficar pronta.
+const MIST_WAIT_MS = 800
+// Folga entre o fim da espera e a reserva em CSS, para a medição do título e o atraso do gesto.
+const FALLBACK_MARGIN_MS = 300
+
+// A espera não pode empurrar o gesto para depois da reserva. Com pre-loader, a reserva fica parada até a tela abrir e
+// sobra a espera toda; sem ele, ela corre desde o primeiro paint e, num aparelho lento, sobra pouco ou nada.
+const mistWaitBudget = (firstLetter: HTMLElement | null): number =>
+	Math.max(0, Math.min(MIST_WAIT_MS, FALLBACK_MS - fallbackElapsed(firstLetter) - FALLBACK_MARGIN_MS))
+
+// Roda quando o pre-loader abre a tela (ou logo, sem ele), as fontes carregaram (as posições das letras dependem
+// delas) e a névoa ficou pronta, ou se soube que não virá, ou acabou o tempo de espera.
+function whenHeroReady(firstLetter: HTMLElement | null, run: (delay: number) => void): () => void {
 	const html = document.documentElement
 	let cancelled = false
+	let stopMistWait = () => {}
 	const open = () => html.getAttribute('data-pl') === null || html.getAttribute('data-pl') === '3'
 	const go = () =>
 		document.fonts.ready.then(() => {
-			if (!cancelled) run(html.getAttribute('data-hero') === 'pl' ? 280 : 60)
+			if (cancelled) return
+			stopMistWait = whenMistSettled(mistWaitBudget(firstLetter), () => {
+				run(html.getAttribute('data-hero') === 'pl' ? 280 : 60)
+			})
 		})
 	const observer = new MutationObserver(() => {
 		if (!open()) return
@@ -70,13 +90,10 @@ function whenHeroReady(run: (delay: number) => void): () => void {
 	else observer.observe(html, { attributes: true, attributeFilter: ['data-pl'] })
 	return () => {
 		cancelled = true
+		stopMistWait()
 		observer.disconnect()
 	}
 }
-
-// Tempo que a reserva em CSS já correu na primeira letra (0 se ela ainda não começou ou está parada pelo pre-loader).
-const fallbackElapsed = (letter: HTMLElement | undefined): number =>
-	Number(letter?.getAnimations()[0]?.currentTime ?? 0)
 
 export function castWandSpell(heading: HTMLElement): () => void {
 	const html = document.documentElement
@@ -122,7 +139,7 @@ export function castWandSpell(heading: HTMLElement): () => void {
 		window.addEventListener('resize', onResize, { passive: true })
 	}
 
-	const stopGate = whenHeroReady(cast)
+	const stopGate = whenHeroReady(title.querySelector<HTMLElement>('[data-c]'), cast)
 	return () => {
 		stopGate()
 		stopRibbon()

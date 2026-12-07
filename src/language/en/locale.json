@@ -26,7 +26,10 @@
 		"titleHighlight": "Development",
 		"titleAfter": "",
 		"subtitle": "Casting wonderful layouts",
-		"scrollDown": "See more"
+		"scrollDown": "See more",
+		"grimoire": {
+			"label": "Open the grimoire"
+		}
 	},
 	"about": {
 		"chapter": "Ch. I",
@@ -39,7 +42,7 @@
 			},
 			{
 				"title": "Performance",
-				"text": "Lightweight pages that open fast: this site loads in under 1 s on mobile."
+				"text": "Lightweight pages that open fast: this site loads in under 2 s on mobile."
 			},
 			{
 				"title": "Security",
@@ -55,8 +58,8 @@
 		"chapter": "Ch. II",
 		"title": "Projects",
 		"newTab": "(opens in a new tab)",
-		"view": "Visit ↗",
-		"viewCode": "Code ↗",
+		"view": "Visit",
+		"viewCode": "Code",
 		"explore": "Visit site",
 		"items": {
 			"ailos": {

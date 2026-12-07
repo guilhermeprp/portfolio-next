@@ -20,6 +20,10 @@ const csp = [
 /** @type {import('next').NextConfig} */
 module.exports = {
 	poweredByHeader: false,
+	// CSS embutido no HTML: o primeiro paint não espera as folhas de estilo chegarem pela rede (na 4G lenta, elas só
+	// terminavam por volta de 1,9 s). Custa uns 20 KB a mais no HTML, sem cache entre /en e /pt: compensa numa
+	// página só.
+	experimental: { inlineCss: true },
 	async headers() {
 		return [
 			{

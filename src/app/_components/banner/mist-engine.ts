@@ -1,6 +1,10 @@
 // Motor da névoa arcana do hero, na thread principal. Vai num chunk à parte (import dinâmico em hero-mist.tsx), fora
-// do JS inicial. Aqui fica o que depende da página: ponteiro, luz da varinha, posição do título, tamanho, rolagem e aba.
+// do JS inicial. Aqui fica o que depende da página: ponteiro, luz da varinha, brilho do grimório, posição do título,
+// tamanho, rolagem e aba.
 // O WebGL fica num worker (mist-worker.ts), porque criar o contexto e compilar o shader esperam a GPU.
+import { createFrameLoop } from '@/shared/lib/frame-loop'
+import { readGrimoireLight } from '@/shared/lib/grimoire-light'
+import { publishMist } from '@/shared/lib/mist-ready'
 import { createMistPointer } from './mist-pointer'
 import { createMistWandLight, MIST_LIGHTS } from './mist-wand-light'
 import type { FromMistWorker, MistFrame, ToMistWorker } from './mist-worker'
@@ -9,8 +13,6 @@ const APPEAR_SECONDS = 0.6
 const MAX_DPR = 1.5
 // Meia resolução: a fumaça é macia e o CSS amplia sem perda visível.
 const RESOLUTION = 0.5
-// Um quadro longo (aba voltando, aparelho lento) não pode dar um salto na animação.
-const MAX_DT = 0.05
 
 const easeOut = (t: number) => 1 - (1 - Math.min(t, 1)) ** 3
 
@@ -32,56 +34,25 @@ function measureVeil(
 	]
 }
 
-// Laço de quadros que só corre com o elemento na tela, a aba visível e `enabled` ligado. `frame` recebe o `dt` em
-// segundos, já limitado.
-function createFrameLoop(target: Element, frame: (dt: number) => void) {
-	let frameId = 0
-	let last = 0
-	let enabled = false
-	let visible = true
+const NO_BOOK: MistFrame['uBook'] = [0, 0, 0, 0]
 
-	const tick = (now: number) => {
-		frameId = requestAnimationFrame(tick)
-		const dt = last ? Math.min((now - last) / 1000, MAX_DT) : 0
-		last = now
-		frame(dt)
-	}
-	const play = () => {
-		if (frameId || !enabled || !visible || document.hidden) return
-		last = 0
-		frameId = requestAnimationFrame(tick)
-	}
-	const pause = () => {
-		cancelAnimationFrame(frameId)
-		frameId = 0
-	}
-	const onVisibility = () => (document.hidden ? pause() : play())
-	const viewObserver = new IntersectionObserver(([entry]) => {
-		visible = entry.isIntersecting
-		if (visible) play()
-		else pause()
-	})
-	viewObserver.observe(target)
-	document.addEventListener('visibilitychange', onVisibility)
-
-	return {
-		setEnabled(value: boolean): void {
-			enabled = value
-			if (enabled) play()
-			else pause()
-		},
-		destroy(): void {
-			pause()
-			viewObserver.disconnect()
-			document.removeEventListener('visibilitychange', onVisibility)
-		},
-	}
+// Brilho do feitiço do grimório em pixels do canvas (origem embaixo): centro, raio e intensidade. Sem feitiço, zero e
+// sem medir nada.
+function bookLight(canvas: HTMLCanvasElement, width: number, height: number): MistFrame['uBook'] {
+	const { x, y, radius, power } = readGrimoireLight()
+	if (!power) return NO_BOOK
+	const box = canvas.getBoundingClientRect()
+	const k = width / Math.max(box.width, 1)
+	return [(x - box.left) * k, height - (y - box.top) * k, radius * k, power]
 }
 
 // Monta a névoa dentro de `root` e devolve a limpeza. Sem OffscreenCanvas ou sem WebGL com GPU, fica o fundo estático.
 export function mountMist(root: HTMLElement, canvasClass: string): () => void {
 	const canvas = document.createElement('canvas')
-	if (!('transferControlToOffscreen' in canvas)) return () => {}
+	if (!('transferControlToOffscreen' in canvas)) {
+		publishMist('none')
+		return () => {}
+	}
 	canvas.className = canvasClass
 	root.append(canvas)
 
@@ -122,9 +93,18 @@ export function mountMist(root: HTMLElement, canvasClass: string): () => void {
 			uAppear: [easeOut((performance.now() - bornAt) / 1000 / APPEAR_SECONDS)],
 			uLights: wand.lights,
 			uLightR: [wand.radius() * k],
+			uBook: bookLight(canvas, size[0], size[1]),
 		}
 	}
-	const loop = createFrameLoop(canvas, (dt) => send({ frame: nextFrame(dt) }))
+	// "Pronta" é o primeiro quadro enviado ao worker, não o 'ready' dele: o 'ready' só diz que o shader compilou, e
+	// o canvas ainda está vazio. A entrada (APPEAR_SECONDS) começa nesse quadro, então a faísca parte junto com ela.
+	let firstFrameSent = false
+	const loop = createFrameLoop(canvas, (dt) => {
+		send({ frame: nextFrame(dt) })
+		if (firstFrameSent) return
+		firstFrameSent = true
+		publishMist('ready')
+	})
 
 	const resize = () => {
 		const ratio = Math.min(window.devicePixelRatio || 1, MAX_DPR) * RESOLUTION
@@ -153,12 +133,21 @@ export function mountMist(root: HTMLElement, canvasClass: string): () => void {
 	}
 
 	worker.onmessage = ({ data }: MessageEvent<FromMistWorker>) => {
-		if (data === 'failed') return destroy()
+		if (data === 'frame') return loop.done()
+		if (data === 'failed') {
+			publishMist('none')
+			return destroy()
+		}
 		if (data === 'ready') bornAt = performance.now()
+		// Contexto perdido antes de desenhar: a faísca não espera a volta dele.
+		if (data === 'lost' && !firstFrameSent) publishMist('none')
 		loop.setEnabled(data === 'ready')
 	}
 	// O script do worker não carregou: fica o fundo estático.
-	worker.onerror = destroy
+	worker.onerror = () => {
+		publishMist('none')
+		destroy()
+	}
 
 	return destroy
 }

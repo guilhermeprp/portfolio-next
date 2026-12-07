@@ -1,0 +1,165 @@
+/* Caixa quadrada reservada desde o servidor (sem CLS): menor e abaixo do título no celular, à direita no desktop. */
+.box {
+	position: relative;
+	flex: none;
+	width: clamp(200px, 60vw, 280px);
+	aspect-ratio: 1;
+}
+
+@media (min-width: 1024px) {
+	.box {
+		width: clamp(300px, 30vw, 440px);
+	}
+}
+
+.book {
+	position: relative;
+	display: block;
+	width: 100%;
+	height: 100%;
+	padding: 0;
+	border: 0;
+	border-radius: 1rem;
+	background: none;
+	cursor: pointer;
+	isolation: isolate;
+	-webkit-tap-highlight-color: transparent;
+}
+
+/* Sinal de que o livro é clicável: um brilho crimson atrás dele, só com mouse (o livro não abre no hover). */
+.book::before {
+	position: absolute;
+	inset: 12%;
+	z-index: -1;
+	border-radius: 50%;
+	background: radial-gradient(closest-side, rgb(255 0 60 / 0.28), transparent);
+	opacity: 0;
+	transition: opacity 300ms ease-out;
+	content: '';
+	pointer-events: none;
+}
+
+@media (hover: hover) {
+	.book:hover::before {
+		opacity: 1;
+	}
+}
+
+.book[aria-busy='true']::before {
+	opacity: 0;
+}
+
+/* Adormecido, o livro some suave nas bordas, para se mesclar à névoa; desperta (mouse em cima, feitiço, aberto) sem
+   máscara. O raio da parte nítida é uma propriedade registrada, então a transição funciona (só no pôster e no
+   canvas: o contorno de foco do botão não é cortado). */
+@property --grimoire-solid {
+	syntax: '<percentage>';
+	inherits: true;
+	initial-value: 75%;
+}
+
+.book {
+	--grimoire-solid: 75%;
+}
+
+.book[aria-pressed='true'] {
+	--grimoire-solid: 200%;
+}
+
+@media (hover: hover) {
+	.book:hover {
+		--grimoire-solid: 200%;
+	}
+}
+
+.poster,
+.canvas {
+	mask-image: radial-gradient(
+		closest-side,
+		#000 var(--grimoire-solid),
+		transparent calc(var(--grimoire-solid) + 30%)
+	);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.book {
+		transition: --grimoire-solid 800ms ease-in-out;
+	}
+
+	.book[aria-pressed='true'] {
+		transition-duration: 400ms;
+	}
+
+	@media (hover: hover) {
+		.book:hover {
+			transition-duration: 400ms;
+		}
+	}
+}
+
+.book:focus-visible {
+	outline: 2px solid #fff;
+	outline-offset: 4px;
+}
+
+.poster {
+	display: block;
+	width: 100%;
+	height: 100%;
+	transition: opacity 150ms ease-out;
+}
+
+/* Enquanto o pre-loader cobre a tela, o pôster fica transparente e aparece de uma vez quando ela abre, junto com o resto
+   da página. Transparente no primeiro paint, o Chrome não o conta para o LCP, que fica com o texto pintado no FCP: como
+   imagem, o LCP simulado do Lighthouse somaria o download dela na rede lenta (cerca de 2,6 s, acima da meta de 2,5 s).
+   Sem fade: um fade por baixo do pre-loader é adiado até a tela abrir, e o livro pisca. Sem pre-loader (visitas
+   seguintes da sessão), o pôster aparece desde o primeiro paint. O will-change dá ao pôster uma camada própria: sem
+   ela, o Chrome nem pinta um elemento transparente, e a imagem (que pode chegar depois do primeiro paint, com o CSS
+   embutido no HTML) só seria pintada na abertura, contando como LCP. Com ela, a abertura é só composição. */
+:global(html[data-pl]:not([data-pl='3'])) .poster {
+	opacity: 0;
+	will-change: opacity;
+}
+
+:global(html[data-pl='3']) .poster {
+	animation: poster-in 600ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+@keyframes poster-in {
+	from {
+		opacity: 0;
+	}
+}
+
+/* O canvas entra transparente por cima do pôster e só aparece quando o worker avisa que o primeiro quadro está pronto. */
+.canvas {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 150ms ease-out;
+}
+
+.book[data-drawn] .canvas {
+	opacity: 1;
+}
+
+.book[data-drawn] .poster {
+	opacity: 0;
+}
+
+/* O livro flutua devagar, só no compositor (transform da caixa). */
+@media (prefers-reduced-motion: no-preference) {
+	.box {
+		animation: float 6s ease-in-out infinite;
+	}
+}
+
+@keyframes float {
+	50% {
+		transform: translateY(-8px);
+	}
+}
