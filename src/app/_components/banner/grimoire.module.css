@@ -113,9 +113,12 @@
    da página. Transparente no primeiro paint, o Chrome não o conta para o LCP, que fica com o texto pintado no FCP: como
    imagem, o LCP simulado do Lighthouse somaria o download dela na rede lenta (cerca de 2,6 s, acima da meta de 2,5 s).
    Sem fade: um fade por baixo do pre-loader é adiado até a tela abrir, e o livro pisca. Sem pre-loader (visitas
-   seguintes da sessão), o pôster aparece desde o primeiro paint. */
+   seguintes da sessão), o pôster aparece desde o primeiro paint. O will-change dá ao pôster uma camada própria: sem
+   ela, o Chrome nem pinta um elemento transparente, e a imagem (que pode chegar depois do primeiro paint, com o CSS
+   embutido no HTML) só seria pintada na abertura, contando como LCP. Com ela, a abertura é só composição. */
 :global(html[data-pl]:not([data-pl='3'])) .poster {
 	opacity: 0;
+	will-change: opacity;
 }
 
 :global(html[data-pl='3']) .poster {
