@@ -2,9 +2,10 @@
 	/* Variáveis na seção: o título usa --gutter para começar na mesma coluna dos cards. */
 	--gutter: 2.25rem;
 	--rail: 12px;
-	--ball: 24px;
-	--ball-current: 32px;
+	--star: 22px;
+	--star-current: 34px;
 	--card-pad: 0.875rem;
+	--glow: hsl(220 30% 96%);
 
 	max-width: 56rem;
 	margin-inline: auto;
@@ -16,7 +17,7 @@
 	padding-left: var(--gutter);
 }
 
-/* A trilha (.trail) corre por trás das bolinhas (.ball); --rail é o eixo das duas, medido a partir da borda esquerda da linha do tempo. */
+/* A trilha (.trail) corre por trás das estrelas (.star); --rail é o eixo das duas, medido a partir da borda esquerda da linha do tempo. */
 .timeline {
 	position: relative;
 	padding-left: var(--gutter);
@@ -38,14 +39,15 @@
 	pointer-events: none;
 }
 
-/* Fio condutor: traço vermelho sobre a trilha. Por padrão (sem scroll-driven animations ou com reduced-motion) a linha está cheia. */
+/* Fio condutor: crimson no topo (emprego atual) até off-white no passado. Escala no eixo Y, então a ponta do fio é sempre off-white.
+   Por padrão (sem scroll-driven animations ou com reduced-motion) a linha está cheia. */
 .trail::after {
 	content: '';
 	position: absolute;
 	inset: 0;
 	border-radius: 1px;
-	background: linear-gradient(to bottom, var(--dark-red), var(--red));
-	box-shadow: 0 0 10px rgb(255 0 60 / 0.6);
+	background: linear-gradient(to bottom, var(--red), hsl(345 70% 62%) 40%, var(--glow));
+	box-shadow: 0 0 10px hsl(220 30% 96% / 0.35);
 	transform-origin: top;
 }
 
@@ -70,51 +72,51 @@
 	margin-bottom: 0;
 }
 
-.ball {
+/* Estrela de 4 pontas, a mesma do site. O drop-shadow fica no pai para não ser cortado pelo clip-path das camadas. */
+.star {
 	position: absolute;
 	z-index: 1;
-	top: calc(1.5rem - var(--ball) / 2);
-	left: calc(var(--rail) - var(--gutter) - var(--ball) / 2 - 1px);
+	top: calc(1.5rem - var(--star) / 2);
+	left: calc(var(--rail) - var(--gutter) - var(--star) / 2 - 1px);
 
-	width: var(--ball);
-	height: var(--ball);
-	border: 3px solid var(--black);
-	border-radius: 50%;
-	background-color: var(--bg-color-cards-light);
+	width: var(--star);
+	height: var(--star);
+	filter: drop-shadow(0 0 5px hsl(220 30% 96% / 0.55));
 }
 
-/* Camada vermelha da bolinha: acesa por padrão, acende com a rolagem quando há suporte. */
-.ball::after {
+.star::before,
+.star::after {
 	content: '';
 	position: absolute;
 	inset: 0;
-	border-radius: 50%;
-	background-color: var(--red);
-	box-shadow: 0 0 12px rgb(255 0 60 / 0.8);
+	clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
 }
 
-.card[data-current] .ball {
-	top: calc(1.5rem - var(--ball-current) / 2);
-	left: calc(var(--rail) - var(--gutter) - var(--ball-current) / 2 - 1px);
-
-	width: var(--ball-current);
-	height: var(--ball-current);
+/* Base apagada: aparece onde a estrela ainda não acendeu. */
+.star::before {
+	background: rgb(255 255 255 / 0.22);
 }
 
-.card[data-current] .ball::before {
-	content: '';
+/* Camada acesa: por padrão já está acesa; acende com a rolagem quando há suporte. */
+.star::after {
+	background: var(--glow);
+}
+
+.card[data-current] .star {
+	top: calc(1.5rem - var(--star-current) / 2);
+	left: calc(var(--rail) - var(--gutter) - var(--star-current) / 2 - 1px);
+
+	width: var(--star-current);
+	height: var(--star-current);
+}
+
+/* Brilho do emprego atual; respira quando o movimento é permitido. */
+.halo {
 	position: absolute;
-	inset: -3px;
-	border: 3px solid var(--bg-color-cards-light);
+	inset: -14px;
 	border-radius: 50%;
-}
-
-/* Anel tracejado da bolinha do emprego atual. */
-.orbit {
-	position: absolute;
-	inset: -7px;
-	border: 1px dashed rgb(255 255 255 / 0.6);
-	border-radius: 50%;
+	background: radial-gradient(circle, hsl(220 30% 96% / 0.4), transparent 68%);
+	pointer-events: none;
 }
 
 .badge {
@@ -162,19 +164,15 @@
 	.section {
 		--gutter: 4rem;
 		--rail: 16px;
-		--ball: 28px;
-		--ball-current: 40px;
+		--star: 26px;
+		--star-current: 44px;
 		--card-pad: 1.5rem;
 	}
 }
 
 @media (prefers-reduced-motion: no-preference) {
-	.card[data-current] .ball::before {
-		animation: pulse 1.5s ease infinite;
-	}
-
-	.orbit {
-		animation: orbit-turn 24s linear infinite;
+	.halo {
+		animation: breathe 3.2s ease-in-out infinite;
 	}
 
 	@supports (animation-timeline: view()) {
@@ -196,8 +194,8 @@
 			view-timeline-inset: 0px 35%;
 		}
 
-		.ball::after {
-			animation: light-ball linear both;
+		.star::after {
+			animation: light-star linear both;
 			animation-timeline: --card;
 			animation-range: entry-crossing 0px entry-crossing 40px;
 		}
@@ -210,27 +208,22 @@
 	}
 }
 
-@keyframes light-ball {
+@keyframes light-star {
 	from {
 		opacity: 0;
-		transform: scale(0.6);
+		transform: scale(0.5);
 	}
 }
 
-@keyframes orbit-turn {
-	to {
-		transform: rotate(360deg);
-	}
-}
-
-@keyframes pulse {
-	0% {
-		opacity: 1;
-		transform: scale(0.8);
-	}
-
+@keyframes breathe {
+	0%,
 	100% {
-		opacity: 0;
-		transform: scale(1.5);
+		opacity: 0.45;
+		transform: scale(0.85);
+	}
+
+	50% {
+		opacity: 1;
+		transform: scale(1.15);
 	}
 }

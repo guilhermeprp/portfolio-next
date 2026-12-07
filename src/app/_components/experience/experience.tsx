@@ -21,9 +21,9 @@ export function Experience({ t }: { t: Dictionary['experience'] }) {
 				<ol className={styles.list}>
 					{items.map((item, index) => (
 						<li key={item.id} className={styles.card} data-current={index === 0 || undefined}>
-							{/* A bolinha fica no <li>, que não se move: só o corpo do card (.body) gira com a rolagem. */}
-							<span aria-hidden="true" className={styles.ball}>
-								{index === 0 && <span className={styles.orbit} />}
+							{/* A estrela fica no <li>, que não se move: só o corpo do card (.body) gira com a rolagem. */}
+							<span aria-hidden="true" className={styles.star}>
+								{index === 0 && <span className={styles.halo} />}
 							</span>
 							<div className={`${styles.body} turn-card`}>
 								<p className={styles.badge}>{item.position}</p>
