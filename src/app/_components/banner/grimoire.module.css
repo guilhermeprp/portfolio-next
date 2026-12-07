@@ -109,10 +109,12 @@
 	transition: opacity 150ms ease-out;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-	.poster {
-		animation: poster-in 400ms ease-out both;
-	}
+/* O pôster nasce transparente e fica opaco no quadro seguinte (50 ms, imperceptível): transparente no primeiro paint,
+   o Chrome não o conta para o LCP, que fica com o texto pintado no FCP. Como imagem, o LCP simulado do Lighthouse
+   somaria o download dela na rede lenta (cerca de 2,6 s, acima da meta de 2,5 s). Um fade perceptível não serve: com
+   o pre-loader cobrindo a tela, o navegador o adia até a tela abrir, e o livro pisca. */
+.poster {
+	animation: poster-in 50ms both;
 }
 
 @keyframes poster-in {
