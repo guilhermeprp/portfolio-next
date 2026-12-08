@@ -8,11 +8,11 @@ Site pessoal em Next.js (App Router) que funciona como currículo e vitrine para
 4. **Bilíngue:** todo texto visível existe em PT e EN.
 5. **Encontrável (SEO):** metadata, `hreflang`, sitemap e HTML semântico nos dois idiomas.
 
-As metas medidas (Lighthouse, LCP, CLS, peso) ficam em `docs/plano-de-atualizacao.md`.
+As metas medidas (Lighthouse, LCP, CLS, peso) ficam em `.claude/plano-de-atualizacao.md`.
 
 ## Plano de atualização
 
-O projeto passou por uma atualização em fases (Next 16, React 19, Tailwind 4, i18n por rotas, pre-loader, assets, segurança, SEO, infra e visual). Leia `docs/plano-de-atualizacao.md` antes de qualquer tarefa de atualização, refatoração, animação, performance, idioma, pre-loader ou SEO. Ele tem o diagnóstico, as decisões aprovadas, os subagentes de cada fase e o checklist com a fase atual.
+O projeto passou por uma atualização em fases (Next 16, React 19, Tailwind 4, i18n por rotas, pre-loader, assets, segurança, SEO, infra e visual). Leia `.claude/plano-de-atualizacao.md` antes de qualquer tarefa de atualização, refatoração, animação, performance, idioma, pre-loader ou SEO. Ele tem o diagnóstico, as decisões aprovadas, os subagentes de cada fase e o checklist com a fase atual.
 
 ## Mapa da página
 
