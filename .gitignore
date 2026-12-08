@@ -47,3 +47,7 @@ docs/linkedin.pdf
 
 # lighthouse
 /.lighthouseci/
+
+# Claude Code (instruções e contexto locais)
+/CLAUDE.md
+/.claude/
